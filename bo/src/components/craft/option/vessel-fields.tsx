@@ -23,14 +23,19 @@ type VesselProps = {
   pricing: Pick<ShopSettings, "minMargin" | "priceMarkup">;
   jarPrice: number;
   onPrice: (key: string, n: number) => void;
+  // Điền ô Giá hũ (khối Giá & bán)
+  onJarPrice: (n: number) => void;
 };
 
-export function VesselFields({ rows, isNew, materials, checks, lid, onLidPrice, pricing, jarPrice, onPrice }: VesselProps) {
+export function VesselFields({ rows, isNew, materials, checks, lid, onLidPrice, pricing, jarPrice, onPrice, onJarPrice }: VesselProps) {
   const hasLid = Form.useWatch("hasLid");
   const jarType = Form.useWatch("jarType");
   const types = jarTypes(materials);
   // Nắp: mã trong nhóm Hũ & nắp không có loại hũ
   const lids = materials.filter((m) => m.category === "vessel" && !m.jarType);
+  // Cỡ nhỏ nhất đang bán (giá hũ là giá ở cỡ này)
+  const sizes = Form.useWatch("sizes") as Record<string, SizeValues> | undefined;
+  const firstKey = rows.find((r) => ({ ...rowDefaults(r, isNew), ...sizes?.[r.key] }).on)?.key;
   return (
     <>
       <FormSection title="Hũ & nắp" description="Dáng hũ (vẽ trong ảnh minh họa) và nắp khách chọn thêm.">
@@ -86,6 +91,8 @@ export function VesselFields({ rows, isNew, materials, checks, lid, onLidPrice, 
               pricing={pricing}
               jarPrice={jarPrice}
               onPrice={onPrice}
+              onJarPrice={onJarPrice}
+              first={row.key === firstKey}
             />
           ))}
           {jarType && !rows.length && <Typography.Text type="secondary">Loại hũ này chưa có mã hũ nào trong Kho.</Typography.Text>}
@@ -100,10 +107,10 @@ export function VesselFields({ rows, isNew, materials, checks, lid, onLidPrice, 
   );
 }
 
-type RowProps = Omit<VesselProps, "rows" | "checks" | "lid" | "onLidPrice"> & { row: SizeRow; hasLid: boolean; lids: Material[]; check?: SizeCheck };
+type RowProps = Omit<VesselProps, "rows" | "checks" | "lid" | "onLidPrice"> & { row: SizeRow; hasLid: boolean; lids: Material[]; check?: SizeCheck; first: boolean };
 
 // Một cỡ của hũ: bán hay không, phụ thu cỡ, sáp đổ, giờ cháy, nắp; kèm giá khách trả so với giá vốn
-function SizeRowFields({ row, isNew, hasLid, materials, lids, check, pricing, jarPrice, onPrice }: RowProps) {
+function SizeRowFields({ row, isNew, hasLid, materials, lids, check, pricing, jarPrice, onPrice, onJarPrice, first }: RowProps) {
   const def = rowDefaults(row, isNew);
   const v = { ...def, ...(Form.useWatch(["sizes", row.key]) as SizeValues | undefined) };
   const label = `${row.ml}ml`;
@@ -167,15 +174,24 @@ function SizeRowFields({ row, isNew, hasLid, materials, lids, check, pricing, ja
                 Khách trả {formatMoney(check.price)} ·
               </Typography.Text>
               <CostCheck c={check} min={pricing.minMargin} inline>
-                {check.floor > 0 && needsReview(check, pricing.minMargin) && (
-                  <SuggestButton
-                    // Phụ thu cỡ gợi ý = giá gợi ý cả hũ − giá hũ
-                    value={Math.max(0, suggestPrice(check.floor, pricing) - jarPrice)}
-                    current={Math.round(v.price ?? 0)}
-                    label={`Gợi ý phụ thu cỡ ${label}`}
-                    onApply={(n) => onPrice(row.key, n)}
-                  />
-                )}
+                {check.floor > 0 &&
+                  needsReview(check, pricing.minMargin) &&
+                  (jarPrice > 0 ? (
+                    <SuggestButton
+                      // Phụ thu cỡ gợi ý = giá gợi ý cả hũ − giá hũ
+                      value={Math.max(0, suggestPrice(check.floor, pricing) - jarPrice)}
+                      current={Math.round(v.price ?? 0)}
+                      label={`Gợi ý phụ thu cỡ ${label}`}
+                      onApply={(n) => onPrice(row.key, n)}
+                    />
+                  ) : first ? (
+                    // Chưa có giá hũ: cỡ nhỏ nhất gợi ý điền Giá hũ (= giá gợi ý cả hũ − phụ thu cỡ này), không dồn cả vào phụ thu
+                    <SuggestButton value={Math.max(0, suggestPrice(check.floor, pricing) - Math.round(v.price ?? 0))} current={0} label="Gợi ý giá hũ" onApply={onJarPrice} />
+                  ) : (
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                      Đặt giá hũ trước
+                    </Typography.Text>
+                  ))}
               </CostCheck>
             </Flex>
           )}

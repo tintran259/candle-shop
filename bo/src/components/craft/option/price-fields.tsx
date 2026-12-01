@@ -20,12 +20,14 @@ type Props = {
   // Ví dụ giá theo lượng ở cỡ hũ nhỏ nhất đang bán
   sample: { jar: string; grams: number; amount: number } | null;
   priceCheck: ReturnType<typeof optionCheck> | null;
+  // Hũ: giá hũ gợi ý theo cỡ nhỏ nhất đang bán (null khi giá đang đủ lãi)
+  jarSuggest?: { value: number; ml: number } | null;
   pricing: Pick<ShopSettings, "minMargin" | "priceMarkup">;
   setDirty: (d: boolean) => void;
 };
 
 // Khối Giá & bán của lựa chọn: giá / phụ thu, so với giá vốn, gợi ý giá, đang bán
-export function PriceFields({ form, isVessel, basis, perLabel, priceLabel, price, sample, priceCheck, pricing, setDirty }: Props) {
+export function PriceFields({ form, isVessel, basis, perLabel, priceLabel, price, sample, priceCheck, jarSuggest, pricing, setDirty }: Props) {
   return (
     <FormSection
       title="Giá & bán"
@@ -45,29 +47,41 @@ export function PriceFields({ form, isVessel, basis, perLabel, priceLabel, price
         name="price"
         label={priceLabel}
         extra={
-          priceCheck && (
-            <div role="group" aria-label="Giá vốn lựa chọn">
-              <CostCheck
-                c={priceCheck}
-                min={pricing.minMargin}
-                inline
-                note={priceCheck.floor > 0 && priceCheck.size ? `cỡ ${sizeLabel(priceCheck.size)}` : undefined}
-                free={priceCheck.isDefault ? "Tính trong giá hũ" : undefined}
-              >
-                {priceCheck.floor > 0 && needsReview(priceCheck, pricing.minMargin) && (
-                  <SuggestButton
-                    // Giá theo lượng: gợi ý giá mỗi 100 g / mỗi ml. Phụ thu: giá gợi ý − phần khách đã trả thêm ngoài phụ thu
-                    value={basis ? suggestUnitPrice(priceCheck.floor, pricing) : Math.max(0, suggestPrice(priceCheck.floor, pricing) - (priceCheck.price - Math.round(price ?? 0)))}
-                    current={Math.round(price ?? 0)}
-                    label={basis ? "Gợi ý giá bán" : "Gợi ý phụ thu"}
-                    onApply={(n) => {
-                      form.setFieldValue("price", n);
-                      setDirty(true);
-                    }}
-                  />
-                )}
-              </CostCheck>
-            </div>
+          jarSuggest ? (
+            <SuggestButton
+              value={jarSuggest.value}
+              current={Math.round(price ?? 0)}
+              label={`Gợi ý giá hũ (cỡ ${jarSuggest.ml}ml)`}
+              onApply={(n) => {
+                form.setFieldValue("price", n);
+                setDirty(true);
+              }}
+            />
+          ) : (
+            priceCheck && (
+              <div role="group" aria-label="Giá vốn lựa chọn">
+                <CostCheck
+                  c={priceCheck}
+                  min={pricing.minMargin}
+                  inline
+                  note={priceCheck.floor > 0 && priceCheck.size ? `cỡ ${sizeLabel(priceCheck.size)}` : undefined}
+                  free={priceCheck.isDefault ? "Tính trong giá hũ" : undefined}
+                >
+                  {priceCheck.floor > 0 && needsReview(priceCheck, pricing.minMargin) && (
+                    <SuggestButton
+                      // Giá theo lượng: gợi ý giá mỗi 100 g / mỗi ml. Phụ thu: giá gợi ý − phần khách đã trả thêm ngoài phụ thu
+                      value={basis ? suggestUnitPrice(priceCheck.floor, pricing) : Math.max(0, suggestPrice(priceCheck.floor, pricing) - (priceCheck.price - Math.round(price ?? 0)))}
+                      current={Math.round(price ?? 0)}
+                      label={basis ? "Gợi ý giá bán" : "Gợi ý phụ thu"}
+                      onApply={(n) => {
+                        form.setFieldValue("price", n);
+                        setDirty(true);
+                      }}
+                    />
+                  )}
+                </CostCheck>
+              </div>
+            )
           )
         }
       >

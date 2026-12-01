@@ -1,8 +1,7 @@
 // Giá hũ theo cỡ lấy từ Kho, giá bán so với giá vốn, giá gợi ý, Cài đặt (docs/pages/craft.md#giá-bán-và-giá-vốn)
 import { expect, test } from "./support/harness.mjs";
 
-const setMargin = (page, minMargin: number) =>
-  page.evaluate((m) => localStorage.setItem("bo-settings-v1", JSON.stringify({ minMargin: m, priceMarkup: 2.5 })), minMargin);
+const setMargin = (page, minMargin: number) => page.evaluate((m) => localStorage.setItem("bo-settings-v1", JSON.stringify({ minMargin: m, priceMarkup: 2.5 })), minMargin);
 const drawer = (page) => page.locator(".ant-drawer-open").last();
 
 test.beforeEach(async ({ page, t }) => {
@@ -38,13 +37,23 @@ test("Hũ: giá theo từng cỡ, so với vốn hũ + bấc mặc định, gợ
   await expect(s200.getByRole("button")).toHaveCount(0);
 
   // Giá hũ thấp hơn vốn → đỏ, có gợi ý phụ thu cỡ
-  await d.getByLabel("Giá hũ").fill("30000");
+  await d.getByLabel("Giá hũ", { exact: true }).fill("30000");
   await expect(s200).toContainText("Thấp hơn vốn 6.500");
   // 36.500 × 2,5 = 91.250 → 95.000, trừ giá hũ 30.000
   await s200.getByRole("button", { name: "Gợi ý phụ thu cỡ 200ml: 65.000 ₫" }).click();
   await expect(d.getByLabel("Phụ thu cỡ 200ml")).toHaveValue("65.000");
   await expect(s200).toContainText("Khách trả 95.000");
   await expect(s200.getByRole("button")).toHaveCount(0);
+
+  // Giá hũ trống / 0: gợi ý ở cỡ nhỏ nhất điền vào Giá hũ (không dồn cả vào phụ thu cỡ); dưới ô Giá hũ cũng có nút gợi ý
+  await d.getByLabel("Phụ thu cỡ 200ml").fill("0");
+  await d.getByLabel("Giá hũ", { exact: true }).fill("");
+  await expect(d.getByRole("button", { name: "Gợi ý giá hũ (cỡ 200ml): 95.000 ₫" })).toBeVisible();
+  await s200.getByRole("button", { name: "Gợi ý giá hũ: 95.000 ₫" }).click();
+  await expect(d.getByLabel("Giá hũ", { exact: true })).toHaveValue("95.000");
+  await expect(d.getByLabel("Phụ thu cỡ 200ml")).toHaveValue("0");
+  await expect(s200).toContainText("Khách trả 95.000");
+  await expect(d.getByRole("button", { name: /Gợi ý giá hũ/ })).toHaveCount(0);
 });
 
 test("Kho thêm hũ cùng loại → thành cỡ mới của hũ ở Thủ công", async ({ page }) => {

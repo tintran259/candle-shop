@@ -9,7 +9,7 @@ import { VesselFields } from "@/components/craft/option/vessel-fields";
 import { DrawerFormSkeleton } from "@/components/skeletons";
 import { MAX_IMAGES, uploadError, uploadImages } from "@/lib/craft/image";
 import type { CraftConfigApi } from "@/hooks/use-craft-config";
-import { lidCheck, optionCheck, vesselSizeChecks, type SizeCheck } from "@/lib/craft/pricing";
+import { lidCheck, needsReview, optionCheck, suggestPrice, vesselSizeChecks, type SizeCheck } from "@/lib/craft/pricing";
 import { stepAmounts, vesselStep } from "@/lib/craft/selection";
 import { lotTotal, unitPrice } from "@/lib/costs";
 import { DEFAULT_LOW_STOCK, toMap } from "@/lib/inventory/stock";
@@ -78,7 +78,7 @@ export function OptionDrawer({ open, step, option, config, api, materials, prici
     if (isVessel) return null;
     const draft = {
       ...(option ?? { id: "__draft", name: { vi: "", en: "" }, available: true }),
-      ...(basis ? { priceDelta: 0, unitPrice: Math.round(price ?? 0) } : { priceDelta: Math.round(price ?? option?.priceDelta ?? 0) }),
+      ...(basis ? { priceDelta: 0, unitPrice: Math.round(price ?? 0) } : { priceDelta: Math.round(price === undefined ? (option?.priceDelta ?? 0) : (price ?? 0)) }),
       materialId: materialId && materialId !== NEW_MATERIAL ? materialId : undefined,
     } as StepOption;
     return optionCheck(config, step, draft, map);
@@ -100,11 +100,18 @@ export function OptionDrawer({ open, step, option, config, api, materials, prici
     if (!isVessel) return new Map<string, SizeCheck>();
     const draft = {
       ...(option ?? { id: "__draft", name: { vi: "", en: "" }, available: true, shape: "jar", lid: null }),
-      priceDelta: Math.round(price ?? option?.priceDelta ?? 0),
+      priceDelta: Math.round(price === undefined ? (option?.priceDelta ?? 0) : (price ?? 0)),
       sizes: sizesFromForm(rows, sizeValues, !!hasLid, !option),
     } as VesselOption;
     return vesselSizeChecks(config, step, draft, map);
   }, [isVessel, step, option, price, rows, sizeValues, hasLid, config, map]);
+  // Gợi ý ngay dưới ô Giá hũ: giá hũ là giá ở cỡ nhỏ nhất đang bán → giá gợi ý cả hũ cỡ đó − phụ thu cỡ đó
+  const jarSuggest = useMemo(() => {
+    if (!isVessel) return null;
+    const first = sizesFromForm(rows, sizeValues, !!hasLid, !option).find((s) => s.available);
+    const c = first && sizeChecks.get(first.id);
+    return c && c.floor > 0 && needsReview(c, pricing.minMargin) ? { value: Math.max(0, suggestPrice(c.floor, pricing) - first.priceDelta), ml: first.ml } : null;
+  }, [isVessel, rows, sizeValues, hasLid, option, sizeChecks, pricing]);
   // Phụ thu nắp so với giá vốn mã nắp của từng cỡ đang bán
   const lidPriceCheck = useMemo(() => {
     if (!isVessel || !hasLid) return null;
@@ -247,6 +254,10 @@ export function OptionDrawer({ open, step, option, config, api, materials, prici
                   form.setFieldValue(["sizes", key, "price"], n);
                   setDirty(true);
                 }}
+                onJarPrice={(n) => {
+                  form.setFieldValue("price", n);
+                  setDirty(true);
+                }}
               />
             )}
 
@@ -259,6 +270,7 @@ export function OptionDrawer({ open, step, option, config, api, materials, prici
               price={price}
               sample={sample}
               priceCheck={priceCheck}
+              jarSuggest={jarSuggest}
               pricing={pricing}
               setDirty={setDirty}
             />
