@@ -142,7 +142,8 @@ export function priceSelection(config: CraftConfig, selection: CraftSelection): 
       // Mỗi mùi: ml dùng cho hũ (lượng sáp × tỉ lệ hương × % phối) × giá mỗi ml
       for (const [id, ml] of stepAmounts(step, sel, grams)) {
         const o = findOption(step, id);
-        if (o && !o.exclusive) lines.push({ stepId: step.id, label: `${o.name.vi} ${amountText(ml)} ml`, amount: amountPrice(step, o, ml) });
+        // Mục đứng một mình ("Không mùi") không có giá thì không thành dòng; mùi đứng một mình có giá (không phối với mùi khác) vẫn tính theo ml
+        if (o && (!o.exclusive || o.unitPrice)) lines.push({ stepId: step.id, label: `${o.name.vi} ${amountText(ml)} ml`, amount: amountPrice(step, o, ml) });
       }
     } else if (step.kind === "inputs" && sel.kind === "inputs") {
       for (const f of step.fields) if (f.enabled && sel.values[f.id]?.trim()) lines.push({ stepId: step.id, label: f.label.vi, amount: f.priceDelta });
@@ -217,7 +218,8 @@ export function materialLines(config: CraftConfig, selection: CraftSelection, ma
       const load = step.intensity && sel.intensity ? step.intensity.load[sel.intensity] : DEFAULT_LOAD;
       for (const i of blendShares(sel.items)) {
         const o = findOption(step, i.optionId);
-        if (o && !o.exclusive) push(step, sel, o.id, o.name.vi, o.materialId, byUnit(o.materialId, (grams * load * i.percent) / 100));
+        // Mục đứng một mình vẫn trừ Kho nếu có gắn nguyên liệu (lượng theo ô đã điền)
+        if (o) push(step, sel, o.id, o.name.vi, o.materialId, byUnit(o.materialId, (grams * load * i.percent) / 100));
       }
     } else if (step.kind === "inputs" && sel.kind === "inputs") {
       for (const f of step.fields) if (f.enabled && sel.values[f.id]?.trim()) push(step, sel, f.id, f.label.vi, f.materialId, 1);

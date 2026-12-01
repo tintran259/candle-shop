@@ -1,7 +1,7 @@
 import { CheckOutlined, LockOutlined } from "@ant-design/icons";
 import { Flex, InputNumber, Typography } from "antd";
-import { unitLabel } from "@/lib/craft/groups";
-import { blendShares, isMixStep, isWaxStep, materialLines, selectedSize, type CraftSelection, type StepSelection } from "@/lib/craft/selection";
+import { amountLines } from "@/lib/craft/amount-lines";
+import { blendShares, isMixStep, isWaxStep, selectedSize, type CraftSelection, type StepSelection } from "@/lib/craft/selection";
 import { amountBasis } from "@/lib/craft/steps";
 import type { CraftConfig, CraftStep, StepOption } from "@/lib/craft/types";
 import type { MaterialMap } from "@/lib/inventory/stock";
@@ -46,7 +46,7 @@ export function OptionCard({ option, price, on, block, multi, onClick }: { optio
 // Lượng từng nguyên liệu cho 1 hũ: để trống thì theo mặc định
 export function AmountFields({ step, config, selection, map, onChange }: BodyProps) {
   const sel = selection[step.id];
-  const lines = materialLines(config, selection, map).filter((l) => l.stepId === step.id);
+  const lines = amountLines(step, config, selection, map);
   if (!lines.length || !sel || sel.kind === "vessel") return null;
   const setAmount = (optionId: string, value: number | null) => {
     const rest = { ...sel.amounts };
@@ -58,14 +58,14 @@ export function AmountFields({ step, config, selection, map, onChange }: BodyPro
   const total = lines.reduce((s, l) => s + amountOf(l), 0);
   // Tỉ lệ từng loại khi phối nhiều sáp hoặc nhiều mùi
   const ratios = (isMixStep(step) || step.kind === "blend") && lines.length > 1 && total ? blendShares(lines.map((l) => ({ optionId: l.optionId, weight: amountOf(l) }))) : [];
-  const unitOf = unitLabel[map.get(lines[0].materialId)!.unit];
+  const unitOf = lines[0].unit;
   return (
     <Flex vertical gap={8} className="cfg-box" style={{ marginTop: 12 }}>
       <Typography.Text strong style={{ fontSize: 13 }}>
         Lượng cho 1 hũ
       </Typography.Text>
       {lines.map((l) => {
-        const unit = unitLabel[map.get(l.materialId)!.unit];
+        const unit = l.unit;
         return (
           <Flex key={l.optionId} align="center" gap={12}>
             <Typography.Text style={{ flex: 1, minWidth: 0, fontSize: 13 }}>{l.name}</Typography.Text>

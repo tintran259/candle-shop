@@ -1,7 +1,8 @@
 import { Checkbox, Flex, Input, InputNumber, Segmented, Tag, Typography } from "antd";
 import { StepIconView } from "@/components/craft/step-icon";
 import { formatDelta, sizeLabel } from "@/lib/craft/groups";
-import { blendRatios, jarFrom, materialLines, optionBlock, pickOption, selectedSize, type CraftSelection, type StepSelection } from "@/lib/craft/selection";
+import { amountLines } from "@/lib/craft/amount-lines";
+import { blendRatios, jarFrom, optionBlock, pickOption, selectedSize, type CraftSelection, type StepSelection } from "@/lib/craft/selection";
 import { intensityLabels, optionPriceText } from "@/lib/craft/steps";
 import type { CraftConfig, CraftStep, IntensityLevel, StepOption, VesselOption } from "@/lib/craft/types";
 import { formatMoney } from "@/lib/format";
@@ -145,7 +146,7 @@ function StepBody({ step, config, selection, map, onChange }: BodyProps) {
       onChange({ ...sel, items, intensity: sel.intensity ?? (step.intensity ? "medium" : null) });
     };
     const shares = blendRatios(step, sel, selectedSize(config, selection)?.grams ?? 0);
-    const hasAmounts = materialLines(config, selection, map).some((l) => l.stepId === step.id);
+    const hasAmounts = amountLines(step, config, selection, map).length > 0;
     return (
       <Flex vertical gap={12}>
         <Typography.Text type="secondary" style={{ fontSize: 13 }}>

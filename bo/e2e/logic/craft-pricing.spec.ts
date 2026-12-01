@@ -4,7 +4,8 @@ import { costBasis } from "@/lib/costs";
 import { defaultCraftConfig } from "@/lib/craft/default-config";
 import { splitSharedSizes, toAmountPricing } from "@/lib/craft/legacy";
 import { belowCost, lowMargin, needsReview, optionCheck, sizeCheck, suggestPrice, suggestUnitPrice } from "@/lib/craft/pricing";
-import { priceSelection, type CraftSelection } from "@/lib/craft/selection";
+import { amountLines } from "@/lib/craft/amount-lines";
+import { materialLines, priceSelection, type CraftSelection } from "@/lib/craft/selection";
 import type { CraftConfig, CraftStep, OptionStep, StepOption, VesselOption, VesselStep } from "@/lib/craft/types";
 import { guessJar, jarsOfType, toMap } from "@/lib/inventory/stock";
 import { mockInventory } from "@/lib/inventory/mock";
@@ -179,4 +180,34 @@ test("Giá gợi ý = vốn × hệ số, không thấp hơn mức lãi tối th
 
 test("Bảng Kho: gram tính theo 100 g, ml và cái theo 1 đơn vị", () => {
   expect(costBasis).toEqual({ g: 100, ml: 1, pcs: 1 });
+});
+
+test("Lượng cho 1 hũ: mùi chưa gắn Kho vẫn có ô ml (giá theo ml), điền lượng thì giá theo lượng đó", () => {
+  // Bản sao: Vanilla bỏ gắn nguyên liệu Kho, giữ giá 3.600 ₫/ml
+  const cfg = structuredClone(config);
+  const frag = cfg.steps.find((s) => s.id === "fragrance") as OptionStep;
+  (frag.options as StepOption[]).find((o) => o.id === "vanilla")!.materialId = undefined;
+  const sel = { ...jar200, fragrance: { kind: "blend" as const, items: [{ optionId: "vanilla", weight: 1 }], intensity: "medium" as const } };
+  // Mặc định 12,8 ml → ô hiện 13 ml, đơn vị ml theo bước
+  expect(amountLines(frag, cfg, sel, map)).toEqual([{ optionId: "vanilla", name: "Vanilla", amount: undefined, fallback: 13, unit: "ml" }]);
+  // Điền 20 ml → 20 × 3.600 = 72.000 ₫
+  const withAmount = { ...sel, fragrance: { ...sel.fragrance, amounts: { vanilla: 20 } } };
+  expect(amountLines(frag, cfg, withAmount, map)[0].amount).toBe(20);
+  expect(priceSelection(cfg, withAmount).lines.slice(1)).toEqual([{ stepId: "fragrance", label: "Vanilla 20 ml", amount: 72_000 }]);
+  // Mục "không mùi" (exclusive) không có ô lượng
+  expect(amountLines(frag, cfg, { ...jar200, fragrance: { kind: "blend", items: [{ optionId: "none", weight: 1 }], intensity: null } }, map)).toEqual([]);
+});
+
+test("Mùi có giá bật Đứng một mình (không phối với mùi khác): vẫn có ô ml, tính tiền theo ml và trừ Kho; Không mùi vẫn 0", () => {
+  const cfg = structuredClone(config);
+  const frag = cfg.steps.find((s) => s.id === "fragrance") as OptionStep;
+  (frag.options as StepOption[]).find((o) => o.id === "vanilla")!.exclusive = true;
+  const sel = { ...jar200, fragrance: { kind: "blend" as const, items: [{ optionId: "vanilla", weight: 1 }], intensity: null, amounts: { vanilla: 10 } } };
+  expect(amountLines(frag, cfg, sel, map).map((l) => [l.optionId, l.amount])).toEqual([["vanilla", 10]]);
+  // 10 ml × 3.600 ₫
+  expect(priceSelection(cfg, sel).lines.slice(1)).toEqual([{ stepId: "fragrance", label: "Vanilla 10 ml", amount: 36_000 }]);
+  expect(materialLines(cfg, sel, map).find((l) => l.optionId === "vanilla")).toMatchObject({ amount: 10 });
+  const none = { ...jar200, fragrance: { kind: "blend" as const, items: [{ optionId: "none", weight: 1 }], intensity: null } };
+  expect(priceSelection(cfg, none).lines.slice(1)).toEqual([]);
+  expect(amountLines(frag, cfg, none, map)).toEqual([]);
 });

@@ -51,7 +51,7 @@ Mọi bước dạng thẻ và bảng màu, gồm cả bước tạo mới, có 
 
 Vượt số tối đa thì mục chọn sớm nhất tự bỏ. Đổi giữa Chọn 1 và Chọn nhiều thì số Tối đa được xóa.
 
-Mỗi lựa chọn có công tắc **Đứng một mình**: chọn mục này thì bỏ các mục khác và ngược lại. Không mùi, Không màu, Không trang trí đang bật sẵn.
+Mỗi lựa chọn có công tắc **Đứng một mình**: chọn mục này thì bỏ các mục khác và ngược lại. Không mùi, Không màu, Không trang trí đang bật sẵn. Đứng một mình **chỉ là luật chọn**: mục có giá (vd mùi riêng 20.000 ₫/ml không phối với mùi khác) vẫn tính tiền theo lượng, có ô **Lượng cho 1 hũ** và trừ Kho nếu gắn nguyên liệu; mục không giá, không nguyên liệu (Không mùi) thì bằng 0, không có ô lượng. Trước 01/12/2026 mùi đứng một mình bị bỏ khỏi giá.
 
 ## Giá theo lượng (sáp, màu, mùi hương)
 

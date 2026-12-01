@@ -58,10 +58,10 @@ Drawer 2 cột trên màn rộng: form bên trái, tóm tắt dính bên phải.
 **Popup Tự phối nến:** đi theo các bước đang bật ở Thủ công. Lựa chọn hết nguyên liệu bị khóa kèm lý do, phần đang giữ cho đơn khác không tính là còn. Tóm tắt bên phải hiện mô tả gửi xưởng, giá 1 hũ, nguyên liệu cần và số hũ Kho làm được. Tiêu đề và nút thêm luôn hiện, chỉ phần chọn cuộn.
 
 - **Số lựa chọn mỗi bước:** chọn 1 hoặc nhiều mục, trong giới hạn Tối đa, theo cài đặt ở Thủ công. Chọn Không màu hoặc Không trang trí thì bỏ các mục khác.
-- **Lượng cho 1 hũ:** mỗi nguyên liệu đã chọn (sáp, mùi hương, bấc, màu, trang trí, tuỳ chọn thêm) có ô nhập lượng theo đơn vị của nguyên liệu. Để trống thì theo mặc định, hiện mờ trong ô. Hũ và nắp luôn 1 cái nên không có ô này.
+- **Lượng cho 1 hũ:** mỗi nguyên liệu đã chọn (sáp, mùi hương, bấc, màu, trang trí, tuỳ chọn thêm) có ô nhập lượng theo đơn vị của nguyên liệu; sáp / màu / hương chưa gắn Kho cũng có ô (theo g / ml của bước). Để trống thì theo mặc định, hiện mờ trong ô. Hũ và nắp luôn 1 cái nên không có ô này.
 - **Mặc định khi chọn nhiều:** sáp và màu chia đều cho số loại, ví dụ hũ 150ml đổ 120g sáp, chọn 2 loại thì mỗi loại 60g. Tổng sáp có thể khác mặc định, hệ thống chỉ hiện để đối chiếu, không chặn.
 - **Giá sáp, màu, mùi hương theo lượng:** lượng dùng cho 1 hũ × giá bán mỗi 100 g / mỗi ml ở Thủ công, làm tròn tới 100 ₫. Ví dụ sáp đậu nành 2.000 ₫/100 g, hũ 150ml đổ 120 g → 2.400 ₫; chọn 2 loại sáp thì mỗi loại 60 g, cộng hai dòng. Xem [Thủ công](./craft.md#giá-theo-lượng-sáp-màu-mùi-hương).
-- **Phối nhiều mùi:** chỉnh bằng ô **Lượng cho 1 hũ** (ml), ô hiện % từng mùi; không còn ô Tỉ lệ phối riêng. Để trống thì chia đều lượng hương của hũ (lượng sáp × tỉ lệ độ đậm). Tinh dầu không theo dõi kho thì không có ô lượng, khi đó mới hiện ô Tỉ lệ phối.
+- **Phối nhiều mùi:** chỉnh bằng ô **Lượng cho 1 hũ** (ml), ô hiện % từng mùi; không còn ô Tỉ lệ phối riêng. Để trống thì chia đều lượng hương của hũ (lượng sáp × tỉ lệ độ đậm). Lựa chọn tính giá theo lượng (sáp, màu, hương) **chưa gắn nguyên liệu Kho** vẫn có ô lượng (đơn vị theo bước: g / ml) vì giá tính theo lượng đó — chỉ không trừ Kho (`lib/craft/amount-lines.ts`). Ô Tỉ lệ phối chỉ còn khi không có ô lượng nào.
 - **Công thức:** lưu riêng cho nến đó trên đơn, hiện ở chi tiết đơn. Giữ và trừ Kho theo đúng công thức này, đổi Thủ công sau đó không ảnh hưởng.
 
 **Công thức tiền:**
