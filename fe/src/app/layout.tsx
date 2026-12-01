@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Inter } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import { OG_BASE, OG_IMAGE, SITE_DESCRIPTION, SITE_URL } from "@/lib/site";
 
@@ -34,7 +35,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         {/* Đánh dấu có JS trước khi vẽ trang — CSS ẩn sẵn phần tử có hiệu ứng, tránh nháy */}
         <script dangerouslySetInnerHTML={{ __html: KBD_SCRIPT }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        {/* Vercel Web Analytics: lượt xem trang, không cookie. Chỉ gửi số liệu khi chạy trên Vercel đã bật Analytics (máy dev chỉ ghi log) */}
+        <Analytics />
+      </body>
     </html>
   );
 }
