@@ -15,12 +15,24 @@ const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("bo-
 // Chọn nguyên liệu giống nến tự phối: hũ + cỡ, sáp, không mùi, bấc, không màu (các bước bắt buộc ở cấu hình mẫu)
 const pickBasics = async (d, jar = "Thủy tinh trong", wax = "Sáp đậu nành") => {
   const step = (name: string) => d.getByRole("region", { name, exact: true });
-  await step("Hũ nến").getByRole("radio", { name: new RegExp(jar) }).click();
-  await step("Hũ nến").getByRole("radio", { name: /^150ml/ }).click();
-  await step("Sáp").getByRole("checkbox", { name: new RegExp(wax) }).click();
-  await step("Mùi hương").getByRole("checkbox", { name: /Không mùi/ }).click();
-  await step("Bấc").getByRole("radio", { name: /Bấc cotton/ }).click();
-  await step("Màu sáp").getByRole("checkbox", { name: /Không màu/ }).click();
+  await step("Hũ nến")
+    .getByRole("radio", { name: new RegExp(jar) })
+    .click();
+  await step("Hũ nến")
+    .getByRole("radio", { name: /^150ml/ })
+    .click();
+  await step("Sáp")
+    .getByRole("checkbox", { name: new RegExp(wax) })
+    .click();
+  await step("Mùi hương")
+    .getByRole("checkbox", { name: /Không mùi/ })
+    .click();
+  await step("Bấc")
+    .getByRole("radio", { name: /Bấc cotton/ })
+    .click();
+  await step("Màu sáp")
+    .getByRole("checkbox", { name: /Không màu/ })
+    .click();
 };
 
 const pickOption = async (page, select, text, search = false) => {
@@ -74,7 +86,10 @@ test("Sắp xếp theo giá và bán chạy", async ({ page }) => {
 });
 
 test("Đổi bảng / lưới; điện thoại mặc định lưới", async ({ page, t }) => {
-  await page.locator("main .ant-segmented-item").filter({ has: page.locator("[title='Xem dạng lưới']") }).click();
+  await page
+    .locator("main .ant-segmented-item")
+    .filter({ has: page.locator("[title='Xem dạng lưới']") })
+    .click();
   await expect(rows(page)).toHaveCount(0);
   await expect(page.locator("main").getByRole("button", { name: "Sửa Brown Relac" })).toBeVisible();
   await t.viewport(390, 844, true);
@@ -283,4 +298,22 @@ test("Drawer sản phẩm: máy tính rộng hai cột (giá đứng yên bên p
   await page.setViewportSize({ width: 1024, height: 800 });
   await expect(side).toHaveCount(0);
   await expect(d.getByLabel("Giá bán")).toBeVisible();
+});
+
+test("Tóm tắt nguyên liệu tính theo phần Dùng được (tồn − đơn Đã thanh toán đang giữ)", async ({ page }) => {
+  // Hộp thiếc 150ml tồn 16 (mẫu); thêm đơn Đã thanh toán 15 cây Citrus Bloom → giữ 15, dùng được 1
+  await page.goto("/products");
+  await page.evaluate(() => {
+    const orders = JSON.parse(localStorage.getItem("bo-orders-v4") ?? "[]");
+    const base = orders.find((o: { items: { productId?: string }[] }) => o.items.some((i) => i.productId));
+    const item = { ...base.items.find((i: { productId?: string }) => i.productId), id: "hold-1", productId: "citrus-bloom", recipe: undefined, quantity: 15 };
+    orders.push({ ...base, id: "hold-test", code: "HOLD-TEST", status: "paid", items: [item], materialCost: undefined });
+    localStorage.setItem("bo-orders-v4", JSON.stringify(orders));
+  });
+  await page.goto("/products?edit=citrus-bloom");
+  const summary = page.getByRole("dialog").getByRole("group", { name: "Tóm tắt nguyên liệu" });
+  const tin = summary.getByRole("listitem").filter({ hasText: "Hộp thiếc 150ml" });
+  await expect(tin).toContainText("1 / 1 cái (giữ 15)");
+  await expect(tin.locator("[title]")).toHaveAttribute("title", "Tồn 16 · đơn đang giữ 15");
+  await expect(summary.getByRole("status")).toHaveText("Kho đủ làm 1 cây");
 });

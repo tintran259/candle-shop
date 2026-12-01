@@ -39,7 +39,7 @@ Giá bán (hoặc giá giảm nếu có) so với giá vốn công thức 1 cây
 | Giá (cột phải / dưới phần nguyên liệu) | Giá bán, giá giảm | Giá giảm phải thấp hơn giá bán. Dưới ô giá có Vốn · lãi và Gợi ý giá bán |
 | Nguyên liệu | Các bước Thủ công giống popup Tự phối nến | Xem mục Công thức theo Thủ công |
 | Phụ kiện khác | Nguyên liệu từ Kho, lượng và giá bán cho 1 cây | Không trùng; giá bán không bắt buộc |
-| Tóm tắt nguyên liệu | Mô tả, cỡ, giá theo Thủ công, giá vốn, công thức, số cây Kho đủ làm | Chỉ xem, có nút Dùng giá này |
+| Tóm tắt nguyên liệu | Mô tả, cỡ, giá theo Thủ công, giá vốn, công thức, số cây Kho đủ làm | Chỉ xem, có nút Dùng giá này. Công thức ghi "cần / **dùng được**" (tồn − phần đơn Đã thanh toán đang giữ, kèm "(giữ N)"; rê chuột xem tồn thực tế) và số cây Kho đủ làm tính theo phần dùng được — như khi tạo đơn. Tạo / sửa sản phẩm không giữ, không trừ Kho |
 | Phân loại & đặc tính | Danh mục, concept, độ thơm, nốt hương, thời gian cháy | Danh mục bắt buộc, lấy từ trang [Danh mục](./categories.md), sản phẩm mới chọn sẵn danh mục đầu tiên đang hiện. Concept (dịp lễ) không bắt buộc, chọn nhiều, lấy từ trang [Concept](./concepts.md). Cỡ trên web và loại sáp tự suy ra, không chọn tay |
 | Hình ảnh | Nhiều ảnh, ảnh đầu là ảnh chính | Bắt buộc ít nhất 1 ảnh |
 | Hiển thị | Đang bán, nhãn Mới, Nổi bật | Tắt Đang bán thì ẩn khỏi web |

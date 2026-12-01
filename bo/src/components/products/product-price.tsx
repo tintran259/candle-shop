@@ -7,6 +7,7 @@ import { cleanBuild, type BuildValues } from "@/components/products/product-form
 import { useCraftConfig } from "@/hooks/use-craft-config";
 import { useInventory } from "@/hooks/use-inventory";
 import { useSettings } from "@/hooks/use-settings";
+import { useStockHold } from "@/hooks/use-stock-hold";
 import { needsCost } from "@/lib/costs";
 import { depositCheck, depositLoss, needsReview, suggestFullPrice, type PriceCheck } from "@/lib/craft/pricing";
 import { describeSelection, maxJars } from "@/lib/craft/selection";
@@ -37,7 +38,9 @@ export function BuildSummary() {
   const reference = craft + extra;
   const needs = new Map(recipe.map((r) => [r.materialId, r.quantity]));
   const cost = needsCost(needs, map);
-  const n = maxJars(needs, map);
+  // Số cây làm được và số cạnh từng nguyên liệu theo phần Dùng được (tồn − đơn Đã thanh toán đang giữ), như khi tạo đơn
+  const { available, held } = useStockHold();
+  const n = maxJars(needs, available);
   return (
     <FormSection title="Tóm tắt nguyên liệu" description="Theo giá nhập bình quân và số tồn trong Kho.">
       <Flex vertical gap={8} role="group" aria-label="Tóm tắt nguyên liệu">
@@ -81,19 +84,27 @@ export function BuildSummary() {
           </Typography.Text>
         )}
         <Typography.Text type="secondary" style={{ fontSize: 12, marginTop: 4 }}>
-          Nguyên liệu cho 1 cây (trừ Kho)
+          Nguyên liệu cho 1 cây (trừ Kho) · cần / dùng được
         </Typography.Text>
         {recipe.length ? (
           <Flex vertical gap={4} role="list" aria-label="Công thức 1 cây">
             {recipe.map((r) => {
               const m = map.get(r.materialId);
+              const free = available.get(r.materialId)?.stock ?? 0;
+              const hold = held.get(r.materialId) ?? 0;
               return (
                 <Flex key={r.materialId} role="listitem" justify="space-between" gap={8} style={{ fontSize: 13 }}>
                   <Typography.Text ellipsis style={{ fontSize: 13 }}>
                     {m?.name ?? r.materialId}
                   </Typography.Text>
-                  <Typography.Text type={m && m.stock < r.quantity ? "danger" : "secondary"} className="tabular" style={{ fontSize: 13, whiteSpace: "nowrap" }}>
-                    {formatNumber(r.quantity)} / {formatNumber(m?.stock ?? 0)} {m ? unitLabel[m.unit] : ""}
+                  <Typography.Text
+                    type={m && free < r.quantity ? "danger" : "secondary"}
+                    className="tabular"
+                    style={{ fontSize: 13, whiteSpace: "nowrap" }}
+                    title={hold ? `Tồn ${formatNumber(m?.stock ?? 0)} · đơn đang giữ ${formatNumber(hold)}` : undefined}
+                  >
+                    {formatNumber(r.quantity)} / {formatNumber(Math.max(0, free))} {m ? unitLabel[m.unit] : ""}
+                    {hold > 0 && ` (giữ ${formatNumber(hold)})`}
                   </Typography.Text>
                 </Flex>
               );
