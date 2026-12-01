@@ -102,3 +102,21 @@ test("Menu trên điện thoại: ẩn, mở ra đè nội dung, chọn trang th
   await expect(page.locator(".app-sider")).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("Mở drawer khi trang đang cuộn: khóa cuộn trang nhưng menu trái vẫn bám đúng chỗ (không bị đẩy lên, cắt phần dưới)", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 700 });
+  await page.goto("/products");
+  await page.locator("main .ant-table").first().waitFor();
+  await page.evaluate(() => window.scrollTo(0, 600));
+  const sider = page.locator(".app-sider");
+  const before = await sider.boundingBox();
+  await page.getByRole("button", { name: "Thêm sản phẩm" }).first().click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.locator("html.scroll-locked")).toHaveCount(1);
+  expect(await sider.boundingBox()).toEqual(before);
+  // Trang dưới không cuộn theo bánh xe chuột
+  const y = await page.evaluate(() => window.scrollY);
+  await page.mouse.move(700, 400);
+  await page.mouse.wheel(0, 400);
+  expect(await page.evaluate(() => window.scrollY)).toBe(y);
+});
