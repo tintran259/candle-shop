@@ -2,6 +2,8 @@
 import type { Metadata } from "next";
 import { SiteShell } from "@/components/site-shell";
 import { OG_BASE, OG_IMAGE, SITE_DESCRIPTION } from "@/lib/site";
+import { siteJsonLd } from "@/lib/site-seo";
+import { getShopContact } from "@/lib/shop";
 import { Hero } from "@/components/sections/hero";
 import { Promises } from "@/components/sections/promises";
 import { Collection } from "@/components/sections/collection";
@@ -20,12 +22,14 @@ export const revalidate = 60;
 
 // Hero + Xưởng nến đọc từ BE (GET /shop/home, lưu đệm 60 giây); BE lỗi thì nội dung có sẵn
 export default async function HomePage() {
-  const home = await getHome();
+  const [home, shopContact] = await Promise.all([getHome(), getShopContact()]);
   const story = storyContent(home?.theme.story);
   const care = careContent(home?.theme.care);
   const contact = contactContent(home?.theme.contact);
   return (
     <SiteShell overHero>
+      {/* Tên thương hiệu + tổ chức cho Google (lib/site-seo.ts) */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd(shopContact)).replace(/</g, "\\u003c") }} />
       <Hero content={heroContent(home?.theme.hero)} effect={effectKind(home?.theme.effect)} />
       <Promises />
       <Collection cards={featuredCards(home)} text={collectionText(home?.theme.collection)} />
