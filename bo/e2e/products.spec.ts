@@ -264,3 +264,23 @@ test("Phụ kiện khác có giá bán riêng: so với vốn, gợi ý giá, c�
   await summary.getByRole("button", { name: "Dùng giá này" }).click();
   await expect(d.locator("#price")).toHaveValue(total.toLocaleString("vi-VN"));
 });
+
+test("Drawer sản phẩm: máy tính rộng hai cột (giá đứng yên bên phải khi cuộn), màn hẹp một cột", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/products");
+  await page.getByRole("button", { name: "Thêm sản phẩm" }).first().click();
+  const d = page.getByRole("dialog");
+  const side = d.getByRole("complementary", { name: "Giá sản phẩm" });
+  await expect(side.getByLabel("Giá bán")).toBeVisible();
+  await expect(side.getByRole("group", { name: "Tóm tắt nguyên liệu" })).toBeVisible();
+  // Cột phải nằm bên phải tên sản phẩm, cuộn xuống vẫn ở chỗ cũ
+  const name = await d.getByLabel("Tên sản phẩm").boundingBox();
+  const before = await side.boundingBox();
+  expect(before!.x).toBeGreaterThan(name!.x + name!.width);
+  await d.locator(".ant-drawer-body").evaluate((e) => e.scrollTo(0, 1200));
+  await expect.poll(async () => (await side.boundingBox())!.y).toBe(before!.y);
+  // Màn hẹp: một cột, giá nằm dưới phần nguyên liệu
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await expect(side).toHaveCount(0);
+  await expect(d.getByLabel("Giá bán")).toBeVisible();
+});

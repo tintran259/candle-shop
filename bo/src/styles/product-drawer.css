@@ -1,0 +1,17 @@
+/* Drawer sản phẩm trên máy tính rộng (components/products/product-drawer.tsx): hai cột.
+   Trái: khai báo sản phẩm (thông tin, nguyên liệu, phân loại, ảnh). Phải: tổng tiền nguyên liệu + giá bán / giá giảm,
+   đứng yên khi cuộn (luôn thấy giá khi đổi nguyên liệu); cao hơn khung thì cuộn riêng trong cột */
+.product-form-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 16px;
+  align-items: start;
+}
+.product-form-side {
+  position: sticky;
+  top: 0;
+  max-height: calc(100dvh - 150px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}

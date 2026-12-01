@@ -31,10 +31,12 @@ Giá bán (hoặc giá giảm nếu có) so với giá vốn công thức 1 cây
 
 ## Drawer thêm, sửa
 
+**Bố cục:** máy tính rộng (≥ 1200px) drawer 1120px, **hai cột** — trái khai báo sản phẩm (xem trước, thông tin cơ bản, nguyên liệu, phụ kiện, phân loại, ảnh, hiển thị, số liệu); phải **Tóm tắt nguyên liệu** (tổng tiền) + **Giá** (giá bán, giá giảm), đứng yên khi cuộn để luôn thấy giá khi đổi nguyên liệu (`styles/product-drawer.css`). Màn hẹp hơn: một cột 680px (điện thoại cả màn hình), Tóm tắt + Giá nằm dưới phần nguyên liệu. Khối Giá và Phân loại ở `components/products/product-sections.tsx`.
+
 | Khối | Trường | Quy tắc |
 |---|---|---|
 | Thông tin cơ bản | Tên, slug, mô tả | Slug tự tạo theo tên, không được trùng |
-| Giá (dưới phần nguyên liệu) | Giá bán, giá giảm | Giá giảm phải thấp hơn giá bán. Dưới ô giá có Vốn · lãi và Gợi ý giá bán |
+| Giá (cột phải / dưới phần nguyên liệu) | Giá bán, giá giảm | Giá giảm phải thấp hơn giá bán. Dưới ô giá có Vốn · lãi và Gợi ý giá bán |
 | Nguyên liệu | Các bước Thủ công giống popup Tự phối nến | Xem mục Công thức theo Thủ công |
 | Phụ kiện khác | Nguyên liệu từ Kho, lượng và giá bán cho 1 cây | Không trùng; giá bán không bắt buộc |
 | Tóm tắt nguyên liệu | Mô tả, cỡ, giá theo Thủ công, giá vốn, công thức, số cây Kho đủ làm | Chỉ xem, có nút Dùng giá này |
@@ -81,7 +83,7 @@ Cách chạy và độ phủ chung ở [testing.md](../testing.md).
 **Đã có test:**
 
 - `workshop-cost`: giá vốn 1 cây và % lãi trong form sản phẩm.
-- `products`: thẻ thống kê, tab trạng thái, tìm, lọc kích thước và danh mục, sắp xếp, bảng / lưới, điện thoại mặc định lưới, công tắc nổi bật và đang bán, ẩn / hiện / xóa hàng loạt, thêm sản phẩm (slug theo tên, giá giảm, danh mục chọn sẵn, chọn nguyên liệu giống nến tự phối, thiếu bước báo lỗi dưới từng bước, Giá nằm dưới phần nguyên liệu, tóm tắt cỡ và số cây Kho đủ làm, công thức, cỡ trên web, loại sáp, giờ cháy tự suy ra, ảnh), slug trùng, sản phẩm chưa có công thức, đổi ảnh chính, xóa trong drawer.
+- `products`: thẻ thống kê, tab trạng thái, tìm, lọc kích thước và danh mục, sắp xếp, bảng / lưới, điện thoại mặc định lưới, công tắc nổi bật và đang bán, ẩn / hiện / xóa hàng loạt, thêm sản phẩm (slug theo tên, giá giảm, danh mục chọn sẵn, chọn nguyên liệu giống nến tự phối, thiếu bước báo lỗi dưới từng bước, Giá nằm dưới phần nguyên liệu, máy tính rộng hai cột (giá đứng yên bên phải khi cuộn), tóm tắt cỡ và số cây Kho đủ làm, công thức, cỡ trên web, loại sáp, giờ cháy tự suy ra, ảnh), slug trùng, sản phẩm chưa có công thức, đổi ảnh chính, xóa trong drawer.
 - `start-empty`: Đơn hàng, Sản phẩm trưng bày, Sản phẩm hủy đơn bắt đầu trống, không còn nút Dữ liệu mẫu, Kho giữ nguyên.
 - `price-guards`: sản phẩm bán thấp hơn vốn có thông báo, nhãn cạnh giá, lọc riêng rồi xem lại tất cả.
 - `logic/price-guards`: so theo giá giảm nếu có, không có công thức thì bỏ qua, giá nhập tăng thì sản phẩm vào danh sách cần xem lại, bộ lọc.
