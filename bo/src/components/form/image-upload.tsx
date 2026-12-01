@@ -8,9 +8,9 @@ import { brand } from "@/theme";
 // Cạnh ô ảnh — ô "Thêm ảnh" dùng cùng kích thước (xem .image-upload-trigger trong index.css)
 const TILE = 112;
 
-// Upload nhiều ảnh; ảnh đầu tiên là ảnh chính. Dùng như một field của antd Form.
+// Upload nhiều ảnh (tối đa max, mặc định MAX_IMAGES); ảnh đầu tiên là ảnh chính. Dùng như một field của antd Form.
 // Chọn ảnh chỉ nén + xem trước trên máy; form gọi uploadImages() khi bấm Lưu mới tải lên kho ảnh (Cloudinary)
-export function ImageUpload({ value = [], onChange }: { value?: string[]; onChange?: (images: string[]) => void }) {
+export function ImageUpload({ value = [], onChange, max = MAX_IMAGES }: { value?: string[]; onChange?: (images: string[]) => void; max?: number }) {
   const { message } = App.useApp();
   const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState(0);
@@ -26,8 +26,8 @@ export function ImageUpload({ value = [], onChange }: { value?: string[]; onChan
       message.warning(`${file.name} lớn hơn ${MAX_FILE_MB}MB, đã bỏ qua.`);
       return Upload.LIST_IGNORE;
     }
-    if (latest.current.length + pending.current >= MAX_IMAGES) {
-      message.warning(`Chỉ thêm được tối đa ${MAX_IMAGES} ảnh.`);
+    if (latest.current.length + pending.current >= max) {
+      message.warning(`Chỉ thêm được tối đa ${max} ảnh.`);
       return Upload.LIST_IGNORE;
     }
     pending.current += 1;
@@ -101,7 +101,7 @@ export function ImageUpload({ value = [], onChange }: { value?: string[]; onChan
           </Flex>
         ))}
 
-        {value.length + busy < MAX_IMAGES && (
+        {value.length + busy < max && (
           <Upload className="image-upload-trigger" listType="picture-card" accept="image/*" multiple showUploadList={false} beforeUpload={beforeUpload}>
             <button type="button" style={{ border: 0, background: "none", cursor: "pointer" }}>
               {busy ? <LoadingOutlined /> : <PlusOutlined />}

@@ -6,7 +6,7 @@
 |---|---|---|
 | Tổng quan | Dashboard | |
 | Bán hàng | Đơn hàng | Đơn Chờ thanh toán, Đã thanh toán, Giao không thành, Đã hoàn về |
-| | Khách hàng, Đánh giá, Mã giảm giá | |
+| | Khách hàng, Liên hệ, Nguồn sỉ, Mã giảm giá | Liên hệ: lời nhắn chưa xử lý |
 | Sản phẩm | Sản phẩm trưng bày, Danh mục, Sản phẩm hủy đơn | |
 | Xưởng | Thủ công | |
 | | Kho nguyên liệu (mục con Phiếu kho) | Nguyên liệu đã hết hàng |

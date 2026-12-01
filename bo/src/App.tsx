@@ -47,6 +47,7 @@ const router = createBrowserRouter([
           { path: "products", lazy: async () => ({ Component: (await import("@/pages/products")).ProductsPage }) },
           { path: "categories", lazy: async () => ({ Component: (await import("@/pages/categories")).CategoriesPage }) },
           { path: "messages", lazy: async () => ({ Component: (await import("@/pages/messages")).MessagesPage }) },
+          { path: "suppliers", lazy: async () => ({ Component: (await import("@/pages/suppliers")).SuppliersPage }) },
           { path: "concepts", lazy: async () => ({ Component: (await import("@/pages/concepts")).ConceptsPage }) },
           { path: "cancelled-products", lazy: async () => ({ Component: (await import("@/pages/cancelled-products")).CancelledProductsPage }) },
           { path: "settings", lazy: async () => ({ Component: (await import("@/pages/settings")).SettingsPage }) },

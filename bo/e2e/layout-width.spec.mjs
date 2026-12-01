@@ -4,7 +4,7 @@ import { test } from "./support/harness.mjs";
 test("E2E 11 — Nội dung và skeleton full width ở màn rộng, không tràn ngang", async ({ t }) => {
   const base = t.base;
   const { ev, sleep, shot, go, ok } = t;
-  const pages = ["/", "/orders", "/products", "/cancelled-products", "/craft", "/inventory", "/customers", "/discounts", "/reviews", "/settings"];
+  const pages = ["/", "/orders", "/products", "/cancelled-products", "/craft", "/inventory", "/customers", "/discounts", "/suppliers", "/settings"];
   // Bề ngang khối nội dung: khoảng cách từ mép trái khối đầu tiên tới mép phải cửa sổ
   const measure = `(()=>{const h=document.querySelector('h3, h1, h4');const root=document.querySelector('.ant-layout-content, .shell-content');if(!root)return null;const r=root.getBoundingClientRect();const cs=getComputedStyle(root);const inner=root.firstElementChild?.getBoundingClientRect();return {root:Math.round(r.width),inner:inner?Math.round(inner.width):0,pad:Math.round(parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight)),scroll:document.documentElement.scrollWidth,win:innerWidth}})()`;
 

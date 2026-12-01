@@ -24,7 +24,7 @@ Bắt đầu từ [Workflow đơn hàng](./workflow.md).
 | Phiếu kho | `/inventory/movements` | [stock-movements.md](./pages/stock-movements.md) | Đã có |
 | Khách hàng | `/customers` | [customers.md](./pages/customers.md) | Đã có |
 | Liên hệ | `/messages` | [messages.md](./pages/messages.md) | Đã có: lời nhắn khách gửi ở form cuối trang chủ web, lọc, nhắn Zalo, đánh dấu đã xử lý, xóa |
-| Đánh giá | `/reviews` | Chưa có | Trang tạm, chưa làm |
+| Nguồn sỉ | `/suppliers` | [suppliers.md](./pages/suppliers.md) | Đã có: danh bạ nơi mua sỉ nguyên liệu (tên, mô tả, ảnh / icon, link hoặc SĐT), gọi / Zalo / mở link trên thẻ. Thay mục Đánh giá (trang tạm) trên menu |
 | Mã giảm giá | `/discounts` | [discounts.md](./pages/discounts.md) | Đã có |
 | Cài đặt | `/settings` | [settings.md](./pages/settings.md) | Đã có |
 | Kho ảnh | `/settings/media` | [media.md](./pages/media.md) | Đã có: mọi ảnh trên Cloudinary, lọc thư mục, tìm, ảnh đang dùng ở đâu, xóa ảnh không dùng |

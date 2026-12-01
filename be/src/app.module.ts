@@ -26,6 +26,7 @@ import { ShopModule } from './shop/shop.module.js';
 import { ConceptsModule } from './concepts/concepts.module.js';
 import { SiteThemeModule } from './site-theme/site-theme.module.js';
 import { ColorMixModule } from './color-mix/color-mix.module.js';
+import { SuppliersModule } from './suppliers/suppliers.module.js';
 import { MediaModule } from './media/media.module.js';
 
 @Module({
@@ -54,6 +55,7 @@ import { MediaModule } from './media/media.module.js';
     ConceptsModule,
     SiteThemeModule,
     ColorMixModule,
+    SuppliersModule,
     MediaModule,
   ],
   controllers: [AppController],

@@ -14,3 +14,4 @@ import "@/hooks/use-products";
 import "@/hooks/use-settings";
 import "@/hooks/use-site-themes";
 import "@/hooks/use-messages";
+import "@/hooks/use-suppliers";

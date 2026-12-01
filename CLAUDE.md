@@ -93,6 +93,8 @@ Còn lại, theo thứ tự đề xuất:
 4. E2E với BE thật đã có (`bo/e2e-be/`: luồng đơn, hủy hoàn Kho, Thủ công Lưu) — thêm dần khi đổi API (Kho nhập / sản xuất, sửa đơn, hoàn tiền).
 5. Web `fe`: trang chủ đã có (tiếng Việt, giá mẫu). Tiếp: ảnh sản phẩm thật, nối BE (đặt hàng của khách, đọc Cài đặt) — BE phải tự tính giá nến tự phối. Các comment trong BO còn nhắc `fe/…` (dữ liệu mẫu, đồng bộ cấu hình Thủ công sang web khi chạy localhost) là của bản cũ.
 
+**Nguồn sỉ** (01/12/2026): BO › Bán hàng › Nguồn sỉ (`/suppliers`, thay mục Đánh giá trên menu) — danh bạ nơi mua sỉ nguyên liệu: tên, mô tả, ảnh (Cloudinary `misc`) hoặc icon, link hoặc SĐT (ít nhất một); thẻ có nút Gọi / Zalo / mở link. Bảng `Supplier`, API `/api/admin/suppliers`. Chưa nối Kho. Xem [docs/pages/suppliers.md](docs/pages/suppliers.md).
+
 **PWA** (25/11/2026): BO và web thêm được vào màn hình chính (manifest + icon, không service worker — luôn bản mới nhất). BO `bo/public/manifest.webmanifest` + `bo/public/pwa/`, thẻ ở `bo/index.html`; web `fe/src/app/manifest.ts`, `fe/public/pwa/`, `fe/src/app/apple-icon.png`, `appleWebApp` ở `layout.tsx`. Xem [docs/pwa.md](docs/pwa.md).
 
 **Pha màu** (18/11/2026): BO › Xưởng › Pha màu (`/color-mix`) — nhập màu muốn có + gram bột thạch cao → gram từng màu cơ bản. Hai bộ dữ liệu riêng: bột oxit, màu nước (bột g, nước và màu nước ml — coi 1 ml ≈ 1 g; trừ nước có sẵn trong màu, quy ra giọt) + tab Kết hợp (ghép hai bộ, giới hạn riêng, mẫu kiểm chứng riêng `comboChecks`). Công thức tính ở BO (`bo/src/lib/color-mix/`, Kubelka–Munk theo mẫu đổ thử thật), BE chỉ lưu JSON (`ColorMix`, `GET`/`PUT /api/admin/color-mix`). Chưa nối Kho. Xem [docs/pages/color-mix.md](docs/pages/color-mix.md).

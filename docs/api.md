@@ -365,6 +365,41 @@ Sửa toàn bộ mã (drawer sửa mã). Gửi lên giống `POST`. **Giữ nguy
 
 ---
 
+## Nguồn sỉ
+
+Danh bạ nơi mua sỉ nguyên liệu ([pages/suppliers.md](./pages/suppliers.md)). Chỉ lưu liên lạc, chưa nối Kho.
+
+**`Supplier`**
+
+| Trường | Kiểu | Ghi chú |
+|---|---|---|
+| `id` | string | Bỏ trống khi thêm thì tự tạo `sup-…` |
+| `name` | string | Bắt buộc, tối đa 120 ký tự, cắt khoảng trắng hai đầu |
+| `description` | string? | Tối đa 1000 ký tự |
+| `image` | string? | URL ảnh (Cloudinary, thư mục `misc`) hoặc data URL khi chưa cấu hình kho ảnh. Có ảnh thì `icon` bị bỏ |
+| `icon` | string? | Một trong `shop`, `truck`, `factory`, `inbox`, `experiment`, `fire`, `color`, `gift`, `global`, `phone` |
+| `link` | string? | Không có giao thức thì BE thêm `https://` |
+| `phone` | string? | Số, dấu cách, `+ ( ) . -`; ít nhất 8 chữ số |
+| `createdAt` | string | ISO |
+
+Bắt buộc có **`link` hoặc `phone`** (ít nhất một), không thì `400 "Nhập link hoặc số điện thoại."`.
+
+### `GET /admin/suppliers`
+
+**Trả về 200:** `Supplier[]`, mới thêm trước.
+
+### `POST /admin/suppliers`
+
+**Gửi lên:** các trường của `Supplier` (trừ `createdAt`). **Trả về 201:** `Supplier`. `id` trùng thì `409`; tên trống, link sai, SĐT quá ngắn, icon lạ, thiếu cả link lẫn SĐT thì `400`.
+
+### `PUT /admin/suppliers/:id`
+
+Thay toàn bộ (cùng quy tắc như thêm). **Trả về 200:** `Supplier`. Không có thì `404`.
+
+### `DELETE /admin/suppliers/:id`
+
+**Trả về 204.** Không có thì `404`. Ảnh trên Cloudinary không tự xóa — dọn ở Kho ảnh (ảnh đang dùng ghi "Nguồn sỉ: <tên>").
+
 ## Kho nguyên liệu
 
 Kho là nơi duy nhất giữ số tồn. Với nguyên liệu có theo dõi tồn, **số tồn và giá nhập chỉ đổi qua phiếu**: sửa thông tin không đổi được hai số này. Không sửa, không xóa phiếu; ghi sai thì ghi phiếu ngược lại. Quy tắc chi tiết ở [pages/inventory.md](./pages/inventory.md).

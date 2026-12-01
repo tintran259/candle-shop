@@ -1,0 +1,109 @@
+// Nguồn sỉ nguyên liệu: thêm (link hoặc SĐT bắt buộc một), sửa, ảnh thay icon, xóa; Kho ảnh biết ảnh đang dùng; xóa toàn bộ dữ liệu xóa cả nguồn sỉ
+import { createTestApp, resetDb } from './app.js';
+
+type T = Awaited<ReturnType<typeof createTestApp>>;
+let t: T;
+
+beforeAll(async () => {
+  t = await createTestApp();
+});
+beforeEach(async () => {
+  await resetDb(t.prisma);
+});
+afterAll(async () => {
+  await t.app.close();
+});
+
+it('thêm, kiểm tra link / SĐT, sửa, xóa; chưa đăng nhập thì 401', async () => {
+  await t.anon().get('/api/admin/suppliers').expect(401);
+  // Thiếu cả link lẫn SĐT
+  await t.post('/api/admin/suppliers', { name: 'Sáp Minh Long' }).expect(400);
+  await t
+    .post('/api/admin/suppliers', { name: '  ', phone: '0901234567' })
+    .expect(400);
+  await t.post('/api/admin/suppliers', { name: 'A', phone: '123' }).expect(400);
+  await t
+    .post('/api/admin/suppliers', { name: 'A', link: 'không phải link' })
+    .expect(400);
+  await t
+    .post('/api/admin/suppliers', {
+      name: 'A',
+      phone: '0901234567',
+      icon: 'khong-co',
+    })
+    .expect(400);
+
+  const wax = await t
+    .post('/api/admin/suppliers', {
+      id: 'sup-wax',
+      name: ' Sáp Minh Long ',
+      description: 'Sáp đậu nành, giao 2 ngày',
+      icon: 'factory',
+      link: 'shopee.vn/sapminhlong',
+    })
+    .expect(201);
+  expect(wax.body).toMatchObject({
+    id: 'sup-wax',
+    name: 'Sáp Minh Long',
+    description: 'Sáp đậu nành, giao 2 ngày',
+    icon: 'factory',
+    link: 'https://shopee.vn/sapminhlong',
+  });
+  expect(wax.body.phone).toBeUndefined();
+  await t
+    .post('/api/admin/suppliers', {
+      id: 'sup-wax',
+      name: 'Trùng',
+      phone: '0901234567',
+    })
+    .expect(409);
+
+  // Có ảnh thì bỏ icon
+  const jar = await t
+    .post('/api/admin/suppliers', {
+      name: 'Hũ thủy tinh Bình Tây',
+      phone: '+84 90 123 4567',
+      image:
+        'https://res.cloudinary.com/x/image/upload/v1/candle2510/misc/hu-binh-tay.webp',
+      icon: 'inbox',
+    })
+    .expect(201);
+  expect(jar.body).toMatchObject({
+    phone: '+84 90 123 4567',
+    image: expect.stringContaining('hu-binh-tay'),
+  });
+  expect(jar.body.icon).toBeUndefined();
+  expect(jar.body.id).toMatch(/^sup-/);
+
+  const list = await t.get('/api/admin/suppliers').expect(200);
+  expect(list.body.map((s: { name: string }) => s.name).sort()).toEqual([
+    'Hũ thủy tinh Bình Tây',
+    'Sáp Minh Long',
+  ]);
+
+  await t
+    .put('/api/admin/suppliers/sup-wax', {
+      name: 'Sáp Minh Long',
+      phone: '0909 999 999',
+    })
+    .expect(200);
+  const after = (await t.get('/api/admin/suppliers').expect(200)).body.find(
+    (s: { id: string }) => s.id === 'sup-wax',
+  );
+  expect(after).toMatchObject({ phone: '0909 999 999' });
+  expect(after.link).toBeUndefined();
+  expect(after.icon).toBeUndefined();
+  await t
+    .put('/api/admin/suppliers/khong-co', { name: 'X', phone: '0901234567' })
+    .expect(404);
+
+  await t.del('/api/admin/suppliers/sup-wax').expect(204);
+  await t.del('/api/admin/suppliers/sup-wax').expect(404);
+  expect((await t.get('/api/admin/suppliers').expect(200)).body).toHaveLength(
+    1,
+  );
+
+  // Xóa toàn bộ dữ liệu xóa cả nguồn sỉ
+  await t.post('/api/admin/reset', { confirm: 'XÓA HẾT' }).expect(204);
+  expect((await t.get('/api/admin/suppliers').expect(200)).body).toEqual([]);
+});

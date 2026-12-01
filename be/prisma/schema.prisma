@@ -576,6 +576,19 @@ model ColorMix {
   updatedAt DateTime @updatedAt
 }
 
+// Nguồn sỉ nguyên liệu (docs/pages/suppliers.md): danh bạ nơi mua sỉ. Ảnh (URL Cloudinary) hoặc icon (tên icon có sẵn ở BO); link hoặc SĐT (ít nhất một)
+model Supplier {
+  id          String   @id
+  name        String
+  description String?
+  image       String?
+  icon        String?
+  link        String?
+  phone       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
 // Đơn đang tạo dở trong form Tạo đơn hàng (một bản cho cả BO)
 model OrderDraft {
   id      String   @id @default("current")
