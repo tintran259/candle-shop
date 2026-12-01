@@ -1,0 +1,273 @@
+/* Hộp Xuất bảng giá sỉ (components/price-list/price-list-button.tsx, price-list-fields.tsx) */
+/* Hộp giữa màn hình, không cao quá màn hình: chỉ phần nội dung cuộn (thanh cuộn mảnh trong hộp, không ở mép màn hình) */
+.pl-modal .ant-modal-body {
+  max-height: calc(100dvh - 200px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ant-color-border) transparent;
+  margin-right: -12px;
+  padding-right: 12px;
+}
+.pl-subtitle {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ant-color-text-secondary);
+}
+.pl-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+}
+/* Mỗi khối một nền nhạt bo góc, tiêu đề chữ hoa nhỏ */
+.pl-block {
+  padding: 14px 16px 4px;
+  border-radius: 14px;
+  background: var(--ant-color-fill-quaternary);
+}
+.pl-block-title {
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ant-color-text-secondary);
+}
+.pl-percent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.pl-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pl-presets button,
+.pl-chips button {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--ant-color-border);
+  background: var(--ant-color-bg-container);
+  color: var(--ant-color-text);
+  font: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s,
+    color 0.15s;
+}
+.pl-presets button.is-on,
+.pl-chips button.is-on {
+  border-color: var(--ant-color-primary);
+  background: var(--ant-color-primary-bg);
+  color: var(--ant-color-primary);
+  font-weight: 500;
+}
+.pl-presets button:focus-visible,
+.pl-chips button:focus-visible,
+.pl-toggle:focus-visible {
+  outline: 2px solid var(--ant-color-primary);
+  outline-offset: 2px;
+}
+.pl-example {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ant-color-text-secondary);
+}
+.pl-example b {
+  color: var(--ant-color-text);
+  font-variant-numeric: tabular-nums;
+}
+.pl-example .pl-accent {
+  color: var(--ant-color-primary);
+}
+
+/* Cảnh báo chiết khấu (price-list-risk.tsx) */
+.pl-risk {
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+.pl-risk-list {
+  margin: 4px 0 6px;
+  padding-left: 18px;
+}
+.pl-risk-list b {
+  font-weight: 500;
+}
+.pl-risk-list li,
+.pl-risk-list span {
+  font-variant-numeric: tabular-nums;
+}
+.pl-risk-loss {
+  color: var(--ant-color-error);
+  font-weight: 500;
+}
+
+/* Thẻ bật / tắt phần của file: hai cột, điện thoại một cột */
+.pl-toggles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+@media (max-width: 575px) {
+  .pl-toggles,
+  .pl-two {
+    grid-template-columns: 1fr !important;
+  }
+}
+.pl-toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--ant-color-border);
+  background: var(--ant-color-bg-container);
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+}
+.pl-toggle.is-on {
+  border-color: var(--ant-color-primary);
+  background: var(--ant-color-primary-bg);
+}
+.pl-toggle:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.pl-toggle-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  font-size: 18px;
+  color: var(--ant-color-primary);
+  background: var(--ant-color-primary-bg);
+}
+.pl-toggle.is-on .pl-toggle-icon {
+  color: #fff;
+  background: var(--ant-color-primary);
+}
+.pl-toggle-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.pl-toggle-title {
+  font-weight: 600;
+}
+.pl-toggle-hint {
+  font-size: 12px;
+  color: var(--ant-color-text-secondary);
+}
+/* Ô tích tròn bên phải */
+.pl-toggle-check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid var(--ant-color-border);
+  font-size: 11px;
+  color: #fff;
+}
+.pl-toggle.is-on .pl-toggle-check {
+  border-color: var(--ant-color-primary);
+  background: var(--ant-color-primary);
+}
+
+/* Phần nguyên liệu (hiện khi bật): khối trắng trong khối Nội dung */
+.pl-materials {
+  margin-bottom: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--ant-color-bg-container);
+}
+.pl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pl-chips button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pl-chip-count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+  background: var(--ant-color-fill-tertiary);
+}
+.pl-chips button.is-on .pl-chip-count {
+  background: var(--ant-color-bg-container);
+}
+.pl-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+}
+
+/* Chân hộp: tóm tắt số dòng bên trái, nút bên phải; điện thoại tóm tắt một hàng riêng */
+.pl-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.pl-summary {
+  margin-right: auto;
+  font-size: 13px;
+  color: var(--ant-color-text-secondary);
+  text-align: left;
+}
+.pl-summary.is-empty {
+  color: var(--ant-color-warning-text);
+}
+@media (max-width: 575px) {
+  .pl-summary {
+    flex-basis: 100%;
+  }
+  .pl-footer .ant-btn {
+    flex: 1;
+  }
+}
+@media (pointer: coarse) {
+  .pl-presets button,
+  .pl-chips button {
+    height: 36px;
+  }
+}
+/* Điện thoại: nút chọn nhanh chia đều cả hàng (không rớt nút cuối xuống dòng riêng) */
+@media (max-width: 575px) {
+  .pl-presets {
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+  }
+  .pl-presets button {
+    flex: 1;
+    padding: 0 4px;
+  }
+}

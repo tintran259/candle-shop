@@ -18,6 +18,7 @@ import { materialCategories } from "@/lib/inventory/types";
 import { useDrawerTarget, useOpenParam } from "@/lib/use-open-param";
 import { usePageQuery } from "@/lib/use-page-query";
 import { useTitle } from "@/lib/use-title";
+import { PriceListButton } from "@/components/price-list/price-list-button";
 
 // Kho nguyên liệu của xưởng: số tồn, ngưỡng cảnh báo, phiếu nhập/xuất/kiểm kê.
 // Trang Thủ công chỉ gắn lựa chọn với nguyên liệu ở đây.
@@ -85,6 +86,7 @@ export function InventoryPage() {
           <Popconfirm title="Khôi phục dữ liệu mẫu?" description="Số tồn và lịch sử kho trên trình duyệt này sẽ mất." okText="Khôi phục" cancelText="Hủy" onConfirm={api.reset}>
             <Button icon={<ReloadOutlined />}>Dữ liệu mẫu</Button>
           </Popconfirm>
+          <PriceListButton />
           <Button icon={<SwapOutlined />} onClick={() => setMoving({})}>
             Phiếu kho
           </Button>

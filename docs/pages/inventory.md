@@ -146,3 +146,7 @@ Cách chạy và độ phủ chung ở [testing.md](../testing.md).
 - `inventory-ui`: lọc Hết hàng và Chưa dùng từ đường dẫn, sắp xếp tên, nhập thêm hiện ở trang Phiếu kho, lựa chọn đang dùng nguyên liệu, hũ theo từng cỡ ở Thủ công, nguyên liệu không theo dõi tồn (sửa giá trong form, không có phiếu), Nhập thêm thiếu tiền lô bị chặn và Không mất tiền, ô Tổng tiền đã trả luôn hiện khi thêm nguyên liệu (có tồn thì bắt buộc, chưa bấm lưu thì chưa báo đỏ, tự ra giá mỗi gam), tồn 0 mà ghi tiền thì báo và hết báo khi ghi số tồn, để trống thì tạo chưa có giá, form nguyên liệu đã có không có ô giá kiểu mua hàng và Sửa giá ghi lịch sử, Lưu thông tin sau khi nhập kho giữ giá bình quân mới, phiếu gõ dở chặn lưu và hỏi khi đóng.
 - `logic/inventory`: mức tồn, phiếu kho, bộ lọc gồm Không theo dõi và Chưa dùng, 3 cách sắp xếp.
 - Giữ nguyên liệu (Đang giữ, Dùng được) ở `orders-decisions` và `logic/products`.
+
+## Xuất bảng giá sỉ (PDF)
+
+Nút **Xuất bảng giá** ở đầu trang: xuất PDF dạng menu cho khách sỉ / đại lý (nến thơm đang bán, nguyên liệu bán lại; giá lẻ / giá sỉ). Xem [price-list.md](./price-list.md).

@@ -87,3 +87,7 @@ Cách chạy và độ phủ chung ở [testing.md](../testing.md).
 - `logic/price-guards`: so theo giá giảm nếu có, không có công thức thì bỏ qua, giá nhập tăng thì sản phẩm vào danh sách cần xem lại, bộ lọc.
 - `logic/products`: bộ lọc và 5 cách sắp xếp, phần trăm giảm, chuyển form, tạo từ nến hủy đơn (công thức vào phụ kiện khác), sản phẩm cũ giữ công thức, chọn giống nến tự phối (công thức theo lựa chọn + phụ kiện, cỡ theo dung tích, loại sáp, giờ cháy theo cỡ, bỏ bước Cá nhân hóa), nguyên liệu theo công thức (không công thức thì không giữ, không trừ Kho; chỉ đơn Đã thanh toán giữ; báo thiếu).
 - Một phần ở `drawers`, `categories`, `cancelled-products`, `orders-decisions`.
+
+## Xuất bảng giá sỉ (PDF)
+
+Nút **Xuất bảng giá** ở đầu trang: xuất PDF dạng menu cho khách sỉ / đại lý (nến thơm đang bán, nguyên liệu bán lại; giá lẻ / giá sỉ). Xem [price-list.md](./price-list.md).

@@ -21,6 +21,7 @@ import { useDrawerTarget, useOpenParam } from "@/lib/use-open-param";
 import { usePageQuery } from "@/lib/use-page-query";
 import { useTitle } from "@/lib/use-title";
 import { defaultShippingFee } from "@/lib/settings/types";
+import { PriceListButton } from "@/components/price-list/price-list-button";
 
 // Sản phẩm trưng bày: mẫu nến hiện trên web để khách đặt, có công thức nguyên liệu, không giữ số tồn thành phẩm
 export function ProductsPage() {
@@ -82,7 +83,8 @@ export function ProductsPage() {
           </Typography.Title>
           <Typography.Text type="secondary">Mẫu nến hiện trên web để khách đặt, xưởng làm trong 2–3 ngày. Dựng từ nguyên liệu trong Kho, giữ và trừ Kho theo công thức.</Typography.Text>
         </div>
-        <Flex gap={8}>
+        <Flex gap={8} wrap>
+          <PriceListButton />
           <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing("new")}>
             Thêm sản phẩm
           </Button>

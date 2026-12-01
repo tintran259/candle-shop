@@ -93,6 +93,8 @@ Còn lại, theo thứ tự đề xuất:
 4. E2E với BE thật đã có (`bo/e2e-be/`: luồng đơn, hủy hoàn Kho, Thủ công Lưu) — thêm dần khi đổi API (Kho nhập / sản xuất, sửa đơn, hoàn tiền).
 5. Web `fe`: trang chủ đã có (tiếng Việt, giá mẫu). Tiếp: ảnh sản phẩm thật, nối BE (đặt hàng của khách, đọc Cài đặt) — BE phải tự tính giá nến tự phối. Các comment trong BO còn nhắc `fe/…` (dữ liệu mẫu, đồng bộ cấu hình Thủ công sang web khi chạy localhost) là của bản cũ.
 
+**Bảng giá sỉ PDF** (01/12/2026): nút **Xuất bảng giá** ở Sản phẩm / Kho → PDF dạng menu cho khách sỉ: nến thơm đang bán (giá lẻ = `price`, giá sỉ = − % chiết khấu nhập lúc xuất) + nguyên liệu bán lại (giá nhập × kg / 100 ml / cái + % lời); không lộ giá nhập / nguồn sỉ. `@react-pdf/renderer` 4.9.0 tải riêng khi bấm, font Be Vietnam Pro (`bo/public/fonts`); **`pnpm.overrides` cố định `@react-pdf/font` 4.1.2** (bản mới dùng pdfkit khác → treo). Xem [docs/pages/price-list.md](docs/pages/price-list.md).
+
 **Nguồn sỉ** (01/12/2026): BO › Bán hàng › Nguồn sỉ (`/suppliers`, thay mục Đánh giá trên menu) — danh bạ nơi mua sỉ nguyên liệu: tên, mô tả, ảnh (Cloudinary `misc`) hoặc icon, link hoặc SĐT (ít nhất một); thẻ có nút Gọi / Zalo / mở link. Bảng `Supplier`, API `/api/admin/suppliers`. Chưa nối Kho. Xem [docs/pages/suppliers.md](docs/pages/suppliers.md).
 
 **PWA** (25/11/2026): BO và web thêm được vào màn hình chính (manifest + icon, không service worker — luôn bản mới nhất). BO `bo/public/manifest.webmanifest` + `bo/public/pwa/`, thẻ ở `bo/index.html`; web `fe/src/app/manifest.ts`, `fe/public/pwa/`, `fe/src/app/apple-icon.png`, `appleWebApp` ở `layout.tsx`. Xem [docs/pwa.md](docs/pwa.md).
