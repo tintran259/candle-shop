@@ -2,7 +2,7 @@
 // làm tròn, chỉ sản phẩm đang bán, bỏ nguyên liệu chưa có giá / nháp, không lộ giá nhập
 import { expect, test } from "@playwright/test";
 import type { Material } from "@/lib/inventory/types";
-import { buildPriceList, discountRisks, instagramHandle, materialSections, priceListFileName, productSection, roundPrice, wholesaleOf } from "@/lib/price-list";
+import { buildPriceList, discountRisks, instagramHandle, materialSections, priceListFileName, productSection, productSections, roundPrice, wholesaleOf } from "@/lib/price-list";
 import { defaultCategories } from "@/lib/products/categories";
 import { sampleProducts } from "@/lib/products/sample";
 
@@ -88,4 +88,34 @@ test("Cảnh báo chiết khấu: lỗ / lãi mỏng theo giá vốn công thứ
   expect(at(25).risks.map((r) => [r.id, r.loss])).toEqual([["a", true]]);
   // 10%: A 117.000, lãi ~14,5% → không cảnh báo
   expect(at(10).risks).toEqual([]);
+});
+
+test("Concept lên đầu: mỗi concept một phần (thứ tự trang Concept, kèm thời gian bán), rồi Nến thơm phần còn lại; không lặp, bỏ concept ẩn / đã kết thúc", () => {
+  const [a, b, c, d, e] = sampleProducts.filter((p) => p.status === "active");
+  const products = [
+    { ...a, conceptIds: ["tet", "noel"] },
+    { ...e, conceptIds: ["tet"] },
+    { ...b, conceptIds: ["noel"] },
+    { ...c, conceptIds: ["old"] },
+    { ...d, conceptIds: ["secret"] },
+  ];
+  const concepts = [
+    { id: "noel", name: { vi: "Noel", en: "Christmas" }, color: "red", hidden: false, startsOn: "2020-12-01", endsOn: "2099-12-26" },
+    { id: "tet", name: { vi: "Tết", en: "Tet" }, color: "gold", hidden: false },
+    { id: "old", name: { vi: "Hè 2020", en: "Summer" }, color: "blue", hidden: false, endsOn: "2020-08-31" },
+    { id: "secret", name: { vi: "Ẩn", en: "Hidden" }, color: "blue", hidden: true },
+  ];
+  const secs = productSections(products, defaultCategories, concepts, 20);
+  expect(secs.map((s) => [s.kind, s.title, s.subtitle])).toEqual([
+    ["concept", "Noel", "01/12/2020 – 26/12/2099"],
+    ["concept", "Tết", undefined],
+    ["product", "Nến thơm", undefined],
+  ]);
+  // a thuộc cả Tết và Noel → chỉ ở Noel (concept đứng trước trên trang Concept)
+  expect(secs[0].rows.map((r) => r.id).sort()).toEqual([a.id, b.id].sort());
+  expect(secs[1].rows.map((r) => r.id)).toEqual([e.id]);
+  const all = secs.flatMap((s) => s.rows.map((r) => r.id));
+  expect(new Set(all).size).toBe(all.length);
+  expect(secs.at(-1)!.rows.map((r) => r.id)).toContain(c.id);
+  expect(secs.at(-1)!.rows.map((r) => r.id)).toContain(d.id);
 });

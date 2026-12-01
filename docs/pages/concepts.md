@@ -83,3 +83,5 @@ Mỗi concept có **Thời gian bán** (từ ngày – đến ngày, chọn tron
 - BO `e2e/concepts.spec.ts`: concept mẫu, thêm, chặn tên trùng, ẩn trên web; đặt thời gian đã qua → Đã kết thúc + sản phẩm báo Ngoài mùa, bỏ ngày → Mọi ngày; gắn nhiều concept vào sản phẩm, lọc theo concept, đếm + liên kết sang Sản phẩm, xóa concept đang có sản phẩm thì sản phẩm chỉ rời khỏi concept.
 - BE `test/concepts.e2e-spec.ts`: thêm / sửa / ẩn / sắp xếp, chặn tên trùng, 401 khi chưa đăng nhập; sản phẩm nhiều concept (bỏ trùng, theo thứ tự trang Concept), concept không có → 400, sửa toàn bộ không gửi thì rời mọi concept, xóa concept gỡ khỏi sản phẩm; web không thấy concept ẩn; thời gian (lưu / bỏ ngày, chặn kết thúc trước bắt đầu, ngày không có thật), web ẩn sản phẩm ngoài mùa, bán khi bất kỳ concept nào trong mùa, bỏ qua concept ẩn. `map-backup.spec.ts`: nhập concept từ file sao lưu.
 - Trang Danh mục dùng chung bảng / modal — test `categories`, `misc-extra` vẫn chạy như cũ.
+
+- **Bảng giá sỉ PDF:** concept đang / sắp mở bán (không ẩn) có sản phẩm đang bán thành phần riêng ở đầu file, trước phần Nến thơm — xem [price-list.md](./price-list.md).

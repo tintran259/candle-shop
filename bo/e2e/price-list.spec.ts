@@ -7,10 +7,17 @@ import { expect, test } from "./support/harness.mjs";
 test("Xuất bảng giá: chọn chiết khấu, thêm nguyên liệu, tải PDF; nhớ lựa chọn lần sau", async ({ page, t }) => {
   test.setTimeout(120_000);
   await page.goto("/products");
+  // Gắn concept Noel cho sản phẩm đang bán đầu tiên → phần Noel lên đầu, rồi Nến thơm
+  await page.evaluate(() => {
+    const list = JSON.parse(localStorage.getItem("bo-products-v2") ?? "[]");
+    list.find((p: { status: string }) => p.status === "active").conceptIds = ["noel"];
+    localStorage.setItem("bo-products-v2", JSON.stringify(list));
+  });
+  await page.reload();
   await page.getByRole("button", { name: "Xuất bảng giá" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("Xuất bảng giá sỉ")).toBeVisible();
-  await expect(dialog.getByRole("status")).toHaveText(/^\d+ dòng · nến thơm \d+$/);
+  await expect(dialog.getByRole("status")).toHaveText(/^\d+ dòng · noel 1, nến thơm \d+$/);
 
   // Chọn nhanh 25% → ô nhập + ví dụ đổi theo
   await dialog.getByRole("button", { name: "25%" }).click();
@@ -32,7 +39,7 @@ test("Xuất bảng giá: chọn chiết khấu, thêm nguyên liệu, tải PDF
   const chips = dialog.getByRole("group", { name: "Nhóm nguyên liệu" }).getByRole("checkbox");
   expect(await chips.count()).toBeGreaterThan(0);
   for (const name of await chips.allInnerTexts()) expect(name).toMatch(/\d+$/);
-  await expect(dialog.getByRole("status")).toHaveText(/nến thơm \d+, .+ \d+/);
+  await expect(dialog.getByRole("status")).toHaveText(/noel 1, nến thơm \d+, .+ \d+/);
   await dialog.getByLabel("Điều kiện / ghi chú").fill("Đơn sỉ từ 10 sản phẩm");
 
   const [download] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), dialog.getByRole("button", { name: /Tải PDF/ }).click()]);

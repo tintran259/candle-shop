@@ -3,6 +3,7 @@ import { App, Button, Form, Grid, Input, InputNumber, Modal } from "antd";
 import dayjs from "dayjs";
 import { useMemo, useState } from "react";
 import { useCategories } from "@/hooks/use-categories";
+import { useConcepts } from "@/hooks/use-concepts";
 import { useInventory } from "@/hooks/use-inventory";
 import { useProducts } from "@/hooks/use-products";
 import { useSettings } from "@/hooks/use-settings";
@@ -33,6 +34,7 @@ export function PriceListButton() {
   const values = Form.useWatch([], form) as PriceListOptions | undefined;
   const { products } = useProducts();
   const { categories } = useCategories();
+  const { items: concepts } = useConcepts();
   const { materials } = useInventory();
   const { settings } = useSettings();
   const narrow = Grid.useBreakpoint().sm === false;
@@ -45,14 +47,14 @@ export function PriceListButton() {
   }, [materials]);
   const active = products.filter((p) => p.status === "active");
   const options = { ...DEFAULTS, ...values };
-  const sections = useMemo(() => (values ? buildPriceList({ ...DEFAULTS, ...values }, { products, categories, materials }) : []), [values, products, categories, materials]);
+  const sections = useMemo(() => (values ? buildPriceList({ ...DEFAULTS, ...values }, { products, categories, concepts, materials }) : []), [values, products, categories, concepts, materials]);
   const rows = sections.reduce((n, s) => n + s.rows.length, 0);
   // Ví dụ trên một giá thật (sản phẩm đầu tiên đang bán), không có thì 100.000 ₫
   const sample = active[0]?.price ?? 100_000;
 
   const exportPdf = async () => {
     const v = { ...DEFAULTS, ...(await form.validateFields()) };
-    const list = buildPriceList(v, { products, categories, materials });
+    const list = buildPriceList(v, { products, categories, concepts, materials });
     if (!list.length) return message.warning("Chưa có dòng nào để xuất — bật sản phẩm hoặc chọn nhóm nguyên liệu có giá.");
     try {
       localStorage.setItem(KEY, JSON.stringify(v));

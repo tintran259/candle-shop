@@ -38,7 +38,7 @@ Kiểu **menu**, tông thương hiệu: dải đầu **nâu chủ đạo của l
 
 - **Dải đầu (trang 1, tràn mép giấy):** logo sáng, vạch ngăn, dòng nhỏ "2510 Candle · Dành cho khách sỉ", tiêu đề lớn; bên phải ngày cập nhật, **SĐT** kèm biểu tượng điện thoại (Cài đặt › Người gửi, trống thì `0335339650`; bấm mở Zalo), **Instagram** kèm logo Instagram (Cài đặt › Mạng xã hội — Instagram đang bật đầu tiên, chưa có thì `@2510.candle`; bấm mở trang), địa chỉ (Cài đặt › Người gửi, trống thì bỏ). Biểu tượng vẽ bằng SVG (`price-list-pdf-contact.tsx`).
 - **Dòng điều kiện:** nhãn "Sỉ −25%" + "Giá sỉ đã giảm 25% so với giá lẻ. Giá tính bằng VNĐ · <ghi chú>".
-- **Nến thơm:** tiêu đề phần + số mẫu, **thẻ 2 cột**: ảnh vuông, tên (chữ có chân), dòng phụ (danh mục · mùi · cỡ · giờ cháy), dưới cùng Giá lẻ (nhạt) và **Giá sỉ** (to, nâu cam). Thẻ không bị cắt giữa hai trang.
+- **Concept lên đầu, rồi Nến thơm:** mỗi concept (không ẩn, chưa kết thúc mùa, theo thứ tự trang Concept) có sản phẩm đang bán thành một phần riêng — dòng nhỏ "Concept · thời gian bán" + tên concept; sau đó phần **Nến thơm** gồm các sản phẩm còn lại. Sản phẩm thuộc nhiều concept chỉ hiện ở concept đứng trước (không lặp); concept ẩn / đã kết thúc thì sản phẩm về phần Nến thơm (`productSections()`). Mỗi phần: tiêu đề + số mẫu, **danh sách dạng bảng** (cột Sản phẩm / Giá lẻ / **Giá sỉ**): mỗi dòng ảnh vuông 44 pt, tên, dòng phụ (danh mục · mùi · cỡ · giờ cháy), giá lẻ (nhạt), giá sỉ (đậm, nâu cam). Dòng không bị cắt giữa hai trang; tiêu đề phần / nhóm luôn đi cùng dòng đầu tiên (không nằm lẻ cuối trang). Các khối nằm thẳng trong trang — bọc lồng thì react-pdf ngắt trang bị chồng dòng.
 - **Nguyên liệu:** tiêu đề phần + số mặt hàng, mỗi nhóm một bảng (tên nhóm chữ hoa nhỏ, cột Tên / Giá lẻ / **Giá sỉ**, giá kèm đơn vị "/ kg", "/ 100 ml", "/ cái"). Mỗi dòng có **ảnh thu nhỏ** (ảnh chính trong Kho); chưa có ảnh thì ô nhạt + chữ cái đầu của tên.
 - **Chân trang** (mọi trang): tên shop · SĐT · tiêu đề, "Trang x / y".
 - Tên file `bang-gia-si-2510-candle-YYYY-MM-DD.pdf`.
@@ -52,8 +52,8 @@ Kiểu **menu**, tông thương hiệu: dải đầu **nâu chủ đạo của l
 
 ## Kiểm thử
 
-- `bo/e2e/logic/price-list.spec.ts`: làm tròn, giá sỉ, chỉ sản phẩm đang bán + thứ tự, nguyên liệu theo kg / 100 ml / cái + % lời, bỏ chưa có giá / nháp, không lộ giá nhập, gộp phần, tên file, tên Instagram, cảnh báo chiết khấu (lỗ / lãi mỏng / tối đa không lỗ / chưa kiểm tra được).
-- `bo/e2e/price-list.spec.ts`: mở hộp ở Sản phẩm, chọn nhanh 25%, bật thẻ Nguyên liệu (chip chỉ nhóm có giá), tải PDF (đúng tên, đầu file `%PDF-`), cảnh báo chiết khấu (90% → đỏ), nhớ lựa chọn khi mở ở Kho, tắt hết thì khóa nút; điện thoại không tràn ngang, thẻ một cột.
+- `bo/e2e/logic/price-list.spec.ts`: làm tròn, giá sỉ, chỉ sản phẩm đang bán + thứ tự, nguyên liệu theo kg / 100 ml / cái + % lời, bỏ chưa có giá / nháp, không lộ giá nhập, gộp phần, concept lên đầu (không lặp, bỏ concept ẩn / kết thúc), tên file, tên Instagram, cảnh báo chiết khấu (lỗ / lãi mỏng / tối đa không lỗ / chưa kiểm tra được).
+- `bo/e2e/price-list.spec.ts`: mở hộp ở Sản phẩm (một sản phẩm gắn concept Noel → tóm tắt "noel 1, nến thơm …"), chọn nhanh 25%, bật thẻ Nguyên liệu (chip chỉ nhóm có giá), tải PDF (đúng tên, đầu file `%PDF-`), cảnh báo chiết khấu (90% → đỏ), nhớ lựa chọn khi mở ở Kho, tắt hết thì khóa nút; điện thoại không tràn ngang, thẻ một cột.
 
 ## Chưa làm
 

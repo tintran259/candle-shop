@@ -1,9 +1,10 @@
 // Bảng giá sỉ dạng PDF kiểu menu (docs/pages/price-list.md) — vẽ bằng @react-pdf/renderer, chỉ tải khi bấm xuất (price-list-export.tsx).
 // Tông thương hiệu: dải đầu nền nâu của logo, chữ kem, chữ Be Vietnam Pro (bo/public/fonts, OFL).
-// Nến thơm: thẻ 2 cột (ảnh, tên, mô tả, giá lẻ / giá sỉ). Nguyên liệu: bảng gọn theo nhóm, giá kèm đơn vị.
+// Concept (lên đầu) rồi Nến thơm: danh sách dạng bảng (ảnh, tên, mô tả, giá lẻ / giá sỉ). Nguyên liệu: bảng gọn theo nhóm, giá kèm đơn vị.
 // Ảnh đã đổi sẵn sang JPEG data URL (react-pdf không đọc WebP)
 import { Document, Font, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { formatMoney } from "@/lib/format";
+import { Fragment } from "react";
 import { ContactLine } from "./price-list-pdf-contact";
 import type { PriceRow, PriceSection } from "@/lib/price-list";
 
@@ -31,7 +32,6 @@ const C = {
   ember: "#b5652e",
   emberDark: "#7a3f17",
   emberLight: "#fbf1e8",
-  card: "#fcfaf6",
 };
 const PAD = 40;
 
@@ -53,26 +53,18 @@ const s = StyleSheet.create({
   section: { marginTop: 22 },
   sectionHead: { flexDirection: "row", alignItems: "flex-end", paddingBottom: 6, marginBottom: 10, borderBottomWidth: 0.75, borderBottomColor: C.ember },
   sectionTitle: { fontWeight: 600, fontSize: 14, color: C.ink, lineHeight: 1 },
+  sectionEyebrow: { marginBottom: 3, fontSize: 7, letterSpacing: 1.2, textTransform: "uppercase", color: C.ember },
   sectionCount: { marginLeft: "auto", fontSize: 7.5, letterSpacing: 1, textTransform: "uppercase", color: C.muted },
-  // Thẻ nến thơm: 2 cột
-  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" },
-  card: { width: "48.8%", flexDirection: "row", gap: 10, padding: 9, marginBottom: 9, borderRadius: 8, borderWidth: 0.75, borderColor: C.line, backgroundColor: C.card },
-  cardImg: { width: 62, height: 62, borderRadius: 6, objectFit: "cover" },
-  cardImgEmpty: { width: 62, height: 62, borderRadius: 6, backgroundColor: C.emberLight },
-  cardBody: { flex: 1 },
-  cardName: { fontWeight: 600, fontSize: 10, lineHeight: 1.3, color: C.ink },
-  cardMeta: { marginTop: 2, fontSize: 7, lineHeight: 1.35, color: C.muted },
-  cardPrices: { marginTop: "auto", paddingTop: 5, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
-  priceLabel: { fontSize: 6.5, letterSpacing: 0.8, textTransform: "uppercase", color: C.muted },
-  retail: { fontSize: 8.5, color: C.muted },
-  wholesale: { fontSize: 12, fontWeight: 600, color: C.ember },
-  // Bảng nguyên liệu
+  // Bảng (nến thơm + nguyên liệu)
   groupTitle: { marginTop: 8, marginBottom: 2, fontSize: 8, fontWeight: 600, letterSpacing: 1.2, textTransform: "uppercase", color: C.emberDark },
   th: { flexDirection: "row", paddingVertical: 4, borderBottomWidth: 0.5, borderBottomColor: C.line, fontSize: 6.5, letterSpacing: 0.8, textTransform: "uppercase", color: C.muted },
   row: { flexDirection: "row", alignItems: "center", paddingVertical: 5, borderBottomWidth: 0.5, borderBottomColor: C.line },
   rowImg: { width: 30, height: 30, marginRight: 10, borderRadius: 5, objectFit: "cover" },
   rowImgEmpty: { width: 30, height: 30, marginRight: 10, borderRadius: 5, backgroundColor: C.emberLight, alignItems: "center", justifyContent: "center" },
   rowImgLetter: { fontWeight: 600, fontSize: 11, color: C.ember },
+  // Dòng nến thơm: ảnh to hơn, tên đậm hơn
+  rowImgLg: { width: 44, height: 44, borderRadius: 6 },
+  rowTitleLg: { fontSize: 10, fontWeight: 600 },
   rowName: { flex: 1, paddingRight: 8 },
   rowTitle: { fontSize: 9, fontWeight: 500 },
   rowMeta: { fontSize: 7, color: C.muted },
@@ -107,41 +99,29 @@ export type PriceListPdfProps = {
   sections: PriceSection[];
 };
 
-function ProductCard({ r }: { r: PriceRow }) {
+function TableHead({ first, indent }: { first: string; indent: number }) {
   return (
-    <View style={s.card} wrap={false}>
-      {r.image ? <Image src={r.image} style={s.cardImg} /> : <View style={s.cardImgEmpty} />}
-      <View style={s.cardBody}>
-        <Text style={s.cardName}>{r.name}</Text>
-        {r.meta && <Text style={s.cardMeta}>{r.meta}</Text>}
-        <View style={s.cardPrices}>
-          <View>
-            <Text style={s.priceLabel}>Giá lẻ</Text>
-            <Text style={s.retail}>{formatMoney(r.retail)}</Text>
-          </View>
-          <View style={{ alignItems: "flex-end" }}>
-            <Text style={s.priceLabel}>Giá sỉ</Text>
-            <Text style={s.wholesale}>{formatMoney(r.wholesale)}</Text>
-          </View>
-        </View>
-      </View>
+    <View style={s.th}>
+      <Text style={{ flex: 1, paddingLeft: indent }}>{first}</Text>
+      <Text style={s.col}>Giá lẻ</Text>
+      <Text style={s.col}>Giá sỉ</Text>
     </View>
   );
 }
 
-function MaterialRow({ r }: { r: PriceRow }) {
+// Một dòng bảng giá: ảnh (sản phẩm / ảnh chính trong Kho; chưa có thì ô nhạt + chữ cái đầu), tên + dòng phụ, Giá lẻ, Giá sỉ. lg: dòng nến thơm
+function PriceLine({ r, lg }: { r: PriceRow; lg?: boolean }) {
   return (
     <View style={s.row} wrap={false}>
-      {/* Ảnh chính trong Kho; chưa có ảnh thì ô nhạt + chữ cái đầu */}
       {r.image ? (
-        <Image src={r.image} style={s.rowImg} />
+        <Image src={r.image} style={lg ? [s.rowImg, s.rowImgLg] : s.rowImg} />
       ) : (
-        <View style={s.rowImgEmpty}>
+        <View style={lg ? [s.rowImgEmpty, s.rowImgLg] : s.rowImgEmpty}>
           <Text style={s.rowImgLetter}>{r.name.trim()[0]?.toUpperCase()}</Text>
         </View>
       )}
       <View style={s.rowName}>
-        <Text style={s.rowTitle}>{r.name}</Text>
+        <Text style={lg ? s.rowTitleLg : s.rowTitle}>{r.name}</Text>
         {r.meta && <Text style={s.rowMeta}>{r.meta}</Text>}
       </View>
       <Text style={[s.col, s.colRetail]}>
@@ -156,10 +136,12 @@ function MaterialRow({ r }: { r: PriceRow }) {
   );
 }
 
+// Mọi khối nằm thẳng trong Page (không bọc lồng — react-pdf ngắt trang khối lồng bị chồng dòng).
+// Tiêu đề phần / nhóm + dòng đầu tiên chung một khối không ngắt trang → tiêu đề không nằm lẻ cuối trang
 export function PriceListPdf({ title, date, discount, shop, logo, note, sections }: PriceListPdfProps) {
-  // Phần đầu là nến thơm (thẻ); các phần sau là nhóm nguyên liệu (bảng) — gom dưới một tiêu đề "Nguyên liệu"
-  const products = sections.find((x) => x.title === "Nến thơm");
-  const groups = sections.filter((x) => x !== products);
+  // Phần sản phẩm (bảng): từng concept trước, rồi Nến thơm; các phần sau là nhóm nguyên liệu (bảng) — gom dưới một tiêu đề "Nguyên liệu"
+  const products = sections.filter((x) => x.kind !== "material");
+  const groups = sections.filter((x) => x.kind === "material");
   const materialCount = groups.reduce((n, g) => n + g.rows.length, 0);
   return (
     <Document title={title} author={shop.name} creator="2510 Back Office" language="vi">
@@ -186,43 +168,43 @@ export function PriceListPdf({ title, date, discount, shop, logo, note, sections
           </Text>
         </View>
 
-        {products && (
-          <View style={s.section}>
-            <View style={s.sectionHead} minPresenceAhead={90}>
-              <Text style={s.sectionTitle}>Nến thơm</Text>
-              <Text style={s.sectionCount}>{products.rows.length} mẫu</Text>
-            </View>
-            <View style={s.grid}>
-              {products.rows.map((r) => (
-                <ProductCard key={r.id} r={r} />
-              ))}
-            </View>
-          </View>
-        )}
-
-        {groups.length > 0 && (
-          <View style={s.section}>
-            <View style={s.sectionHead} minPresenceAhead={80}>
-              <Text style={s.sectionTitle}>Nguyên liệu</Text>
-              <Text style={s.sectionCount}>{materialCount} mặt hàng</Text>
-            </View>
-            {groups.map((g) => (
-              <View key={g.title}>
-                <Text style={s.groupTitle} minPresenceAhead={50}>
-                  {g.title}
-                </Text>
-                <View style={s.th}>
-                  <Text style={{ flex: 1, paddingLeft: 40 }}>Tên</Text>
-                  <Text style={s.col}>Giá lẻ</Text>
-                  <Text style={s.col}>Giá sỉ</Text>
+        {products.map((sec) => (
+          <Fragment key={sec.title}>
+            <View wrap={false} style={s.section}>
+              <View style={s.sectionHead}>
+                <View>
+                  {sec.kind === "concept" && <Text style={s.sectionEyebrow}>Concept{sec.subtitle ? ` · ${sec.subtitle}` : ""}</Text>}
+                  <Text style={s.sectionTitle}>{sec.title}</Text>
                 </View>
-                {g.rows.map((r) => (
-                  <MaterialRow key={r.id} r={r} />
-                ))}
+                <Text style={s.sectionCount}>{sec.rows.length} mẫu</Text>
               </View>
+              <TableHead first="Sản phẩm" indent={54} />
+              <PriceLine r={sec.rows[0]} lg />
+            </View>
+            {sec.rows.slice(1).map((r) => (
+              <PriceLine key={r.id} r={r} lg />
             ))}
-          </View>
-        )}
+          </Fragment>
+        ))}
+
+        {groups.map((g, i) => (
+          <Fragment key={g.title}>
+            <View wrap={false} style={i === 0 ? s.section : undefined}>
+              {i === 0 && (
+                <View style={s.sectionHead}>
+                  <Text style={s.sectionTitle}>Nguyên liệu</Text>
+                  <Text style={s.sectionCount}>{materialCount} mặt hàng</Text>
+                </View>
+              )}
+              <Text style={s.groupTitle}>{g.title}</Text>
+              <TableHead first="Tên" indent={40} />
+              <PriceLine r={g.rows[0]} />
+            </View>
+            {g.rows.slice(1).map((r) => (
+              <PriceLine key={r.id} r={r} />
+            ))}
+          </Fragment>
+        ))}
 
         <View style={s.footer} fixed>
           <Text>

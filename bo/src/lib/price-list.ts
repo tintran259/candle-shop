@@ -1,5 +1,5 @@
 // Bảng giá sỉ PDF gửi khách sỉ / đại lý (docs/pages/price-list.md). Chỉ tính, không vẽ — components/price-list/price-list-pdf.tsx vẽ PDF.
-// - Sản phẩm trưng bày đang bán: giá lẻ = giá niêm yết (price), giá sỉ = giá lẻ − % chiết khấu (nhập lúc xuất, không lưu).
+// - Sản phẩm trưng bày đang bán (phần từng concept lên đầu, rồi Nến thơm): giá lẻ = giá niêm yết (price), giá sỉ = giá lẻ − % chiết khấu (nhập lúc xuất, không lưu).
 // - Nguyên liệu (bán lại): giá lẻ = giá nhập bình quân × đơn vị bán + % lời, giá sỉ = giá lẻ − % chiết khấu.
 //   Không đưa giá nhập, tên nguồn sỉ vào file. Nguyên liệu chưa có giá nhập / đang nháp thì bỏ qua.
 import { categoryLabels, type MaterialMap } from "@/lib/inventory/stock";
@@ -7,6 +7,7 @@ import type { Unit } from "@/lib/craft/types";
 import { materialCategories, type Material, type MaterialCategory } from "@/lib/inventory/types";
 import { sizeLabels } from "@/lib/products/labels";
 import type { Category } from "@/lib/products/categories";
+import { rangeText, seasonOf, type Concept } from "@/lib/products/concepts";
 import { productPriceCheck } from "@/lib/products/pricing";
 import type { Product } from "@/lib/products/types";
 
@@ -24,7 +25,8 @@ export type PriceListOptions = {
 };
 
 export type PriceRow = { id: string; name: string; meta?: string; unit?: string; image?: string; retail: number; wholesale: number };
-export type PriceSection = { title: string; rows: PriceRow[] };
+// kind: concept / product = thẻ nến thơm (phần một concept / phần Nến thơm), material = bảng nguyên liệu. subtitle: thời gian bán của concept
+export type PriceSection = { title: string; kind: "concept" | "product" | "material"; subtitle?: string; rows: PriceRow[] };
 
 // Đơn vị bán nguyên liệu: gram theo kg, ml theo 100 ml, cái theo cái (giá 1 g / 1 ml lẻ, khó đọc)
 export const saleUnits: Record<Unit, { factor: number; label: string }> = { g: { factor: 1000, label: "kg" }, ml: { factor: 100, label: "100 ml" }, pcs: { factor: 1, label: "cái" } };
@@ -33,7 +35,7 @@ export const saleUnits: Record<Unit, { factor: number; label: string }> = { g: {
 export const roundPrice = (x: number) => (x >= 10_000 ? Math.round(x / 1000) * 1000 : Math.round(x / 100) * 100);
 export const wholesaleOf = (retail: number, discount: number) => roundPrice(retail * (1 - discount / 100));
 
-export function productSection(products: Product[], categories: Category[], discount: number): PriceSection {
+export function productSection(products: Product[], categories: Category[], discount: number, title = "Nến thơm"): PriceSection {
   const order = new Map(categories.map((c, i) => [c.id, i]));
   const name = new Map(categories.map((c) => [c.id, c.name.vi]));
   const rows = products
@@ -47,7 +49,30 @@ export function productSection(products: Product[], categories: Category[], disc
       retail: p.price,
       wholesale: wholesaleOf(p.price, discount),
     }));
-  return { title: "Nến thơm", rows };
+  return { title, kind: "product", rows };
+}
+
+// Concept lên đầu: mỗi concept (không ẩn, chưa kết thúc mùa, theo thứ tự trang Concept) một phần có sản phẩm đang bán của nó,
+// rồi phần Nến thơm cho sản phẩm còn lại. Sản phẩm thuộc nhiều concept chỉ hiện ở concept đầu tiên (không lặp)
+export function productSections(products: Product[], categories: Category[], concepts: Concept[], discount: number): PriceSection[] {
+  const active = products.filter((p) => p.status === "active");
+  const used = new Set<string>();
+  const out: PriceSection[] = [];
+  for (const c of concepts) {
+    if (c.hidden || seasonOf(c) === "ended") continue;
+    const mine = active.filter((p) => !used.has(p.id) && p.conceptIds?.includes(c.id));
+    if (!mine.length) continue;
+    mine.forEach((p) => used.add(p.id));
+    out.push({ ...productSection(mine, categories, discount, c.name.vi), kind: "concept", subtitle: rangeText(c) ?? undefined });
+  }
+  out.push(
+    productSection(
+      active.filter((p) => !used.has(p.id)),
+      categories,
+      discount,
+    ),
+  );
+  return out.filter((x) => x.rows.length > 0);
 }
 
 export function materialSections(materials: Material[], categories: MaterialCategory[], markup: number, discount: number): PriceSection[] {
@@ -55,6 +80,7 @@ export function materialSections(materials: Material[], categories: MaterialCate
     .filter((c) => categories.includes(c))
     .map((c) => ({
       title: categoryLabels[c],
+      kind: "material" as const,
       rows: materials
         .filter((m) => m.category === c && !m.draft && (m.unitCost ?? 0) > 0)
         .sort((a, b) => a.name.localeCompare(b.name, "vi"))
@@ -67,9 +93,9 @@ export function materialSections(materials: Material[], categories: MaterialCate
     .filter((s) => s.rows.length > 0);
 }
 
-export function buildPriceList(o: PriceListOptions, data: { products: Product[]; categories: Category[]; materials: Material[] }) {
+export function buildPriceList(o: PriceListOptions, data: { products: Product[]; categories: Category[]; concepts?: Concept[]; materials: Material[] }) {
   const sections: PriceSection[] = [];
-  if (o.products) sections.push(productSection(data.products, data.categories, o.discount));
+  if (o.products) sections.push(...productSections(data.products, data.categories, data.concepts ?? [], o.discount));
   if (o.materials) sections.push(...materialSections(data.materials, o.categories, o.markup, o.discount));
   return sections.filter((s) => s.rows.length > 0);
 }
