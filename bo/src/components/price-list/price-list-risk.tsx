@@ -1,9 +1,9 @@
-import { Alert } from "antd";
+import { Alert, Button } from "antd";
 import { useMemo } from "react";
 import { formatMoney } from "@/lib/format";
 import { toMap } from "@/lib/inventory/stock";
-import type { Material } from "@/lib/inventory/types";
-import { discountRisks, THIN_MARGIN } from "@/lib/price-list";
+import type { Material, MaterialCategory } from "@/lib/inventory/types";
+import { discountRisks, materialMarkupRisk, THIN_MARGIN } from "@/lib/price-list";
 import type { Product } from "@/lib/products/types";
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -50,4 +50,45 @@ export function DiscountRiskAlert({ products, materials, discount }: { products:
       }
     />
   );
+}
+
+// Cảnh báo nguyên liệu bán lại (khối Nguyên liệu): % lời không bù đủ % chiết khấu → giá sỉ thấp hơn giá nhập. Chỉ nhắc, không chặn xuất
+// onMarkup: nút "Dùng lời X%" điền % lời đủ lãi
+export function MaterialRiskAlert({
+  materials,
+  categories,
+  markup,
+  discount,
+  onMarkup,
+}: {
+  materials: Material[];
+  categories: MaterialCategory[];
+  markup: number;
+  discount: number;
+  onMarkup: (n: number) => void;
+}) {
+  const { total, loss, thin, breakEven, safe } = useMemo(() => materialMarkupRisk(materials, categories, markup, discount), [materials, categories, markup, discount]);
+  if (!total) return null;
+  const need = breakEven !== null && safe !== null ? ` Cần lời tối thiểu ${breakEven}% để hòa vốn, ${safe}% để còn lãi ${pct(THIN_MARGIN)} sau chiết khấu ${discount}%.` : "";
+  const fix = safe !== null && safe > markup && (
+    <Button size="small" onClick={() => onMarkup(safe)}>
+      Dùng lời {safe}%
+    </Button>
+  );
+  if (loss) {
+    return (
+      <Alert
+        className="pl-risk"
+        type="error"
+        showIcon
+        title={`${loss}/${total} nguyên liệu có giá sỉ thấp hơn giá nhập (lời ${markup}%, chiết khấu ${discount}%)`}
+        description={`Bán theo file này sẽ lỗ.${need}`}
+        action={fix}
+      />
+    );
+  }
+  if (thin) {
+    return <Alert className="pl-risk" type="warning" showIcon title={`${thin}/${total} nguyên liệu lãi dưới ${pct(THIN_MARGIN)} trên giá sỉ`} description={need.trim()} action={fix} />;
+  }
+  return <Alert className="pl-risk" type="success" showIcon title={`Giá sỉ mọi nguyên liệu vẫn lãi từ ${pct(THIN_MARGIN)} trở lên so với giá nhập.`} />;
 }

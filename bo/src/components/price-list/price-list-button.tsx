@@ -12,7 +12,7 @@ import { categoryLabels } from "@/lib/inventory/stock";
 import { materialCategories, type MaterialCategory } from "@/lib/inventory/types";
 import { buildPriceList, DEFAULT_PHONE, instagramHandle, wholesaleOf, type PriceListOptions } from "@/lib/price-list";
 import { ChipGroup, PercentPresets, SectionToggle } from "./price-list-fields";
-import { DiscountRiskAlert } from "./price-list-risk";
+import { DiscountRiskAlert, MaterialRiskAlert } from "./price-list-risk";
 
 // Nhớ lựa chọn lần xuất trước trên trình duyệt này (tiện, không cần lưu DB). Đọc / ghi lỗi (chế độ riêng tư) thì dùng mặc định
 const KEY = "bo-price-list-options";
@@ -164,6 +164,13 @@ export function PriceListButton() {
                     </Form.Item>
                   </div>
                 </Form.Item>
+                <MaterialRiskAlert
+                  materials={materials}
+                  categories={options.categories ?? []}
+                  markup={options.markup ?? 0}
+                  discount={options.discount ?? 0}
+                  onMarkup={(n) => form.setFieldValue("markup", n)}
+                />
                 <Form.Item label="Nhóm nguyên liệu" extra="Chỉ hiện nhóm có nguyên liệu đã có giá nhập." style={{ marginBottom: 0 }}>
                   <Form.Item name="categories" noStyle>
                     <ChipGroup options={groups} label="Nhóm nguyên liệu" />

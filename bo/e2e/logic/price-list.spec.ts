@@ -2,7 +2,7 @@
 // làm tròn, chỉ sản phẩm đang bán, bỏ nguyên liệu chưa có giá / nháp, không lộ giá nhập
 import { expect, test } from "@playwright/test";
 import type { Material } from "@/lib/inventory/types";
-import { buildPriceList, discountRisks, instagramHandle, materialSections, priceListFileName, productSection, productSections, roundPrice, wholesaleOf } from "@/lib/price-list";
+import { buildPriceList, discountRisks, instagramHandle, materialMarkupRisk, materialSections, priceListFileName, productSection, productSections, roundPrice, wholesaleOf } from "@/lib/price-list";
 import { defaultCategories } from "@/lib/products/categories";
 import { sampleProducts } from "@/lib/products/sample";
 
@@ -118,4 +118,17 @@ test("Concept lên đầu: mỗi concept một phần (thứ tự trang Concept,
   expect(new Set(all).size).toBe(all.length);
   expect(secs.at(-1)!.rows.map((r) => r.id)).toContain(c.id);
   expect(secs.at(-1)!.rows.map((r) => r.id)).toContain(d.id);
+});
+
+test("Cảnh báo nguyên liệu: % lời không bù đủ % chiết khấu → giá sỉ thấp hơn giá nhập; % lời tối thiểu để hòa vốn / còn lãi 10%", () => {
+  // Giá nhập 100 ₫/g → 100.000 ₫/kg
+  const ms = [mat({ id: "a", unitCost: 100 }), mat({ id: "b", unitCost: 100, draft: true }), mat({ id: "c", category: "wick", unit: "pcs", unitCost: 2000 })];
+  // Lời 0%, chiết khấu 20%: sỉ 80.000 < 100.000 → lỗ (bỏ nháp, bỏ nhóm không chọn)
+  expect(materialMarkupRisk(ms, ["wax"], 0, 20)).toEqual({ total: 1, loss: 1, thin: 0, breakEven: 25, safe: 39 });
+  // Lời 30%: 130.000 × 0,8 = 104.000 → lãi ~3,8% → lãi mỏng
+  expect(materialMarkupRisk(ms, ["wax"], 30, 20)).toMatchObject({ loss: 0, thin: 1 });
+  // Lời 50%: kg 150.000 × 0,8 = 120.000, bấc 3.000 × 0,8 = 2.400 → cùng lãi ~16,7% → ổn
+  expect(materialMarkupRisk(ms, ["wax", "wick"], 50, 20)).toMatchObject({ total: 2, loss: 0, thin: 0 });
+  // Không chiết khấu: hòa vốn ở 0%
+  expect(materialMarkupRisk(ms, ["wax"], 0, 0)).toMatchObject({ loss: 0, breakEven: 0, safe: 12 });
 });

@@ -142,3 +142,22 @@ export function discountRisks(products: Product[], map: MaterialMap, discount: n
   risks.sort((a, b) => a.margin - b.margin);
   return { risks, unchecked, maxSafe };
 }
+
+// Cảnh báo nguyên liệu bán lại (chỉ trong BO): giá sỉ = giá nhập × (1 + % lời) × (1 − % chiết khấu), làm tròn như trong file.
+// % lời không bù đủ % chiết khấu thì giá sỉ thấp hơn giá nhập (lỗ). breakEven: % lời nhỏ nhất để hòa vốn; safe: % lời nhỏ nhất để còn lãi THIN_MARGIN trên giá sỉ
+export function materialMarkupRisk(materials: Material[], categories: MaterialCategory[], markup: number, discount: number) {
+  let total = 0;
+  let loss = 0;
+  let thin = 0;
+  for (const m of materials) {
+    if (!categories.includes(m.category) || m.draft || !((m.unitCost ?? 0) > 0)) continue;
+    const cost = (m.unitCost ?? 0) * saleUnits[m.unit].factor;
+    const wholesale = wholesaleOf(roundPrice(cost * (1 + markup / 100)), discount);
+    total++;
+    if (wholesale < cost) loss++;
+    else if ((wholesale - cost) / wholesale < THIN_MARGIN) thin++;
+  }
+  const keep = 1 - discount / 100;
+  const need = (target: number) => (keep > 0 ? Math.max(0, Math.ceil((target / keep - 1) * 100 - 1e-9)) : null);
+  return { total, loss, thin, breakEven: need(1), safe: need(1 / (1 - THIN_MARGIN)) };
+}

@@ -22,6 +22,7 @@ Trong khối Giá sỉ (khi bật Nến thơm), `price-list-risk.tsx` + `discoun
 - **Đỏ:** có sản phẩm giá sỉ thấp hơn giá vốn (ghi số tiền lỗ). **Cam:** lãi trên giá sỉ dưới 10% (`THIN_MARGIN`). **Xanh:** mọi sản phẩm lãi từ 10%. Liệt kê tối đa 5 sản phẩm tệ nhất (giá sỉ · vốn · lãi / lỗ).
 - Luôn ghi **chiết khấu tối đa để không sản phẩm nào lỗ** (làm tròn xuống).
 - Sản phẩm chưa có công thức hoặc có nguyên liệu chưa có giá nhập: không kiểm tra được, ghi số lượng.
+- **Nguyên liệu bán lại** (khối Nguyên liệu, dưới ô Lời trên giá nhập — `MaterialRiskAlert`, `materialMarkupRisk()`): giá sỉ = giá nhập × (1 + % lời) × (1 − % chiết khấu), làm tròn như trong file. **Đỏ:** có nguyên liệu giá sỉ thấp hơn giá nhập (vd lời 0%, chiết khấu 20%). **Cam:** lãi trên giá sỉ dưới 10%. **Xanh:** mọi nguyên liệu lãi từ 10%. Ghi % lời tối thiểu để hòa vốn (= 1 / (1 − chiết khấu) − 1, vd chiết khấu 20% → 25%) và để còn lãi 10% (vd 39%), nút **Dùng lời X%** điền sẵn. Tính theo các nhóm đang chọn, bỏ nguyên liệu nháp / chưa có giá nhập.
 
 ## Cách tính giá
 
@@ -52,8 +53,8 @@ Kiểu **menu**, tông thương hiệu: dải đầu **nâu chủ đạo của l
 
 ## Kiểm thử
 
-- `bo/e2e/logic/price-list.spec.ts`: làm tròn, giá sỉ, chỉ sản phẩm đang bán + thứ tự, nguyên liệu theo kg / 100 ml / cái + % lời, bỏ chưa có giá / nháp, không lộ giá nhập, gộp phần, concept lên đầu (không lặp, bỏ concept ẩn / kết thúc), tên file, tên Instagram, cảnh báo chiết khấu (lỗ / lãi mỏng / tối đa không lỗ / chưa kiểm tra được).
-- `bo/e2e/price-list.spec.ts`: mở hộp ở Sản phẩm (một sản phẩm gắn concept Noel → tóm tắt "noel 1, nến thơm …"), chọn nhanh 25%, bật thẻ Nguyên liệu (chip chỉ nhóm có giá), tải PDF (đúng tên, đầu file `%PDF-`), cảnh báo chiết khấu (90% → đỏ), nhớ lựa chọn khi mở ở Kho, tắt hết thì khóa nút; điện thoại không tràn ngang, thẻ một cột.
+- `bo/e2e/logic/price-list.spec.ts`: làm tròn, giá sỉ, chỉ sản phẩm đang bán + thứ tự, nguyên liệu theo kg / 100 ml / cái + % lời, bỏ chưa có giá / nháp, không lộ giá nhập, gộp phần, concept lên đầu (không lặp, bỏ concept ẩn / kết thúc), tên file, tên Instagram, cảnh báo chiết khấu (lỗ / lãi mỏng / tối đa không lỗ / chưa kiểm tra được), cảnh báo nguyên liệu (lỗ / lãi mỏng, % lời hòa vốn / đủ lãi).
+- `bo/e2e/price-list.spec.ts`: mở hộp ở Sản phẩm (một sản phẩm gắn concept Noel → tóm tắt "noel 1, nến thơm …"), chọn nhanh 25%, bật thẻ Nguyên liệu (chip chỉ nhóm có giá), tải PDF (đúng tên, đầu file `%PDF-`), cảnh báo chiết khấu (90% → đỏ), nguyên liệu lời 30% < chiết khấu 25% → đỏ, bấm Dùng lời 49% hết đỏ, nhớ lựa chọn khi mở ở Kho, tắt hết thì khóa nút; điện thoại không tràn ngang, thẻ một cột.
 
 ## Chưa làm
 

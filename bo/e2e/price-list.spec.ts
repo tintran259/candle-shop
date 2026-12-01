@@ -36,6 +36,13 @@ test("Xuất bảng giá: chọn chiết khấu, thêm nguyên liệu, tải PDF
   await materials.click();
   await expect(materials).toHaveAttribute("aria-checked", "true");
   await expect(dialog.getByLabel("Lời trên giá nhập")).toHaveValue("30");
+  // Lời 30% < chiết khấu 25% cần (hòa vốn 34%) → báo đỏ; bấm "Dùng lời 49%" (đủ lãi 10%) thì hết đỏ
+  const matRisk = dialog.locator(".pl-materials .pl-risk");
+  await expect(matRisk).toHaveClass(/ant-alert-error/);
+  await expect(matRisk).toContainText("giá sỉ thấp hơn giá nhập");
+  await matRisk.getByRole("button", { name: "Dùng lời 49%" }).click();
+  await expect(dialog.getByLabel("Lời trên giá nhập")).toHaveValue("49");
+  await expect(matRisk).not.toHaveClass(/ant-alert-error/);
   const chips = dialog.getByRole("group", { name: "Nhóm nguyên liệu" }).getByRole("checkbox");
   expect(await chips.count()).toBeGreaterThan(0);
   for (const name of await chips.allInnerTexts()) expect(name).toMatch(/\d+$/);
