@@ -1,0 +1,3 @@
+# Back Office 2510 Candle — trang quản trị, không cho công cụ tìm kiếm thu thập (web bán hàng: https://www.2510candle.shop)
+User-agent: *
+Disallow: /

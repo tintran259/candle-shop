@@ -123,7 +123,7 @@ Request JSON tối đa 10 MB (ảnh đang gửi dạng data URL).
 BE và BO chạy trên [Render](https://render.com), cấu hình ở `render.yaml` ở gốc repo (Render Blueprint, gói Free):
 
 - **`candle2510-be`** — https://candle2510-be.onrender.com (Web Service Node, vùng Singapore cùng Neon).
-- **`candle2510-bo`** — trang tĩnh (Static Site) build từ `bo/`, gọi BE qua `VITE_API_URL=https://candle2510-be.onrender.com/api` (gán lúc build). Mọi đường dẫn trả `index.html` (React Router), file trong `assets/` cache lâu. Trang tĩnh không ngủ.
+- **`candle2510-bo`** — trang tĩnh (Static Site) build từ `bo/`, gọi BE qua `VITE_API_URL=https://candle2510-be.onrender.com/api` (gán lúc build). Mọi đường dẫn trả `index.html` (React Router), file trong `assets/` cache lâu. Trang tĩnh không ngủ. Tên miền riêng `https://bo.2510candle.shop` (Hostinger: CNAME `bo` → `candle2510-bo.onrender.com`; `BO_URL` của BE phải có địa chỉ này). **Không cho công cụ tìm kiếm thu thập:** `bo/public/robots.txt` (`Disallow: /`), header `X-Robots-Tag: noindex, nofollow` (render.yaml) và thẻ meta robots ở `bo/index.html`.
 - Mỗi service chỉ build lại khi thư mục của nó (hoặc `render.yaml`) đổi (`buildFilter`).
 
 ### BE
