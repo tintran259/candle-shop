@@ -62,6 +62,32 @@ test('chặn dữ liệu sai: thiếu tiêu đề, chủ đề lạ, đăng bài
   await t.put(`${URL}/khong-co`, body()).expect(404);
 });
 
+test('chủ đề: 3 chủ đề có sẵn + chủ đề thêm ở BO (tên trùng / trống bị chặn), bài dùng được chủ đề mới, web đọc danh sách chủ đề', async () => {
+  const base = (await t.get('/api/admin/post-topics').expect(200)).body;
+  expect(base.map((x: { id: string }) => x.id)).toEqual(['care', 'scent', 'gift']);
+  expect(base[2]).toEqual({ id: 'gift', name: 'Quà tặng', slug: 'qua-tang' });
+  await t.anon().post('/api/admin/post-topics').send({ name: 'Tin xưởng' }).expect(401);
+  const added = (await t.post('/api/admin/post-topics', { name: '  Tin   xưởng ' }).expect(201)).body;
+  expect(added).toEqual({ id: 'tin-xuong', name: 'Tin xưởng', slug: 'tin-xuong' });
+  expect((await t.post('/api/admin/post-topics', { name: 'TIN XUONG' }).expect(409)).body.message).toBe('Chủ đề "TIN XUONG" đã có.');
+  await t.post('/api/admin/post-topics', { name: 'quà tặng' }).expect(409);
+  await t.post('/api/admin/post-topics', { name: '   ' }).expect(400);
+  await t.post('/api/admin/post-topics', { name: 'x'.repeat(41) }).expect(400);
+  await t.post(URL, body({ topic: 'tin-xuong', published: true })).expect(201);
+  await t.post(URL, body({ slug: 'khac', topic: 'chua-co' })).expect(400);
+  expect((await t.anon().get('/api/shop/post-topics').expect(200)).body.at(-1)).toEqual(added);
+  expect((await t.anon().get('/api/shop/posts').expect(200)).body[0].topic).toBe('tin-xuong');
+
+  // Xóa: chủ đề có sẵn không xóa được; đang có bài thì chặn (ghi số bài); hết bài dùng thì xóa được
+  await t.del('/api/admin/post-topics/gift').expect(400);
+  expect((await t.del('/api/admin/post-topics/tin-xuong').expect(409)).body.message).toBe('Chủ đề "Tin xưởng" đang có 1 bài — chuyển các bài sang chủ đề khác trước khi xóa.');
+  const [only] = (await t.get(URL).expect(200)).body;
+  await t.put(`${URL}/${only.id}`, body({ slug: only.slug, topic: 'care', published: true })).expect(200);
+  await t.del('/api/admin/post-topics/tin-xuong').expect(204);
+  await t.del('/api/admin/post-topics/tin-xuong').expect(404);
+  expect((await t.get('/api/admin/post-topics').expect(200)).body).toHaveLength(3);
+});
+
 test('ghim: tối đa một bài, bài ghim lên đầu danh sách web; bài mới đăng sau xếp trước bài cũ', async () => {
   await t.post(URL, body({ id: 'a', title: 'Bài A', published: true })).expect(201);
   await t.post(URL, body({ id: 'b', title: 'Bài B', published: true, pinned: true })).expect(201);

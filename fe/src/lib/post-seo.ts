@@ -1,7 +1,7 @@
 // SEO trang bài Cẩm nang (app/cam-nang/[slug]/page.tsx): thẻ meta (tiêu đề / mô tả SEO đặt ở BO, trống thì lấy tiêu đề / đoạn mở đầu), canonical,
 // Open Graph kiểu article (ảnh bìa 1200×630) + dữ liệu có cấu trúc schema.org BlogPosting + BreadcrumbList
 import type { Metadata } from "next";
-import { coverUrl, postUrl, topics, type PostPage } from "@/lib/posts";
+import { coverUrl, postUrl, type PostPage, type PostTopic } from "@/lib/posts";
 import { OG_BASE, OG_IMAGE, SITE_URL } from "@/lib/site";
 
 const BRAND = "2510 Candle";
@@ -31,13 +31,13 @@ export function postMetadata(p: PostPage): Metadata {
   };
 }
 
-export function postJsonLd(p: PostPage) {
+export function postJsonLd(p: PostPage, topic?: PostTopic) {
   const url = `${SITE_URL}${postUrl(p)}`;
   const image = shareImage(p).url;
   const crumbs = [
     { name: "Trang chủ", url: SITE_URL },
     { name: "Cẩm nang", url: `${SITE_URL}/cam-nang` },
-    { name: topics[p.topic]?.label ?? "Bài viết", url: `${SITE_URL}/cam-nang?chu-de=${topics[p.topic]?.param ?? ""}` },
+    ...(topic ? [{ name: topic.name, url: `${SITE_URL}/cam-nang?chu-de=${topic.slug}` }] : []),
     { name: p.title, url },
   ];
   const org = { "@type": "Organization", name: BRAND, url: SITE_URL, logo: { "@type": "ImageObject", url: `${SITE_URL}/pwa/icon-512.png` } };
@@ -55,7 +55,7 @@ export function postJsonLd(p: PostPage) {
         author: org,
         publisher: org,
         mainEntityOfPage: url,
-        articleSection: topics[p.topic]?.label,
+        articleSection: topic?.name,
         inLanguage: "vi-VN",
       },
       { "@type": "BreadcrumbList", itemListElement: crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.name, item: c.url })) },

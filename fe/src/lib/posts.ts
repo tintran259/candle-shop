@@ -5,18 +5,17 @@ import { API_URL } from "@/lib/shop";
 
 export const POSTS_TAG = "posts";
 
-export type Topic = "care" | "scent" | "gift" | "studio";
-export type PostCard = { slug: string; title: string; excerpt?: string; cover?: string; topic: Topic; pinned: boolean; publishedAt: string; updatedAt: string; readMinutes: number };
+export type PostCard = { slug: string; title: string; excerpt?: string; cover?: string; topic: string; pinned: boolean; publishedAt: string; updatedAt: string; readMinutes: number };
 export type PostPage = PostCard & { content: string; productIds: string[]; seoTitle?: string; seoDescription?: string };
 
-// Chủ đề: mã ở BE / BO → nhãn + đường dẫn lọc (?chu-de=)
-export const topics: Record<Topic, { label: string; param: string }> = {
-  care: { label: "Cách dùng nến", param: "cach-dung-nen" },
-  scent: { label: "Chọn mùi hương", param: "chon-mui" },
-  gift: { label: "Quà tặng", param: "qua-tang" },
-  studio: { label: "Hậu trường", param: "hau-truong" },
-};
-export const topicByParam = (param?: string) => (Object.keys(topics) as Topic[]).find((k) => topics[k].param === param);
+// Chủ đề (GET /api/shop/post-topics): 3 chủ đề có sẵn + chủ đề chủ shop thêm ở BO. id: mã lưu ở bài; slug: đường dẫn lọc (?chu-de=)
+export type PostTopic = { id: string; name: string; slug: string };
+// Chủ đề có sẵn (như BE be/src/posts/topics.ts) — dùng khi BE lỗi / BE cũ chưa có danh sách chủ đề
+export const DEFAULT_TOPICS: PostTopic[] = [
+  { id: "care", name: "Cách dùng nến", slug: "cach-dung-nen" },
+  { id: "scent", name: "Chọn mùi hương", slug: "chon-mui" },
+  { id: "gift", name: "Quà tặng", slug: "qua-tang" },
+];
 
 // Ảnh bìa Cloudinary cắt theo tỉ lệ (vd "4:3"), đúng cỡ, định dạng tốt nhất. Ảnh khác (ảnh có sẵn của web) giữ nguyên
 export function coverUrl(src: string, width: number, ratio: string) {
@@ -37,6 +36,16 @@ export const getPosts = cache(async (): Promise<PostCard[] | null> => {
     return res.ok ? ((await res.json()) as PostCard[]) : null;
   } catch {
     return null;
+  }
+});
+
+export const getPostTopics = cache(async (): Promise<PostTopic[]> => {
+  if (process.env.SHOP_MOCK === "1") return DEFAULT_TOPICS;
+  try {
+    const res = await fetch(`${API_URL}/shop/post-topics`, opts());
+    return res.ok ? ((await res.json()) as PostTopic[]) : DEFAULT_TOPICS;
+  } catch {
+    return DEFAULT_TOPICS;
   }
 });
 

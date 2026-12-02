@@ -4,9 +4,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { blog } from "@/content/blog";
 import { cx, Logo } from "@/components/ui/primitives";
-import { coverUrl, postDate, postUrl, topics, type PostCard as Post } from "@/lib/posts";
+import { coverUrl, postDate, postUrl, type PostCard as Post } from "@/lib/posts";
 
-export function PostCard({ post: p, featured = false, heading: H = "h2" }: { post: Post; featured?: boolean; heading?: "h2" | "h3" }) {
+// topic: tên chủ đề của bài (lấy từ danh sách chủ đề — lib/posts.ts getPostTopics)
+export function PostCard({ post: p, topic, featured = false, heading: H = "h2" }: { post: Post; topic?: string; featured?: boolean; heading?: "h2" | "h3" }) {
   const cover = p.cover && !p.cover.startsWith("data:") ? p.cover : null;
   return (
     <article className={cx("group relative flex w-full flex-col", featured && "md:grid md:grid-cols-[1.25fr_1fr] md:items-center md:gap-12")}>
@@ -29,7 +30,8 @@ export function PostCard({ post: p, featured = false, heading: H = "h2" }: { pos
       </div>
       <div className={cx("flex flex-col", featured ? "mt-6 md:mt-0" : "mt-5")}>
         <p className="text-[10px] tracking-[0.12em] text-muted uppercase">
-          {topics[p.topic]?.label} · {blog.minutes(p.readMinutes)}
+          {topic && `${topic} · `}
+          {blog.minutes(p.readMinutes)}
         </p>
         <H className={cx("display mt-3 text-wine", featured ? "text-[clamp(30px,3.2vw,44px)] leading-[1.08]" : "text-[24px] leading-[1.15]")}>
           <Link href={postUrl(p)} className="after:absolute after:inset-0 after:content-['']">

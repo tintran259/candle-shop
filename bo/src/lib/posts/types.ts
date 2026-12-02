@@ -1,8 +1,15 @@
 // Cẩm nang (blog) trên web (docs/pages/blog.md) — cùng dạng với BE (be/src/posts/post-rules.ts). API /api/admin/posts (docs/api.md#cẩm-nang)
 import { fold } from "@/lib/search";
 
-export type Topic = "care" | "scent" | "gift" | "studio";
-export const topicLabels: Record<Topic, string> = { care: "Cách dùng nến", scent: "Chọn mùi hương", gift: "Quà tặng", studio: "Hậu trường" };
+// Chủ đề: 3 chủ đề có sẵn (như BE be/src/posts/topics.ts) + chủ đề thêm ở BO (hooks/use-post-topics.ts). id lưu ở bài, slug là đường dẫn lọc trên web
+export type PostTopic = { id: string; name: string; slug: string };
+export const DEFAULT_TOPICS: PostTopic[] = [
+  { id: "care", name: "Cách dùng nến", slug: "cach-dung-nen" },
+  { id: "scent", name: "Chọn mùi hương", slug: "chon-mui" },
+  { id: "gift", name: "Quà tặng", slug: "qua-tang" },
+];
+export const TOPIC_NAME_MAX = 40;
+export const isDefaultTopic = (id: string) => DEFAULT_TOPICS.some((t) => t.id === id);
 
 export type Post = {
   id: string;
@@ -12,7 +19,8 @@ export type Post = {
   // Đoạn mở đầu (hiện dưới tiêu đề, ở thẻ bài; trống mô tả SEO thì Google dùng đoạn này)
   excerpt?: string;
   cover?: string;
-  topic: Topic;
+  // Mã chủ đề (PostTopic.id)
+  topic: string;
   // Markdown rút gọn (lib/posts/markdown.ts)
   content: string;
   // Mẫu nến gắn kèm cuối bài

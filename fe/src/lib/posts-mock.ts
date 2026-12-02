@@ -90,7 +90,7 @@ export const mockPosts: PostPage[] = [
     title: "Một mẻ nến ra đời thế nào",
     excerpt: "Từ cân sáp, pha mùi tới lúc ủ nến 48 giờ — một ngày ở xưởng 2510.",
     cover: "/images/story.jpg",
-    topic: "studio",
+    topic: "care",
     pinned: false,
     publishedAt: day(15),
     updatedAt: day(15),

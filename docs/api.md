@@ -420,13 +420,25 @@ Một bài:
 |---|---|
 | `title` | Bắt buộc, ≤ 120 ký tự |
 | `slug` | Không bắt buộc — trống thì tạo từ tiêu đề; luôn chuẩn hóa (bỏ dấu, chữ thường, gạch nối), ≤ 100. Trùng bài khác → 409 `Đường dẫn "<slug>" đã có bài khác dùng.`; không còn chữ / số → 400 |
-| `topic` | `care` (Cách dùng nến) \| `scent` (Chọn mùi hương) \| `gift` (Quà tặng) \| `studio` (Hậu trường) |
+| `topic` | Mã chủ đề: có sẵn `care` / `scent` / `gift` hoặc chủ đề đã thêm (`POST /admin/post-topics`). Không có → 400 `Chủ đề không hợp lệ.` |
 | `content` | Markdown rút gọn ([cú pháp](./pages/blog.md#cú-pháp-bài-viết)). Đăng (`published: true`) mà trống → 400 `Bài cần có nội dung trước khi đăng.` |
 | `excerpt` ≤ 300, `seoTitle` ≤ 70, `seoDescription` ≤ 170 | Không bắt buộc |
 | `cover` | URL `https://` hoặc data URL ảnh (chưa có Cloudinary) |
 | `productIds` | ≤ 8, bỏ trùng |
 | `pinned` | Ghim bài này thì các bài khác tự bỏ ghim |
 | `published` | `true` = hiện trên web. `publishedAt`: lần đăng đầu, giữ khi sửa / gỡ |
+
+### `GET /admin/post-topics`
+
+Chủ đề: 3 chủ đề có sẵn trước, rồi chủ đề đã thêm theo thứ tự tạo — `[{ "id": "care", "name": "Cách dùng nến", "slug": "cach-dung-nen" }, …]`. `slug`: đường dẫn lọc trên web (`/cam-nang?chu-de=<slug>`). Web đọc cùng danh sách ở `GET /shop/post-topics` (không cần đăng nhập).
+
+### `POST /admin/post-topics`
+
+**Gửi lên:** `{ "name": "Tin xưởng" }` (≤ 40 ký tự, gộp khoảng trắng). **Trả về 201:** `{ "id": "tin-xuong", "name": "Tin xưởng", "slug": "tin-xuong" }` (mã = tên bỏ dấu). Trống / không có chữ hay số → 400; trùng tên (không phân biệt hoa / thường / dấu) hoặc trùng mã → 409 `Chủ đề "<tên>" đã có.`
+
+### `DELETE /admin/post-topics/:id`
+
+Xóa chủ đề đã thêm. **Trả về 204.** Chủ đề có sẵn → 400 `Không xóa được chủ đề có sẵn.`; không có → 404; đang có bài (kể cả nháp) → 409 `Chủ đề "<tên>" đang có N bài — chuyển các bài sang chủ đề khác trước khi xóa.`
 
 ### `GET /admin/posts`
 

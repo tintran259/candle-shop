@@ -609,6 +609,14 @@ model Post {
   updatedAt      DateTime  @updatedAt
 }
 
+// Chủ đề bài Cẩm nang do chủ shop thêm ở BO (3 chủ đề có sẵn nằm trong code — be/src/posts/topics.ts). id = slug = tên bỏ dấu
+model PostTopic {
+  id        String   @id
+  name      String
+  slug      String   @unique
+  createdAt DateTime @default(now())
+}
+
 // Đơn đang tạo dở trong form Tạo đơn hàng (một bản cho cả BO)
 model OrderDraft {
   id      String   @id @default("current")

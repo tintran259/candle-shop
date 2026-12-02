@@ -8,27 +8,28 @@ import { PostCard } from "@/components/blog/post-card";
 import { cx } from "@/components/ui/primitives";
 import { blog } from "@/content/blog";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
-import { topicByParam, topics, type PostCard as Post, type Topic } from "@/lib/posts";
+import type { PostCard as Post, PostTopic } from "@/lib/posts";
 
 const PER_PAGE = 9;
 const chip = "inline-flex min-h-9 items-center border px-4 text-[10px] tracking-[0.12em] uppercase transition-colors";
 
-const href = (topic?: Topic, page = 1) => {
+const href = (topic?: PostTopic, page = 1) => {
   const q = new URLSearchParams();
-  if (topic) q.set("chu-de", topics[topic].param);
+  if (topic) q.set("chu-de", topic.slug);
   if (page > 1) q.set("trang", String(page));
   const s = q.toString();
   return s ? `/cam-nang?${s}` : "/cam-nang";
 };
 
-export function PostBrowser({ posts }: { posts: Post[] }) {
+export function PostBrowser({ posts, topics }: { posts: Post[]; topics: PostTopic[] }) {
   const params = useSearchParams();
-  const topic = topicByParam(params.get("chu-de") ?? undefined);
+  const topic = topics.find((t) => t.slug === params.get("chu-de"));
+  const names = new Map(topics.map((t) => [t.id, t.name]));
   const want = Math.max(1, Math.floor(Number(params.get("trang"))) || 1);
   const list = useRef<HTMLDivElement>(null);
   const toolbar = useRef<HTMLElement>(null);
 
-  const shown = posts.filter((p) => !topic || p.topic === topic);
+  const shown = posts.filter((p) => !topic || p.topic === topic.id);
   // Xem Tất cả: bài nổi bật luôn tách khỏi lưới (mọi trang chia cùng một danh sách, không lặp bài), chỉ hiện cỡ lớn ở trang 1
   const featured = !topic ? shown[0] : undefined;
   const rest = featured ? shown.slice(1) : shown;
@@ -54,24 +55,24 @@ export function PostBrowser({ posts }: { posts: Post[] }) {
         gsap.fromTo(cards, { autoAlpha: 0, y: 28 }, { autoAlpha: 1, y: 0, duration: 0.8, stagger: 0.07, ease: "power3.out", overwrite: true });
       });
     },
-    { dependencies: [topic, page], scope: list },
+    { dependencies: [topic?.id, page], scope: list },
   );
 
   return (
     <>
       <nav ref={toolbar} aria-label={blog.topicsLabel} className="mt-12 -mx-5 scroll-mt-24 overflow-x-auto px-5 md:mx-0 md:px-0">
         <ul className="flex gap-2">
-          {[undefined, ...(Object.keys(topics) as Topic[]).filter((k) => used.has(k))].map((k) => {
-            const on = k === topic;
+          {[undefined, ...topics.filter((t) => used.has(t.id))].map((k) => {
+            const on = k?.id === topic?.id;
             return (
-              <li key={k ?? "all"} className="shrink-0">
+              <li key={k?.id ?? "all"} className="shrink-0">
                 <a
                   href={href(k)}
                   onClick={(e) => go(e, href(k))}
                   aria-current={on ? "page" : undefined}
                   className={cx(chip, on ? "border-wine bg-wine text-cream" : "border-rule text-ink hover:border-wine hover:text-wine")}
                 >
-                  {k ? topics[k].label : blog.all}
+                  {k ? k.name : blog.all}
                 </a>
               </li>
             );
@@ -82,7 +83,7 @@ export function PostBrowser({ posts }: { posts: Post[] }) {
       <div ref={list}>
         {featured && page === 1 && (
           <div data-card className="mt-12 border-b border-rule pb-14 md:mt-14 md:pb-20">
-            <PostCard post={featured} featured />
+            <PostCard post={featured} topic={names.get(featured.topic)} featured />
           </div>
         )}
 
@@ -90,7 +91,7 @@ export function PostBrowser({ posts }: { posts: Post[] }) {
           <ul className="mt-12 grid gap-x-8 gap-y-14 sm:grid-cols-2 md:mt-16 lg:grid-cols-3">
             {items.map((p) => (
               <li key={p.slug} data-card className="flex">
-                <PostCard post={p} />
+                <PostCard post={p} topic={names.get(p.topic)} />
               </li>
             ))}
           </ul>

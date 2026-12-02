@@ -6,7 +6,8 @@ import { Link, useNavigate } from "react-router";
 import { CategoriesSkeleton } from "@/components/skeletons";
 import { usePosts } from "@/hooks/use-posts";
 import { imageUrl } from "@/lib/craft/image";
-import { topicLabels, type Post } from "@/lib/posts/types";
+import { usePostTopics } from "@/hooks/use-post-topics";
+import type { Post } from "@/lib/posts/types";
 import { fold } from "@/lib/search";
 import { useTitle } from "@/lib/use-title";
 
@@ -17,6 +18,7 @@ export function PostsPage() {
   useTitle("Cẩm nang");
   const navigate = useNavigate();
   const { posts, loading } = usePosts();
+  const topics = usePostTopics();
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const count = (f: Filter) => posts.filter((p) => f === "all" || p.published === (f === "published")).length;
@@ -92,7 +94,7 @@ export function PostsPage() {
                 </Flex>
               ),
             },
-            { title: "Chủ đề", key: "topic", width: 150, render: (_, p) => topicLabels[p.topic] },
+            { title: "Chủ đề", key: "topic", width: 150, render: (_, p) => topics.byId.get(p.topic)?.name ?? p.topic },
             { title: "Trạng thái", key: "status", width: 110, render: (_, p) => <Tag color={p.published ? "success" : "default"}>{p.published ? "Đã đăng" : "Nháp"}</Tag> },
             { title: "Cập nhật", key: "updated", width: 130, render: (_, p) => dayjs(p.updatedAt).format("DD/MM/YYYY HH:mm") },
           ]}

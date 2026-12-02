@@ -2,7 +2,8 @@ import { Card, Flex, Form, Input, Select, Switch, Typography } from "antd";
 import { SingleImage } from "@/components/site-theme/single-image";
 import { useProducts } from "@/hooks/use-products";
 import { fold } from "@/lib/search";
-import { LIMITS, SITE_URL, slugify, topicLabels, type Post, type Topic } from "@/lib/posts/types";
+import { TopicSelect } from "@/components/posts/topic-select";
+import { LIMITS, SITE_URL, slugify, type Post } from "@/lib/posts/types";
 
 // Cột phải màn viết bài: chủ đề, ảnh bìa, ghim, mẫu nến gắn kèm; phần Google: đường dẫn, tiêu đề / mô tả SEO (đếm ký tự) + xem trước kết quả tìm kiếm
 type Props = { post: Post; change: (p: Partial<Post>) => void; slugError?: string };
@@ -24,13 +25,8 @@ export function PostSide({ post, change, slugError }: Props) {
     <Flex vertical gap={16}>
       <Card size="small" title="Cài đặt bài">
         <Form layout="vertical" component="div">
-          <Form.Item label="Chủ đề">
-            <Select<Topic>
-              value={post.topic}
-              onChange={(topic) => change({ topic })}
-              options={(Object.keys(topicLabels) as Topic[]).map((k) => ({ value: k, label: topicLabels[k] }))}
-              aria-label="Chủ đề"
-            />
+          <Form.Item label="Chủ đề" extra="Thêm chủ đề mới ở cuối danh sách thả xuống.">
+            <TopicSelect value={post.topic} postId={post.id} onChange={(topic) => change({ topic })} />
           </Form.Item>
           <Form.Item label="Ảnh bìa" extra="Ảnh ngang từ 1200px (khoảng 16:9). Cũng là ảnh khi chia sẻ link lên Zalo / Facebook.">
             <SingleImage value={post.cover} onChange={(cover) => change({ cover })} label="Ảnh bìa" maxSide={2000} minWidth={1200} emptyText="Chưa có ảnh bìa" />

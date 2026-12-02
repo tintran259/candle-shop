@@ -94,9 +94,37 @@ test("Cẩm nang: viết bài, công cụ định dạng, chèn mẫu nến, xem
   [saved] = await stored(page);
   expect(saved).toMatchObject({ published: false, publishedAt: first });
 
+  // Thêm chủ đề ngay trong ô Chủ đề: trùng tên (khác dấu) báo lỗi; thêm xong chọn luôn cho bài
+  await page.getByLabel("Chủ đề", { exact: true }).click();
+  await page.getByLabel("Tên chủ đề mới").fill("qua tang");
+  await expect(page.getByText('Chủ đề "qua tang" đã có.')).toBeVisible();
+  await page.getByLabel("Tên chủ đề mới").fill("Tin xưởng");
+  await page.getByLabel("Tên chủ đề mới").press("Enter");
+  await expect(page.locator(".ant-select").filter({ has: page.getByLabel("Chủ đề", { exact: true }) })).toContainText("Tin xưởng");
+  await page.getByRole("button", { name: "Lưu nháp" }).click();
+  await expect(page.getByText("Đã lưu nháp.").first()).toBeVisible();
+  expect((await stored(page))[0].topic).toBe("tin-xuong");
+  const topicIds = () => page.evaluate(() => JSON.parse(localStorage.getItem("bo-post-topics-v1") ?? "[]").map((t: { id: string }) => t.id));
+  expect(await topicIds()).toEqual(["care", "scent", "gift", "tin-xuong"]);
+
+  // Xóa chủ đề: đang có bài (bài này) thì nút mờ; chuyển bài sang chủ đề khác thì xóa được (hỏi lại); chủ đề có sẵn không có nút xóa
+  const topicBox = page.locator(".ant-select").filter({ has: page.getByLabel("Chủ đề", { exact: true }) });
+  await topicBox.click();
+  await expect(page.getByRole("button", { name: "Xóa chủ đề Tin xưởng" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Xóa chủ đề Quà tặng" })).toHaveCount(0);
+  await page.locator(".ant-select-item-option", { hasText: "Cách dùng nến" }).click();
+  await topicBox.click();
+  await page.getByRole("button", { name: "Xóa chủ đề Tin xưởng" }).click();
+  await page.getByRole("button", { name: "Xóa", exact: true }).click();
+  await expect.poll(topicIds).toEqual(["care", "scent", "gift"]);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Lưu nháp" }).click();
+  await expect(page.getByText("Đã lưu nháp.").first()).toBeVisible();
+
   // Danh sách: bài nháp, lọc
   await page.getByRole("link", { name: "Về danh sách bài" }).click();
   await expect(page.getByRole("row", { name: /Đốt nến lần đầu thế nào\?/ })).toContainText("Nháp");
+  await expect(page.getByRole("row", { name: /Đốt nến lần đầu thế nào\?/ })).toContainText("Cách dùng nến");
   await page.getByText(/^Đã đăng \(0\)$/).click();
   await expect(page.getByText("Không có bài khớp bộ lọc.")).toBeVisible();
   await page.getByText(/^Tất cả \(1\)$/).click();

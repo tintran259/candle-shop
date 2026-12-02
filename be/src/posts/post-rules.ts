@@ -1,9 +1,7 @@
 // Quy tắc bài viết Cẩm nang (docs/pages/blog.md): chủ đề, giới hạn, đường dẫn, số phút đọc
 import type { Post } from '../generated/prisma/client.js';
 
-// Chủ đề cố định (BO lib/posts/types.ts, web lib/posts.ts dùng cùng mã)
-export const TOPICS = ['care', 'scent', 'gift', 'studio'] as const;
-export type Topic = (typeof TOPICS)[number];
+// Chủ đề: mã chủ đề (có sẵn hoặc chủ shop thêm — topics.ts)
 
 export const LIMITS = { title: 120, slug: 100, excerpt: 300, content: 3_000_000, seoTitle: 70, seoDescription: 170, products: 8 } as const;
 
@@ -30,7 +28,7 @@ export const toAdmin = (p: Post) => ({
   title: p.title,
   excerpt: opt(p.excerpt),
   cover: opt(p.cover),
-  topic: p.topic as Topic,
+  topic: p.topic,
   content: p.content,
   productIds: p.productIds,
   pinned: p.pinned,
@@ -48,7 +46,7 @@ export const toCard = (p: Post) => ({
   title: p.title,
   excerpt: opt(p.excerpt),
   cover: opt(p.cover),
-  topic: p.topic as Topic,
+  topic: p.topic,
   pinned: p.pinned,
   publishedAt: (p.publishedAt ?? p.createdAt).toISOString(),
   updatedAt: p.updatedAt.toISOString(),

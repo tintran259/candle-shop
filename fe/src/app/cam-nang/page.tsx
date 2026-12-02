@@ -7,7 +7,7 @@ import { SiteShell } from "@/components/site-shell";
 import { PostBrowser } from "@/components/blog/post-browser";
 import { Container } from "@/components/ui/primitives";
 import { blog } from "@/content/blog";
-import { getPosts } from "@/lib/posts";
+import { getPostTopics, getPosts } from "@/lib/posts";
 import { OG_BASE, OG_IMAGE } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 export default async function BlogPage() {
   // Dựng ở máy chủ mỗi lượt xem để HTML có sẵn đúng bộ lọc trên URL (PostBrowser đọc useSearchParams); dữ liệu BE lưu đệm 60 giây
   await connection();
-  const posts = await getPosts();
+  const [posts, topics] = await Promise.all([getPosts(), getPostTopics()]);
 
   return (
     <SiteShell>
@@ -39,7 +39,13 @@ export default async function BlogPage() {
             </p>
           </div>
 
-          {posts === null ? <p className="mt-16 text-[14px] text-ink">{blog.failed}</p> : !posts.length ? <p className="mt-16 text-[14px] text-ink">{blog.none}</p> : <PostBrowser posts={posts} />}
+          {posts === null ? (
+            <p className="mt-16 text-[14px] text-ink">{blog.failed}</p>
+          ) : !posts.length ? (
+            <p className="mt-16 text-[14px] text-ink">{blog.none}</p>
+          ) : (
+            <PostBrowser posts={posts} topics={topics} />
+          )}
         </Container>
       </section>
     </SiteShell>

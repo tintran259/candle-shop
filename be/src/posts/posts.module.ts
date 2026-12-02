@@ -2,13 +2,14 @@
 // Mỗi thay đổi báo web làm mới ngay (tag `posts`, common/web-revalidate.ts)
 import { BadRequestException, Body, ConflictException, Controller, Delete, Get, HttpCode, Injectable, Module, NotFoundException, Param, Post, Put } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 import { Public } from '../auth/auth.guard.js';
 import { WebRevalidate } from '../common/web-revalidate.js';
 import { slugify } from '../common/text.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { IMAGE, IMAGE_MAX } from '../site-theme/blocks.dto.js';
-import { LIMITS, SLUG, TOPICS, toAdmin, toCard, toPage } from './post-rules.js';
+import { LIMITS, SLUG, toAdmin, toCard, toPage } from './post-rules.js';
+import { ShopTopicsController, TopicsController, TopicsService } from './topics.js';
 
 class PostDto {
   @IsOptional() @IsString() @MaxLength(60) id?: string;
@@ -17,7 +18,8 @@ class PostDto {
   @IsOptional() @IsString() @MaxLength(LIMITS.slug, { message: `Đường dẫn tối đa ${LIMITS.slug} ký tự.` }) slug?: string;
   @IsOptional() @IsString() @MaxLength(LIMITS.excerpt, { message: `Đoạn mở đầu tối đa ${LIMITS.excerpt} ký tự.` }) excerpt?: string;
   @IsOptional() @IsString() @Matches(IMAGE, { message: 'Ảnh bìa không hợp lệ.' }) @MaxLength(IMAGE_MAX) cover?: string;
-  @IsIn(TOPICS, { message: 'Chủ đề không hợp lệ.' }) topic: (typeof TOPICS)[number];
+  // Mã chủ đề có sẵn hoặc đã thêm (topics.ts) — kiểm tra lúc lưu
+  @IsString() @MaxLength(60) topic: string;
   @IsOptional() @IsString() @MaxLength(LIMITS.content, { message: 'Nội dung bài quá dài.' }) content?: string;
   @IsOptional() @IsArray() @ArrayMaxSize(LIMITS.products, { message: `Gắn tối đa ${LIMITS.products} mẫu nến.` }) @IsString({ each: true }) productIds?: string[];
   @IsOptional() @IsBoolean() pinned?: boolean;
@@ -33,6 +35,7 @@ export class PostsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly web: WebRevalidate,
+    private readonly topics: TopicsService,
   ) {}
 
   async list() {
@@ -49,6 +52,7 @@ export class PostsService {
     if (!SLUG.test(slug)) throw new BadRequestException('Đường dẫn chỉ gồm chữ không dấu, số và dấu gạch nối.');
     const taken = await this.prisma.post.findUnique({ where: { slug }, select: { id: true } });
     if (taken && taken.id !== id) throw new ConflictException(`Đường dẫn "${slug}" đã có bài khác dùng.`);
+    if (!(await this.topics.exists(dto.topic))) throw new BadRequestException('Chủ đề không hợp lệ.');
     const content = dto.content?.trim() ?? '';
     const published = dto.published ?? false;
     if (published && !content) throw new BadRequestException('Bài cần có nội dung trước khi đăng.');
@@ -155,5 +159,5 @@ export class ShopPostsController {
   }
 }
 
-@Module({ controllers: [PostsController, ShopPostsController], providers: [PostsService, WebRevalidate] })
+@Module({ controllers: [PostsController, ShopPostsController, TopicsController, ShopTopicsController], providers: [PostsService, TopicsService, WebRevalidate] })
 export class PostsModule {}

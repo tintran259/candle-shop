@@ -12,7 +12,7 @@ import { Container } from "@/components/ui/primitives";
 import { blog } from "@/content/blog";
 import { parseMarkdown, tableOfContents } from "@/lib/markdown";
 import { postJsonLd, postMetadata } from "@/lib/post-seo";
-import { coverUrl, getPost, getPosts, postDate, relatedPosts, topics } from "@/lib/posts";
+import { coverUrl, getPost, getPostTopics, getPosts, postDate, relatedPosts } from "@/lib/posts";
 import { getShopContact, getShopProducts, messengerUrl, withoutDataImages, zaloUrl } from "@/lib/shop";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -26,7 +26,7 @@ const button = "inline-flex min-h-11 items-center justify-center px-5 text-[11px
 
 export default async function PostPage({ params }: Props) {
   const slug = decodeURIComponent((await params).slug);
-  const [post, all, data, contact] = await Promise.all([getPost(slug), getPosts(), getShopProducts(), getShopContact()]);
+  const [post, all, data, contact, topics] = await Promise.all([getPost(slug), getPosts(), getShopProducts(), getShopContact(), getPostTopics()]);
   if (!post) notFound();
 
   const blocks = parseMarkdown(post.content);
@@ -37,16 +37,17 @@ export default async function PostPage({ params }: Props) {
   const related = relatedPosts(all ?? [], post);
   const zalo = zaloUrl(contact?.phone);
   const messenger = messengerUrl(contact?.socials);
-  const topic = topics[post.topic];
+  const topic = topics.find((t) => t.id === post.topic);
+  const topicNames = new Map(topics.map((t) => [t.id, t.name]));
 
   return (
     <SiteShell>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(postJsonLd(post)).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(postJsonLd(post, topic)).replace(/</g, "\\u003c") }} />
       <article aria-labelledby="post-title" className="pt-[116px] md:pt-[148px]">
         <Container>
           <nav aria-label="Breadcrumb">
             <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] tracking-[0.12em] text-muted uppercase">
-              {[{ label: blog.home, href: "/" }, { label: blog.title, href: "/cam-nang" }, ...(topic ? [{ label: topic.label, href: `/cam-nang?chu-de=${topic.param}` }] : [])].map((c) => (
+              {[{ label: blog.home, href: "/" }, { label: blog.title, href: "/cam-nang" }, ...(topic ? [{ label: topic.name, href: `/cam-nang?chu-de=${topic.slug}` }] : [])].map((c) => (
                 <li key={c.href} className="flex items-center gap-2">
                   <Link href={c.href} className="py-2 transition-colors hover:text-wine">
                     {c.label}
@@ -62,7 +63,8 @@ export default async function PostPage({ params }: Props) {
 
           <header className="mx-auto mt-8 max-w-[760px] text-center md:mt-12">
             <p className="text-[10px] tracking-[0.14em] text-muted uppercase">
-              {topic?.label} · {blog.minutes(post.readMinutes)} · <time dateTime={post.publishedAt}>{postDate(post.publishedAt)}</time>
+              {topic && `${topic.name} · `}
+              {blog.minutes(post.readMinutes)} · <time dateTime={post.publishedAt}>{postDate(post.publishedAt)}</time>
             </p>
             <h1 id="post-title" className="display mt-5 text-[clamp(36px,4.6vw,62px)] leading-[1.06] text-wine">
               {post.title}
@@ -157,7 +159,7 @@ export default async function PostPage({ params }: Props) {
             <ul className="mt-10 grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
               {related.map((p) => (
                 <li key={p.slug} data-reveal="fade" className="flex">
-                  <PostCard post={p} heading="h3" />
+                  <PostCard post={p} topic={topicNames.get(p.topic)} heading="h3" />
                 </li>
               ))}
             </ul>
