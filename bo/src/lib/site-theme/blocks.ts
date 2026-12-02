@@ -37,9 +37,9 @@ export const blockDefaults = {
     title: "Nghệ thuật\nđốt nến",
     link: "Mẹo nhỏ. Ánh nến bền lâu.",
     steps: [
-      { title: "Cắt tỉa bấc", text: "Giữ bấc dài khoảng 0,5 cm trước mỗi lần đốt để ngọn lửa êm và sạch hơn." },
-      { title: "Để nến cháy đủ lâu", text: "Ở lần đốt đầu tiên, hãy để sáp tan đều tới sát thành hũ." },
-      { title: "Giữ lại chiếc hũ", text: "Khi nến đã cháy hết, hãy cho chiếc hũ gốm một cuộc đời thứ hai." },
+      { title: "Cắt tỉa bấc", text: "Trước mỗi lần đốt nến thơm, cắt bấc còn khoảng 0,5 cm để ngọn lửa êm, ít khói đen và mùi hương lan đều hơn." },
+      { title: "Để nến cháy đủ lâu", text: "Lần đốt đầu tiên, để nến cháy tới khi sáp tan đều sát thành hũ (thường 2–3 giờ) — nến không bị lõm giữa, cháy lâu và giữ mùi thơm tới cuối." },
+      { title: "Giữ lại chiếc hũ", text: "Khi nến thơm đã cháy hết, rửa phần sáp còn lại bằng nước ấm và cho chiếc hũ một cuộc đời thứ hai: ly, chậu cây nhỏ hay hũ đựng đồ." },
     ],
     image: "/site-preview/care.jpg",
   },

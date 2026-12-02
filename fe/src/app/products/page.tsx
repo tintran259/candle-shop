@@ -30,18 +30,30 @@ export default async function ProductsPage() {
     <SiteShell>
       <section aria-labelledby="products-title" className="pt-[132px] pb-20 md:pt-[172px] md:pb-28">
         <Container>
-          <p data-reveal="fade" className="eyebrow">
+          {/* H1 = dòng nhỏ có từ khóa (hiện trên trang, không giấu chữ); chữ lớn "Sản phẩm" chỉ trang trí, trình đọc màn hình bỏ qua */}
+          <h1 id="products-title" data-reveal="fade" className="eyebrow">
             {productsPage.eyebrow}
-          </p>
+          </h1>
           <div className="mt-4 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-            <h1 id="products-title" data-reveal="chars" className="display text-[clamp(52px,6.25vw,90px)] leading-none tracking-[0.1em] text-wine uppercase">
+            <p aria-hidden data-reveal="chars" className="display text-[clamp(52px,6.25vw,90px)] leading-none tracking-[0.1em] text-wine uppercase">
               {productsPage.title}
-            </h1>
+            </p>
             <p data-reveal="fade" className="max-w-[420px] text-[14px] leading-6 text-muted md:pb-2 md:text-right">
               {productsPage.text}
             </p>
           </div>
           <ProductBrowser data={data && listable(data)} contactUrl={zaloUrl(contact?.phone)} />
+          {/* Giới thiệu ngắn cuối trang: nội dung cho khách và công cụ tìm kiếm (nến thơm thủ công, nguyên liệu, quà tặng) */}
+          <section aria-labelledby="products-about" data-reveal="fade" className="mt-20 max-w-[720px] border-t-[0.7px] border-rule pt-10 md:mt-28">
+            <h2 id="products-about" className="display text-[28px] leading-tight text-wine md:text-[32px]">
+              {productsPage.about.title}
+            </h2>
+            {productsPage.about.text.map((t) => (
+              <p key={t} className="mt-4 text-[14px] leading-6 text-muted">
+                {t}
+              </p>
+            ))}
+          </section>
         </Container>
       </section>
     </SiteShell>

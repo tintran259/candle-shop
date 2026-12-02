@@ -1,7 +1,7 @@
 // SEO trang chi tiết sản phẩm (app/products/[slug]/page.tsx): thẻ meta (tiêu đề, mô tả, canonical, Open Graph, thẻ X) + dữ liệu có cấu trúc schema.org
 // (Product kèm giá + BreadcrumbList) để Google hiện giá, ảnh và đường dẫn. Ảnh chia sẻ: ảnh https đầu tiên (Cloudinary, thu về 1200px), chưa có thì ảnh mặc định
 import type { Metadata } from "next";
-import { cloudinaryFit, productUrl, type ShopProduct } from "@/lib/shop";
+import { cloudinaryFit, productAlt, productUrl, seoName, type ShopProduct } from "@/lib/shop";
 import { OG_BASE, OG_IMAGE, SITE_URL } from "@/lib/site";
 
 const BRAND = "2510 Candle";
@@ -20,9 +20,10 @@ export function productMetadata(p: ShopProduct): Metadata {
   const description = metaDescription(p);
   const url = productUrl(p);
   const first = httpsImages(p)[0];
-  const image = first ? { url: cloudinaryFit(first, 1200), alt: p.name } : OG_IMAGE;
+  const image = first ? { url: cloudinaryFit(first, 1200), alt: productAlt(p) } : OG_IMAGE;
   return {
-    title: `${p.name} — ${BRAND}`,
+    // Tiêu đề có "Nến thơm" (khách hay tìm) khi tên chưa có chữ "nến"
+    title: `${seoName(p.name)} — ${BRAND}`,
     description,
     alternates: { canonical: url },
     openGraph: { ...OG_BASE, title: p.name, description, url, images: [image] },

@@ -10,7 +10,7 @@ import { ProductCard } from "@/components/products/product-card";
 import { ProductGallery } from "@/components/products/product-gallery";
 import { productJsonLd, productMetadata } from "@/lib/product-seo";
 import { care, productDetail as t, productsPage } from "@/content/home";
-import { aromaLabels, formatDay, formatPrice, withoutDataImages, saleEndsOn, getShopContact, getShopProducts, sizeLabels, suggestProducts, zaloUrl } from "@/lib/shop";
+import { aromaLabels, formatDay, formatPrice, withoutDataImages, saleEndsOn, getShopContact, getShopProducts, productAlt, sizeLabels, suggestProducts, zaloUrl } from "@/lib/shop";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -73,6 +73,7 @@ export default async function ProductDetailPage({ params }: Props) {
               <ProductGallery
                 images={p.images}
                 name={p.name}
+                alt={productAlt(p)}
                 badges={
                   <>
                     {p.isNew && <span className="bg-cream px-2.5 py-1 text-[10px] tracking-[0.12em] text-wine uppercase">{productsPage.badgeNew}</span>}

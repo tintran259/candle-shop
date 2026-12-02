@@ -34,7 +34,7 @@ export const LIMITS = { name: 60, announcement: 90, eyebrow: 60, titleLine: 30, 
 // Nội dung có sẵn của web khi chưa cấu hình (chép từ fe/src/content/home.ts — đổi ở web thì đổi ở đây) — dùng làm chữ gợi ý và xem trước
 export const webDefaults = {
   announcement: "Mỗi hũ nến được đổ tay theo đơn của bạn · Hoàn thành trong 2–3 ngày",
-  eyebrow: "Nến thủ công mẻ nhỏ. Nghi thức mỗi ngày.",
+  eyebrow: "Nến thơm thủ công mẻ nhỏ. Nghi thức mỗi ngày.",
   title: "Một chút ánh sáng.\nThật nhiều cảm xúc.",
   text: "Những hũ nến đổ tay dành cho những khoảnh khắc bạn muốn chậm lại. Làm chậm rãi. Cháy thật đẹp.",
   cta: "Tìm ánh nến của bạn",

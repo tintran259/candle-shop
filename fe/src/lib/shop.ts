@@ -71,6 +71,11 @@ export async function getShopContact(): Promise<ShopContact | null> {
   }
 }
 
+// SEO: tên sản phẩm kèm "Nến thơm" khi tên chưa có chữ "nến" (vd "Oải Hương" → "Nến thơm Oải Hương") — tiêu đề trang chi tiết, chữ mô tả ảnh
+export const seoName = (name: string) => (/nến/i.test(name) ? name : `Nến thơm ${name}`);
+// Chữ mô tả ảnh sản phẩm (alt): tên kèm "Nến thơm" + mùi hương — Google Hình ảnh và trình đọc màn hình
+export const productAlt = (p: Pick<ShopProduct, "name" | "scent">) => (p.scent ? `${seoName(p.name)}, mùi ${p.scent.trim().replace(/^./, (c) => c.toLowerCase())}` : seoName(p.name));
+
 // Link chat Zalo từ SĐT (bỏ dấu cách, chấm, ngoặc; +84 → 0). Không đủ số thì null — ẩn nút
 export function zaloUrl(phone: string | undefined) {
   const digits = (phone ?? "").replace(/\D/g, "").replace(/^84(?=\d{9}$)/, "0");

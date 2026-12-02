@@ -7,7 +7,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { productsPage } from "@/content/home";
-import { aromaLabels, cloudinary, formatPrice, productUrl, sizeLabels, type ShopProduct } from "@/lib/shop";
+import { aromaLabels, cloudinary, formatPrice, productAlt, productUrl, sizeLabels, type ShopProduct } from "@/lib/shop";
 import { cx, Logo } from "@/components/ui/primitives";
 import { ContactButton } from "@/components/products/contact-button";
 
@@ -38,7 +38,7 @@ export function ProductCard({
             <Image
               key={src}
               src={cloudinary(src, 900)}
-              alt={i === 0 ? p.name : ""}
+              alt={i === 0 ? productAlt(p) : ""}
               fill
               unoptimized
               sizes="(min-width: 768px) 30vw, 50vw"

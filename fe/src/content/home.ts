@@ -32,7 +32,8 @@ export const search = {
 };
 
 export const hero = {
-  eyebrow: "Nến thủ công mẻ nhỏ. Nghi thức mỗi ngày.",
+  // Google hay lấy dòng này làm đoạn mô tả trên kết quả tìm kiếm → có cụm "nến thơm thủ công"
+  eyebrow: "Nến thơm thủ công mẻ nhỏ. Nghi thức mỗi ngày.",
   title: ["Một chút ánh sáng.", "Thật nhiều cảm xúc."],
   text: "Những hũ nến đổ tay dành cho những khoảnh khắc bạn muốn chậm lại. Làm chậm rãi. Cháy thật đẹp.",
   cta: { label: "Tìm ánh nến của bạn", href: "#collection" },
@@ -91,13 +92,14 @@ export const story = {
   photo: { src: "/images/story.jpg", alt: "Hũ nến gốm đen với nắp đồng và vài hạt bạch đậu khấu trên gờ đá", width: 1200, height: 896 } satisfies Photo,
 };
 
+// Cách đốt nến: mô tả có cụm khách hay tìm (đốt nến thơm, mùi thơm, cháy bao lâu) — BO › Giao diện web sửa được, để trống thì dùng chữ này
 export const care = {
   title: ["Nghệ thuật", "đốt nến"],
   link: { label: "Mẹo nhỏ. Ánh nến bền lâu.", href: "#care" },
   steps: [
-    { title: "Cắt tỉa bấc", text: "Giữ bấc dài khoảng 0,5 cm trước mỗi lần đốt để ngọn lửa êm và sạch hơn." },
-    { title: "Để nến cháy đủ lâu", text: "Ở lần đốt đầu tiên, hãy để sáp tan đều tới sát thành hũ." },
-    { title: "Giữ lại chiếc hũ", text: "Khi nến đã cháy hết, hãy cho chiếc hũ gốm một cuộc đời thứ hai." },
+    { title: "Cắt tỉa bấc", text: "Trước mỗi lần đốt nến thơm, cắt bấc còn khoảng 0,5 cm để ngọn lửa êm, ít khói đen và mùi hương lan đều hơn." },
+    { title: "Để nến cháy đủ lâu", text: "Lần đốt đầu tiên, để nến cháy tới khi sáp tan đều sát thành hũ (thường 2–3 giờ) — nến không bị lõm giữa, cháy lâu và giữ mùi thơm tới cuối." },
+    { title: "Giữ lại chiếc hũ", text: "Khi nến thơm đã cháy hết, rửa phần sáp còn lại bằng nước ấm và cho chiếc hũ một cuộc đời thứ hai: ly, chậu cây nhỏ hay hũ đựng đồ." },
   ],
   photo: { src: "/images/care.jpg", alt: "Hũ nến và cành ô liu trong hốc tường đá ngập nắng", width: 928, height: 1152 } satisfies Photo,
 };
@@ -156,8 +158,17 @@ export const footer = {
 
 // Trang Sản phẩm (/products) — dữ liệu sản phẩm lấy từ BE
 export const productsPage = {
-  eyebrow: "Bộ sưu tập 2510",
+  // H1 của trang (dòng nhỏ trên chữ lớn) — có cụm khách hay tìm; chữ lớn "Sản phẩm" chỉ để trang trí
+  eyebrow: "Nến thơm thủ công · Bộ sưu tập 2510",
   title: "Sản phẩm",
+  // Đoạn giới thiệu cuối trang (SEO): nến thơm thủ công, nguyên liệu, dùng ở đâu, quà tặng, cách đặt
+  about: {
+    title: "Nến thơm thủ công 2510 Candle",
+    text: [
+      "Mỗi hũ nến thơm của 2510 Candle được đổ tay theo đơn, từ sáp tự nhiên và tinh dầu, hoàn thành trong 2–3 ngày. Bạn chọn mùi hương theo khoảnh khắc: hương hoa nhẹ nhàng cho phòng ngủ, hương gỗ ấm cho phòng khách, hương trái cây tươi mát cho góc làm việc.",
+      "Nến thơm handmade cũng là món quà tặng ý nghĩa cho sinh nhật, ngày lễ hay dịp cảm ơn — mỗi hũ đều có thể đặt riêng mùi và kiểu dáng. Nhắn cho xưởng qua Zalo hoặc Messenger để được tư vấn và đặt nến.",
+    ],
+  },
   text: "Mỗi hũ nến được đổ tay theo đơn của bạn và hoàn thành trong 2–3 ngày. Chọn mùi hương hợp với khoảnh khắc của bạn.",
   all: "Tất cả",
   allConcepts: "Mọi dịp",

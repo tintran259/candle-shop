@@ -8,7 +8,8 @@ import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
 import { cloudinary } from "@/lib/shop";
 import { cx, Logo } from "@/components/ui/primitives";
 
-export function ProductGallery({ images, name, badges }: { images: string[]; name: string; badges?: React.ReactNode }) {
+// alt: chữ mô tả ảnh (tên kèm "Nến thơm" + mùi — productAlt), trống thì dùng tên
+export function ProductGallery({ images, name, alt, badges }: { images: string[]; name: string; alt?: string; badges?: React.ReactNode }) {
   const [index, setIndex] = useState(0);
   const [broken, setBroken] = useState<string[]>([]);
   const main = useRef<HTMLDivElement>(null);
@@ -44,7 +45,7 @@ export function ProductGallery({ images, name, badges }: { images: string[]; nam
             key={current}
             data-gallery-main
             src={cloudinary(current, 1400)}
-            alt={list.length > 1 ? `${name} — ${t.gallery(index + 1, list.length)}` : name}
+            alt={list.length > 1 ? `${alt ?? name} — ${t.gallery(index + 1, list.length)}` : (alt ?? name)}
             fill
             unoptimized
             loading="eager"
