@@ -73,3 +73,7 @@ Cập nhật 26/11/2026:
 - **Drawer Sản phẩm › Phụ kiện khác:** điện thoại xếp ô nguyên liệu cả hàng, lượng + giá + xóa hàng dưới (trước đây một hàng, ô nguyên liệu bị ép ~30px, danh sách thả xuống không đọc được).
 - **Không cuộn trang phía dưới:** mở dialog / drawer / xem ảnh lớn / menu điện thoại thì khóa cả `html` (`bo/src/lib/scroll-lock.ts` theo dõi khóa của antd — `<style rc-util-key="rc-util-locker-…">` chỉ khóa `body`, iPhone vẫn vuốt cuộn được trang dưới) — đóng thì trang giữ đúng vị trí cũ. Chỉ khóa `html`, `body` để `overflow: visible` (đè khóa body của antd): khóa cả hai thì `body` thành khung cuộn riêng, menu trái (sticky) bị đẩy lên và cắt phần dưới khi trang đang cuộn (test `common.spec.ts` "Mở drawer khi trang đang cuộn"). Danh sách thả xuống, lịch, dialog, drawer: `overscroll-behavior: contain` (`styles/touch.css`) — cuộn tới cuối danh sách thì dừng, trước đây trang phía dưới cuộn theo.
 - Rà khổ 390 px (17 trang): không trang nào tràn ngang; Concept trước đây tràn hàng nút đầu trang — nay xuống dòng.
+
+## Kiểm tra chính tả
+
+BO tắt gạch đỏ kiểm tra chính tả của trình duyệt trong mọi ô nhập (`<body spellcheck="false">` ở `bo/index.html`, kế thừa cho cả hộp thoại) — trình duyệt hay báo sai chữ tiếng Việt.

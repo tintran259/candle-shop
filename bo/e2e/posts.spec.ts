@@ -14,6 +14,13 @@ test("Cẩm nang: viết bài, công cụ định dạng, chèn mẫu nến, xem
 
   await page.getByRole("button", { name: "Viết bài" }).click();
   await expect(page).toHaveURL(/\/posts\/new$/);
+  // Bài trống: hướng dẫn mở sẵn, khung bài mẫu điền bố cục rồi xóa đi để tự viết; BO tắt gạch đỏ chính tả
+  await expect(page.getByText("Cách viết bài")).toBeVisible();
+  await page.getByRole("button", { name: "Dùng khung bài mẫu" }).click();
+  await expect(page.getByLabel("Nội dung bài")).toHaveValue(/^Viết 2–3 câu mở đầu/);
+  await expect(page.getByRole("button", { name: "Dùng khung bài mẫu" })).toHaveCount(0);
+  await page.getByLabel("Nội dung bài").fill("");
+  expect(await page.getByLabel("Tiêu đề bài").evaluate((el) => el.spellcheck)).toBe(false);
   // Đăng bài chưa có tiêu đề / nội dung thì báo
   await page.getByRole("button", { name: "Đăng lên web" }).click();
   await expect(page.getByText("Nhập tiêu đề bài.")).toBeVisible();

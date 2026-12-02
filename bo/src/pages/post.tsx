@@ -3,6 +3,7 @@ import { Alert, App, Button, Card, Col, Flex, Input, Popconfirm, Result, Row, Ta
 import { useEffect, useState } from "react";
 import { Link, useBlocker, useNavigate, useParams } from "react-router";
 import { MarkdownEditor } from "@/components/posts/markdown-editor";
+import { PostGuide, TEMPLATE } from "@/components/posts/post-guide";
 import { PostPreview } from "@/components/posts/post-preview";
 import { PostSide } from "@/components/posts/post-side";
 import { SettingsSkeleton } from "@/components/skeletons";
@@ -150,24 +151,39 @@ function PostEditor({ saved, posts }: { saved?: Post; posts: ReturnType<typeof u
         <Col xs={24} xl={16}>
           <Card size="small">
             <Flex vertical gap={12}>
-              <Input
-                value={post.title}
-                onChange={(e) => change({ title: e.target.value })}
-                placeholder="Tiêu đề bài (vd: Đốt nến lần đầu thế nào để không bị lõm?)"
-                maxLength={LIMITS.title}
-                variant="borderless"
-                className="post-title-input"
-                aria-label="Tiêu đề bài"
-              />
-              <Input.TextArea
-                value={post.excerpt}
-                onChange={(e) => change({ excerpt: e.target.value })}
-                placeholder="Đoạn mở đầu: 1–2 câu tóm ý bài (hiện dưới tiêu đề và ở thẻ bài)"
-                maxLength={LIMITS.excerpt}
-                showCount
-                autoSize={{ minRows: 2, maxRows: 4 }}
-                aria-label="Đoạn mở đầu"
-              />
+              <PostGuide empty={!post.content.trim()} onTemplate={() => change({ content: TEMPLATE })} />
+              <label className="post-field">
+                <span className="post-label">
+                  Tiêu đề bài <span className="post-required">*</span>
+                </span>
+                <Input
+                  value={post.title}
+                  onChange={(e) => change({ title: e.target.value })}
+                  placeholder="vd: Đốt nến lần đầu thế nào để không bị lõm?"
+                  maxLength={LIMITS.title}
+                  showCount
+                  size="large"
+                  className="post-title-input"
+                  aria-label="Tiêu đề bài"
+                />
+              </label>
+              <label className="post-field">
+                <span className="post-label">
+                  Đoạn mở đầu <span className="post-hint">— 1–2 câu tóm ý bài, hiện dưới tiêu đề và ở thẻ bài</span>
+                </span>
+                <Input.TextArea
+                  value={post.excerpt}
+                  onChange={(e) => change({ excerpt: e.target.value })}
+                  placeholder="vd: Lần đốt đầu tiên quyết định hũ nến cháy đều hay bị lõm. Ba điều nhỏ giúp nến cháy đẹp tới tận đáy hũ."
+                  maxLength={LIMITS.excerpt}
+                  showCount
+                  autoSize={{ minRows: 2, maxRows: 4 }}
+                  aria-label="Đoạn mở đầu"
+                />
+              </label>
+              <span className="post-label" style={{ marginBottom: -8 }}>
+                Nội dung bài <span className="post-required">*</span>
+              </span>
               <Tabs
                 items={[
                   { key: "edit", label: "Soạn", children: <MarkdownEditor value={post.content} onChange={(content) => change({ content })} title={post.title} /> },

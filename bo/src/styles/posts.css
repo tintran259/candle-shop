@@ -1,9 +1,24 @@
 /* Cẩm nang › viết bài (pages/post.tsx) */
-.post-title-input {
+/* Nhãn từng ô (tiêu đề, đoạn mở đầu, nội dung) */
+.post-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.post-label {
+  font-weight: 500;
+}
+.post-required {
+  color: var(--ant-color-error);
+}
+.post-hint {
+  font-weight: 400;
+  color: var(--ant-color-text-secondary);
+  font-size: 13px;
+}
+.post-title-input input {
   font-family: "Cormorant Garamond", "Times New Roman", serif;
-  font-size: 30px;
-  line-height: 1.2;
-  padding-inline: 0;
+  font-size: 24px;
   color: #650f21;
 }
 .post-toolbar {

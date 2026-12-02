@@ -14,7 +14,7 @@ Bài viết trên web cho khách và Google: mẹo dùng nến, chọn mùi, qu�
 
 | Cột | Gồm |
 |---|---|
-| Trái | Tiêu đề (chữ lớn), đoạn mở đầu (≤ 300 ký tự — hiện dưới tiêu đề và ở thẻ bài), tab **Soạn** / **Xem trước**, số chữ + phút đọc, nhắc khi bài dưới 600 chữ hoặc chưa có ảnh bìa |
+| Trái | Khối **Cách viết bài** (4 bước + ký hiệu thanh công cụ; bài trống thì mở sẵn và có nút **Dùng khung bài mẫu** điền bố cục: mở đầu, các mục `##`, danh sách, mẹo, kết bài — `components/posts/post-guide.tsx`), ô có nhãn: **Tiêu đề bài** (bắt buộc), đoạn mở đầu (≤ 300 ký tự — hiện dưới tiêu đề và ở thẻ bài), tab **Soạn** / **Xem trước**, số chữ + phút đọc, nhắc khi bài dưới 600 chữ hoặc chưa có ảnh bìa |
 | Phải | **Cài đặt bài:** chủ đề, ảnh bìa (ngang từ 1200px, cũng là ảnh khi chia sẻ link), ghim lên đầu trang Cẩm nang, mẫu nến gắn kèm (≤ 8, hiện cuối bài). **Google:** đường dẫn (trống = tự tạo từ tiêu đề, bỏ dấu), tiêu đề SEO (đếm ký tự, nên ≤ 60), mô tả SEO (nên ≤ 160), khung xem trước kết quả Google |
 
 **Nút:** bài nháp có **Lưu nháp** / **Đăng lên web**; bài đã đăng có **Lưu** (web cập nhật ngay) / **Gỡ khỏi web** (thành nháp) / **Xem trên web**. **Xóa** hỏi lại. Rời trang khi còn thay đổi chưa lưu thì hỏi lại.
