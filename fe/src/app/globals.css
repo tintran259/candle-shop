@@ -80,6 +80,27 @@ html[data-contact-open] [data-back-to-top] {
   -webkit-appearance: none;
 }
 
+/* Màn chờ (components/loading/slow-notice.tsx): thẻ "Máy chủ đang khởi động" chỉ hiện khi chờ quá 4 giây — CSS thuần, không cần JS */
+.slow-notice {
+  opacity: 0;
+  animation: slow-notice-in 0.4s ease-out 4s forwards;
+}
+@keyframes slow-notice-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slow-notice {
+    animation-duration: 0s;
+  }
+}
+
 /* Điện thoại: bỏ khối xám / sáng nhấp nháy khi chạm link, nút (trình duyệt tự vẽ) */
 html {
   -webkit-tap-highlight-color: transparent;

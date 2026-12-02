@@ -50,6 +50,10 @@ Menu **Sản phẩm**, "Xem tất cả nến" và "Tất cả nến" ở chân t
 - SEO (`lib/product-seo.ts`): tiêu đề, mô tả (≤ 160 ký tự, cắt ở ranh giới từ), canonical, Open Graph + thẻ X ảnh lớn (ảnh https đầu tiên của mẫu, thu về 1200px; chưa có thì ảnh mặc định) và dữ liệu có cấu trúc schema.org `Product` (url, sku, brand, giá VND, `MadeToOrder`, `NewCondition`) + `BreadcrumbList` (Trang chủ › Sản phẩm › danh mục › mẫu).
 - Hộp tìm kiếm: chọn một mẫu → trang chi tiết của mẫu đó.
 
+## Màn chờ khi tải
+
+Trang lấy dữ liệu từ BE (Sản phẩm, chi tiết mẫu, Cẩm nang, bài viết) có `loading.tsx` riêng — Next hiện ngay khi bấm link / mở trang thay vì trang trắng: thanh điều hướng tĩnh (logo + menu, vẫn bấm được) + khối xương nhấp nháy theo bố cục trang (`components/loading/page-loading.tsx`: `LoadingShell`, `Bone`, `HeadBones`, `PageBones`). `app/loading.tsx` là màn chờ chung (trang chủ). Chờ quá 4 giây (BE trên Render đang thức dậy) thì hiện thẻ "Máy chủ đang khởi động…" ở đáy màn hình — chỉ dùng CSS (`.slow-notice` trong `globals.css`), vì màn chờ có thể hiện trước khi JS chạy xong. Màn chờ không dùng `data-reveal` / `data-intro` (CSS ẩn sẵn chờ hiệu ứng) và không gọi BE.
+
 ## Cẩm nang (`/cam-nang`)
 
 Danh sách bài + trang bài, dữ liệu `GET /api/shop/posts` (`lib/posts.ts`, tag `posts`, lưu đệm 60 giây — BO đăng / sửa bài thì BE báo làm mới ngay). Nội dung Markdown rút gọn vẽ bằng `lib/markdown.ts` + `components/blog/post-body.tsx`; SEO ở `lib/post-seo.ts` (BlogPosting + BreadcrumbList); chữ cố định ở `content/blog.ts`. `sitemap.xml` có `/cam-nang` + từng bài; trang chủ ghi `https://…/` (có `/` cuối, khớp canonical). Chi tiết: [pages/blog.md](pages/blog.md).

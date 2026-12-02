@@ -44,7 +44,7 @@ Trình đọc: `fe/src/lib/markdown.ts` (web) và bản sao `bo/src/lib/posts/ma
 
 ## Trên web
 
-**`/cam-nang`** (`fe/src/app/cam-nang/page.tsx`): H1 "Nến thơm thủ công · Cẩm nang" (chữ lớn "CẨM NANG" chỉ trang trí), hàng chủ đề (chỉ chủ đề đang có bài) — `?chu-de=cach-dung-nen | chon-mui | qua-tang | hau-truong`, bài nổi bật cỡ lớn ở trang đầu không lọc (bài ghim, không có thì bài mới nhất), lưới 3 cột (điện thoại 1 cột), 9 bài / trang (`?trang=2`).
+**`/cam-nang`** (`fe/src/app/cam-nang/page.tsx`): H1 "Nến thơm thủ công · Cẩm nang" (chữ lớn "CẨM NANG" chỉ trang trí), hàng chủ đề (chỉ chủ đề đang có bài) — `?chu-de=cach-dung-nen | chon-mui | qua-tang | hau-truong`, bài nổi bật cỡ lớn ở trang đầu khi xem Tất cả (bài ghim, không có thì bài mới nhất; luôn tách khỏi lưới nên các trang sau không lặp bài), lưới 3 cột (máy tính bảng 2, điện thoại 1), 9 bài / trang (`?trang=2`). Lọc chủ đề / chuyển trang chạy ngay trên trình duyệt (`components/blog/post-browser.tsx`, đổi URL bằng `history.replaceState` như trang Sản phẩm) — đổi tức thì, không gọi lại máy chủ; thẻ bài hiện so le mỗi lần đổi. Mở thẳng link có `?chu-de=` thì máy chủ dựng sẵn đúng bộ lọc.
 
 **`/cam-nang/<slug>`** (`fe/src/app/cam-nang/[slug]/page.tsx`): đường dẫn (Trang chủ / Cẩm nang / chủ đề / tên bài), chủ đề · phút đọc · ngày, tiêu đề (H1), đoạn mở đầu, ảnh bìa 16:9, **mục lục** (các `##`, dính bên trái trên máy tính; điện thoại thu gọn được ở đầu bài; chỉ hiện khi có từ 2 mục), nội dung (`components/blog/post-body.tsx`), hộp **Muốn đặt nến theo mùi riêng?** (Zalo / Messenger / Gửi lời nhắn), **Mẫu nến trong bài** (thẻ sản phẩm như trang Sản phẩm), **Đọc tiếp** (3 bài cùng chủ đề trước). Bài chưa đăng / sai đường dẫn → 404.
 

@@ -9,7 +9,7 @@ import { coverUrl, postDate, postUrl, topics, type PostCard as Post } from "@/li
 export function PostCard({ post: p, featured = false, heading: H = "h2" }: { post: Post; featured?: boolean; heading?: "h2" | "h3" }) {
   const cover = p.cover && !p.cover.startsWith("data:") ? p.cover : null;
   return (
-    <article className={cx("group relative flex flex-col", featured && "md:grid md:grid-cols-[1.25fr_1fr] md:items-center md:gap-12")}>
+    <article className={cx("group relative flex w-full flex-col", featured && "md:grid md:grid-cols-[1.25fr_1fr] md:items-center md:gap-12")}>
       <div className={cx("relative overflow-hidden bg-rule/25", featured ? "aspect-[16/10]" : "aspect-[4/3]")}>
         {cover ? (
           <Image
