@@ -1253,14 +1253,14 @@ Trang BO › Cài đặt › Kho ảnh ([pages/media.md](pages/media.md)). Chưa
 
 ### `GET /admin/media`
 
-Mọi ảnh trong thư mục `candle2510/` trên Cloudinary, mới nhất trước, kèm nơi đang dùng trong DB.
+Mọi ảnh và video (video nền hero) trong thư mục `candle2510/` trên Cloudinary, mới nhất trước, kèm nơi đang dùng trong DB.
 
 **Trả về 200:**
 
 ```json
 [
   {
-    "publicId": "candle2510/craft/sap-dau-nanh-20261118-151230", "name": "sap-dau-nanh-20261118-151230", "folder": "craft",
+    "publicId": "candle2510/craft/sap-dau-nanh-20261118-151230", "kind": "image", "name": "sap-dau-nanh-20261118-151230", "folder": "craft",
     "url": "https://res.cloudinary.com/<cloud>/image/upload/v1/candle2510/craft/sap-dau-nanh-20261118-151230.webp",
     "format": "webp", "bytes": 48213, "width": 800, "height": 800, "createdAt": "2026-11-18T08:12:30Z",
     "usedIn": ["Nguyên liệu: Sáp đậu nành", "Thủ công › Sáp › Sáp đậu nành"]
@@ -1268,13 +1268,13 @@ Mọi ảnh trong thư mục `candle2510/` trên Cloudinary, mới nhất trư�
 ]
 ```
 
-`folder`: `products` \| `craft` \| `orders` \| `site` \| `misc`. `usedIn` trống = ảnh không dùng. Nơi dùng: sản phẩm, nguyên liệu, lựa chọn Thủ công (đã lưu / nháp), ảnh món trong đơn, thanh toán, khiếu nại, hoàn tiền, sản phẩm hủy đơn, giao diện web (đã đăng / nháp), đơn nháp.
+`kind`: `image` \| `video`; video có thêm `duration` (số giây, làm tròn), `url` dạng `…/video/upload/…`. `folder`: `products` \| `craft` \| `orders` \| `site` \| `misc`. `usedIn` trống = ảnh không dùng. Nơi dùng: sản phẩm, nguyên liệu, lựa chọn Thủ công (đã lưu / nháp), ảnh món trong đơn, thanh toán, khiếu nại, hoàn tiền, sản phẩm hủy đơn, giao diện web (đã đăng / nháp), đơn nháp.
 
 ### `POST /admin/media/delete`
 
 **Gửi lên:** `{ "publicIds": ["candle2510/products/anh-thua-20261117-090000"] }` (1–500).
 
-**Trả về 200:** `{ "deleted": ["candle2510/products/anh-thua-20261117-090000"] }`.
+**Trả về 200:** `{ "deleted": ["candle2510/products/anh-thua-20261117-090000"] }`. Ảnh và video gửi chung một danh sách: BE xóa như ảnh trước, mục Cloudinary báo không có thì xóa như video.
 
 **Lỗi:** 400 danh sách rỗng; 409 có ảnh đang được dùng — `"Ảnh đang được dùng, không xóa: <tên> (<nơi dùng>)."`, không xóa ảnh nào.
 

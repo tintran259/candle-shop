@@ -1,4 +1,4 @@
-// Kho ảnh (BO › Cài đặt › Kho ảnh, docs/pages/media.md): xem mọi ảnh trên Cloudinary trong thư mục candle2510/,
+// Kho ảnh (BO › Cài đặt › Kho ảnh, docs/pages/media.md): xem mọi ảnh + video trên Cloudinary trong thư mục candle2510/,
 // biết ảnh đang dùng ở đâu, xóa ảnh không còn dùng. Ảnh đang dùng thì BE từ chối xóa (kiểm tra lại lúc xóa)
 import { Body, ConflictException, Controller, Get, HttpCode, Module, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
@@ -29,6 +29,9 @@ export class MediaController {
     const [images, sources] = await Promise.all([listImages(), imageSources(this.prisma)]);
     return images.map((img) => ({
       publicId: img.public_id,
+      // Loại: ảnh / video (video nền hero); duration: số giây của video
+      kind: img.resource_type === 'video' ? 'video' : 'image',
+      ...(img.resource_type === 'video' && { duration: Math.round(img.duration ?? 0) }),
       name: img.public_id.split('/').pop()!,
       folder: folderOf(img),
       url: img.secure_url,

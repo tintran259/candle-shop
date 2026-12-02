@@ -4,13 +4,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { MediaCard } from "@/components/media/media-card";
 import { api, ApiError } from "@/lib/api";
 import { REMOTE } from "@/lib/data-mode";
-import { folderLabels, formatBytes, type MediaFolder, type MediaImage } from "@/lib/media";
+import { folderLabels, formatBytes, type MediaFolder, type MediaImage, type MediaKind } from "@/lib/media";
 import { fold } from "@/lib/search";
 import { useTitle } from "@/lib/use-title";
 
 type Filter = "all" | MediaFolder;
 
-// Cài đặt › Kho ảnh (docs/pages/media.md): mọi ảnh trên Cloudinary (thư mục candle2510/), lọc thư mục, tìm theo tên,
+// Cài đặt › Kho ảnh (docs/pages/media.md): mọi ảnh + video (video nền hero) trên Cloudinary (thư mục candle2510/), lọc thư mục / loại, tìm theo tên,
 // biết ảnh đang dùng ở đâu; chọn ảnh không dùng để xóa (BE kiểm tra lại, ảnh đang dùng thì từ chối)
 export function MediaPage() {
   useTitle("Kho ảnh");
@@ -21,6 +21,7 @@ export function MediaPage() {
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [onlyUnused, setOnlyUnused] = useState(false);
+  const [kind, setKind] = useState<"all" | MediaKind>("all");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [deleting, setDeleting] = useState(false);
 
@@ -44,8 +45,11 @@ export function MediaPage() {
   const unused = all.filter((i) => !i.usedIn.length);
   const shown = useMemo(() => {
     const q = fold(query.trim());
-    return all.filter((i) => (filter === "all" || i.folder === filter) && (!onlyUnused || !i.usedIn.length) && (!q || fold(`${i.name} ${i.usedIn.join(" ")}`).includes(q)));
-  }, [all, filter, onlyUnused, query]);
+    return all.filter(
+      (i) => (filter === "all" || i.folder === filter) && (kind === "all" || i.kind === kind) && (!onlyUnused || !i.usedIn.length) && (!q || fold(`${i.name} ${i.usedIn.join(" ")}`).includes(q)),
+    );
+  }, [all, filter, kind, onlyUnused, query]);
+  const videos = all.filter((i) => i.kind === "video").length;
   const shownUnused = shown.filter((i) => !i.usedIn.length);
   const counts = (f: Filter) => (f === "all" ? all.length : all.filter((i) => i.folder === f).length);
 
@@ -62,7 +66,7 @@ export function MediaPage() {
     setDeleting(true);
     try {
       const { deleted } = await api<{ deleted: string[] }>("POST", "/admin/media/delete", { publicIds: ids });
-      message.success(`Đã xóa ${deleted.length} ảnh khỏi Cloudinary.`);
+      message.success(`Đã xóa ${deleted.length} ảnh / video khỏi Cloudinary.`);
       setItems((list) => list?.filter((i) => !deleted.includes(i.publicId)) ?? null);
       setSelected(new Set());
     } catch (e) {
@@ -79,7 +83,7 @@ export function MediaPage() {
         <Typography.Title level={3} style={{ marginBottom: 4 }}>
           Kho ảnh
         </Typography.Title>
-        <Typography.Text type="secondary">Mọi ảnh đã tải lên Cloudinary: xem ảnh đang dùng ở đâu, dọn ảnh không còn dùng cho nhẹ kho.</Typography.Text>
+        <Typography.Text type="secondary">Mọi ảnh và video đã tải lên Cloudinary: xem đang dùng ở đâu, dọn ảnh / video không còn dùng cho nhẹ kho.</Typography.Text>
       </div>
       {REMOTE && (
         <Button icon={<ReloadOutlined />} loading={loading} onClick={() => void load()}>
@@ -116,13 +120,18 @@ export function MediaPage() {
 
       <div className="media-stats">
         <Card size="small">
-          <Statistic title="Tổng ảnh" value={all.length} loading={!items} />
+          <Statistic title="Tổng ảnh" value={all.length - videos} suffix={videos ? <span className="media-stat-sub">+ {videos} video</span> : undefined} loading={!items} />
         </Card>
         <Card size="small">
           <Statistic title="Dung lượng" value={formatBytes(all.reduce((s, i) => s + i.bytes, 0))} loading={!items} />
         </Card>
         <Card size="small">
-          <Statistic title="Ảnh không dùng" value={unused.length} suffix={unused.length ? <span className="media-stat-sub">({formatBytes(unused.reduce((s, i) => s + i.bytes, 0))})</span> : undefined} loading={!items} />
+          <Statistic
+            title="Không dùng"
+            value={unused.length}
+            suffix={unused.length ? <span className="media-stat-sub">({formatBytes(unused.reduce((s, i) => s + i.bytes, 0))})</span> : undefined}
+            loading={!items}
+          />
         </Card>
       </div>
 
@@ -136,20 +145,31 @@ export function MediaPage() {
             />
           </div>
           <Flex gap={12} wrap align="center">
+            {videos > 0 && (
+              <Segmented<"all" | MediaKind>
+                value={kind}
+                onChange={setKind}
+                options={[
+                  { value: "all", label: "Ảnh + video" },
+                  { value: "image", label: "Ảnh" },
+                  { value: "video", label: `Video (${videos})` },
+                ]}
+              />
+            )}
             <Input allowClear prefix={<SearchOutlined />} placeholder="Tên ảnh hoặc nơi dùng" value={query} onChange={(e) => setQuery(e.target.value)} style={{ flex: "1 1 220px", maxWidth: 360 }} />
             <Flex gap={8} align="center">
               <Switch size="small" checked={onlyUnused} onChange={setOnlyUnused} id="media-unused" />
-              <label htmlFor="media-unused">Chỉ ảnh không dùng</label>
+              <label htmlFor="media-unused">Chỉ mục không dùng</label>
             </Flex>
             <Flex gap={8} align="center" wrap style={{ marginLeft: "auto" }}>
               {shownUnused.length > 0 && (
                 <Button onClick={() => setSelected(selected.size === shownUnused.length ? new Set() : new Set(shownUnused.map((i) => i.publicId)))}>
-                  {selected.size === shownUnused.length ? "Bỏ chọn" : `Chọn ${shownUnused.length} ảnh không dùng`}
+                  {selected.size === shownUnused.length ? "Bỏ chọn" : `Chọn ${shownUnused.length} mục không dùng`}
                 </Button>
               )}
               <Popconfirm
-                title={`Xóa ${selected.size} ảnh khỏi Cloudinary?`}
-                description="Ảnh không còn dùng ở đâu. Xóa rồi không khôi phục được."
+                title={`Xóa ${selected.size} mục khỏi Cloudinary?`}
+                description="Ảnh / video không còn dùng ở đâu. Xóa rồi không khôi phục được."
                 okText="Xóa"
                 okButtonProps={{ danger: true }}
                 cancelText="Hủy"
@@ -157,7 +177,7 @@ export function MediaPage() {
                 disabled={!selected.size}
               >
                 <Button danger icon={<DeleteOutlined />} disabled={!selected.size} loading={deleting}>
-                  Xóa {selected.size || ""} ảnh
+                  Xóa {selected.size || ""} mục
                 </Button>
               </Popconfirm>
             </Flex>
@@ -178,7 +198,7 @@ export function MediaPage() {
               </div>
             </Image.PreviewGroup>
           ) : (
-            <Empty description={all.length ? "Không có ảnh khớp bộ lọc." : "Chưa có ảnh nào trên Cloudinary."} />
+            <Empty description={all.length ? "Không có ảnh / video khớp bộ lọc." : "Chưa có ảnh nào trên Cloudinary."} />
           )}
         </Flex>
       </Card>

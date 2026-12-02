@@ -1,8 +1,13 @@
-// Kho ảnh (Cài đặt › Kho ảnh, docs/pages/media.md): ảnh trên Cloudinary do BE đọc qua Admin API, kèm nơi đang dùng
+// Kho ảnh (Cài đặt › Kho ảnh, docs/pages/media.md): ảnh + video (video nền hero) trên Cloudinary do BE đọc qua Admin API, kèm nơi đang dùng
 export type MediaFolder = "products" | "craft" | "orders" | "site" | "misc";
+
+export type MediaKind = "image" | "video";
 
 export type MediaImage = {
   publicId: string;
+  kind: MediaKind;
+  // Số giây (chỉ video)
+  duration?: number;
   // Tên ảnh (phần cuối public_id), vd "sap-dau-nanh-20261118-151230"
   name: string;
   folder: MediaFolder;

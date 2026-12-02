@@ -3,9 +3,11 @@ import { BadGatewayException, ServiceUnavailableException } from '@nestjs/common
 
 export const ROOT = 'candle2510';
 
-// Một ảnh trên Cloudinary (chỉ các trường trang Kho ảnh dùng)
+// Một ảnh / video trên Cloudinary (chỉ các trường trang Kho ảnh dùng). duration: số giây (chỉ video)
 export type CloudImage = {
   public_id: string;
+  resource_type: 'image' | 'video';
+  duration?: number;
   asset_folder?: string;
   folder?: string;
   format: string;
@@ -33,14 +35,14 @@ async function call<T>(url: string, method: 'POST' | 'DELETE', json?: object): P
   return data;
 }
 
-// Mọi ảnh trong thư mục candle2510/ (mới nhất trước). Search API lọc theo thư mục — chạy được cả tài khoản thư mục cố định lẫn thư mục động.
+// Mọi ảnh + video (video nền hero) trong thư mục candle2510/ (mới nhất trước). Search API lọc theo thư mục — chạy được cả tài khoản thư mục cố định lẫn thư mục động.
 // Mỗi lượt tối đa 500 ảnh, tối đa 20 lượt (10.000 ảnh)
 export async function listImages(): Promise<CloudImage[]> {
   const { base } = env();
   const out: CloudImage[] = [];
   let cursor: string | undefined;
   for (let page = 0; page < 20; page++) {
-    const body = { expression: `resource_type:image AND folder:${ROOT}/*`, max_results: 500, sort_by: [{ created_at: 'desc' }], ...(cursor && { next_cursor: cursor }) };
+    const body = { expression: `(resource_type:image OR resource_type:video) AND folder:${ROOT}/*`, max_results: 500, sort_by: [{ created_at: 'desc' }], ...(cursor && { next_cursor: cursor }) };
     const data = await call<{ resources: CloudImage[]; next_cursor?: string }>(`${base}/resources/search`, 'POST', body);
     out.push(...data.resources);
     cursor = data.next_cursor;
@@ -49,17 +51,25 @@ export async function listImages(): Promise<CloudImage[]> {
   return out;
 }
 
-// Xóa ảnh (tối đa 100 mỗi lần gọi). Trả các public_id Cloudinary báo đã xóa
-export async function destroyImages(publicIds: string[]): Promise<string[]> {
+// Xóa theo loại (tối đa 100 mỗi lần gọi). Trả trạng thái Cloudinary báo cho từng public_id ("deleted" / "not_found")
+async function destroy(kind: 'image' | 'video', publicIds: string[]) {
   const { base } = env();
-  const deleted: string[] = [];
+  const status: Record<string, string> = {};
   for (let i = 0; i < publicIds.length; i += 100) {
     const qs = publicIds
       .slice(i, i + 100)
       .map((id) => `public_ids[]=${encodeURIComponent(id)}`)
       .join('&');
-    const data = await call<{ deleted: Record<string, string> }>(`${base}/resources/image/upload?${qs}`, 'DELETE');
-    deleted.push(...Object.entries(data.deleted ?? {}).flatMap(([id, s]) => (s === 'deleted' || s === 'not_found' ? [id] : [])));
+    const data = await call<{ deleted: Record<string, string> }>(`${base}/resources/${kind}/upload?${qs}`, 'DELETE');
+    Object.assign(status, data.deleted);
   }
-  return deleted;
+  return status;
+}
+
+// Xóa ảnh / video: xóa như ảnh trước, mục Cloudinary báo không có (là video) thì xóa như video. Trả các public_id đã xóa / không còn
+export async function destroyImages(publicIds: string[]): Promise<string[]> {
+  const images = await destroy('image', publicIds);
+  const rest = publicIds.filter((id) => images[id] !== 'deleted');
+  const videos = rest.length ? await destroy('video', rest) : {};
+  return publicIds.filter((id) => images[id] === 'deleted' || videos[id] === 'deleted' || videos[id] === 'not_found');
 }

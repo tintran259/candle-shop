@@ -52,6 +52,34 @@
   font-size: 14px;
   color: var(--ant-color-text-secondary);
 }
+/* Ô video: ảnh khung đầu phủ kín ô + nút Play giữa (media-video.tsx) */
+.media-video-thumb {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.media-video-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.media-video-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  font-size: 40px;
+  color: rgb(255 255 255 / 0.9);
+  filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.4));
+  transition: scale 0.2s;
+}
+.media-video-thumb:hover .media-video-play {
+  scale: 1.1;
+}
 .media-card-check {
   position: absolute;
   top: 8px;
