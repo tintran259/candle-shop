@@ -23,9 +23,18 @@ function ZaloIcon() {
   );
 }
 
+// Dấu đóng vẽ bằng SVG (ký tự "×" căn theo đường chữ của font → lệch khỏi tâm nút tròn)
+function CloseIcon() {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className="block size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+      <path d="M6 6l12 12M18 6 6 18" />
+    </svg>
+  );
+}
+
 function ChatIcon() {
   return (
-    <svg aria-hidden viewBox="0 0 24 24" className="size-[20px]" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+    <svg aria-hidden viewBox="0 0 24 24" className="block size-[20px]" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
       <path d="M20 12a8 8 0 0 1-11.6 7.14L4 20l.9-4.2A8 8 0 1 1 20 12Z" />
       <path d="M8.5 12h.01M12 12h.01M15.5 12h.01" strokeWidth="2" />
     </svg>
@@ -106,8 +115,8 @@ export function ContactFab({ messenger, zalo }: { messenger: string | null; zalo
         onClick={() => setOpen((v) => !v)}
         className="grid size-12 place-items-center rounded-full bg-wine text-linen shadow-[0_8px_24px_rgb(40_39_32/0.25)] transition-colors duration-300 hover:bg-wine-dark md:size-14"
       >
-        <span aria-hidden className={`transition-transform duration-300 motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
-          {open ? <span className="block text-[22px] leading-none">×</span> : <ChatIcon />}
+        <span aria-hidden className={`grid place-items-center transition-transform duration-300 motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
+          {open ? <CloseIcon /> : <ChatIcon />}
         </span>
       </button>
     </div>
