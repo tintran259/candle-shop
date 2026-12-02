@@ -35,6 +35,7 @@
 | | Nội dung | Tối đa 90 ký tự |
 | Logo | Logo sáng (trên hero tối), Logo tối (trên nền kem, chân trang) | PNG / SVG nền trong suốt, ngang từ 400px (nhỏ hơn thì cảnh báo, vẫn nhận). SVG giữ nguyên, ảnh khác nén WebP cạnh dài ≤ 1200px |
 | Hero | Ảnh | Ngang từ 1600px (khoảng 3:2), chủ thể lệch phải. Nén WebP cạnh dài ≤ 2400px |
+| | Video nền (không bắt buộc) | MP4 / WebM / MOV quay ngang, nên 10–20 giây, dưới 15 MB (trên 15 MB cảnh báo, tối đa 40 MB — giới hạn biến đổi video của Cloudinary gói Free). Có video thì web chiếu video **thay ảnh**: tự phát lại liên tục, không tiếng, không nút điều khiển, không nhận chuột (rê / bấm phải không hiện công cụ của video); khung xem trước BO chiếu giống vậy. Xem [Video nền hero](#video-nền-hero) |
 | | Điểm lấy nét | Trái / Giữa / Phải — phần ảnh giữ lại khi màn hình hẹp (web đặt `object-position` 30% / 50% / 70%) |
 | | Nhãn nhỏ, Đoạn giới thiệu, Chữ trên nút | Tối đa 60 / 220 / 30 ký tự |
 | | Tiêu đề | Tối đa 2 dòng (xuống dòng để ngắt), mỗi dòng 30 ký tự |
@@ -61,6 +62,13 @@ Dưới khối Xưởng nến trong form: **Câu chuyện**, **Nghệ thuật đ
 - Dữ liệu: `story`, `care` (`steps` luôn đủ 3 phần tử khi có bước nào được điền), `contact`, `footer` trong nội dung giao diện (`be/src/site-theme/blocks.ts`, ghép `mergeBlocks`; web `fe/src/lib/blocks.ts`).
 
 ## Hiệu ứng dịp lễ
+
+## Video nền hero
+
+- **Chọn video** chỉ giữ tệp trên máy để xem trước (link `blob:`); bấm **Lưu nháp / Lưu và đăng** thì BO xin chữ ký (`POST /api/admin/uploads/sign` với `resource: "video"`) và tải **thẳng** lên Cloudinary (`candle2510/site/giao-dien-<tên>-video-hero-…`), lưu URL vào `hero.video` (`bo/src/lib/site-theme/video.ts`). Video không lưu trong DB: chưa cấu hình Cloudinary (BE 503) thì báo lỗi, không lưu. Chế độ dữ liệu trên trình duyệt (chỉ e2e) lưu data URL.
+- **Ảnh + video đi theo cặp** khi ghép giao diện: giao diện concept có ảnh **hoặc** video thì dùng cả cặp của nó, không lấy video / ảnh của Mặc định (vd Mặc định có video, Tết chỉ có ảnh → web hiện ảnh Tết). Để trống cả hai thì theo Mặc định. BE `heroMedia()` trong `be/src/site-theme/theme.ts`, BO cùng tên trong `lib/site-theme/types.ts`.
+- **Web** (`fe/src/components/sections/hero-video.tsx`): Cloudinary nén tự động, rộng ≤ 1920px, luôn MP4 (`q_auto,vc_auto,c_limit,w_1920`); ảnh khung đầu (`so_0`, `.jpg`) làm poster. Phát khi hero trên màn hình, cuộn khỏi thì dừng. Máy bật "giảm chuyển động" hoặc trình duyệt chặn tự phát (iPhone tiết kiệm pin) thì đứng ở khung đầu, nút Play của Safari bị ẩn (`.hero-video` trong `globals.css`). Điểm lấy nét áp dụng cả cho video.
+- Video **không** hiện ở BO › Cài đặt › Kho ảnh (chỉ liệt kê ảnh) — đổi / bỏ video thì video cũ vẫn nằm trên Cloudinary, xóa tay trong Cloudinary Media Library nếu cần.
 
 Khối **Hiệu ứng dịp lễ** (ngay dưới Hero): công tắc **Bật hiệu ứng** + **Kiểu hiệu ứng**: Tuyết rơi — Noel, Hoa mai, đào rơi — Tết, Hoa anh đào, mai, lì xì — Tết, Tim bay — Valentine. Bật mà chưa có kiểu (của mình hoặc của Mặc định) thì nhắc ngay dưới ô — web không hiện gì.
 

@@ -20,6 +20,8 @@ class LogoDto {
 
 class HeroDto {
   @IsOptional() @IsString() @Matches(IMAGE, { message: 'Ảnh hero không hợp lệ.' }) @MaxLength(IMAGE_MAX) image?: string;
+  // Video nền: chỉ URL https (Cloudinary) — video không lưu trong DB
+  @IsOptional() @IsString() @Matches(/^https:\/\//, { message: 'Video hero không hợp lệ.' }) @MaxLength(500) video?: string;
   @IsOptional() @IsIn(FOCUS) focus?: (typeof FOCUS)[number];
   @IsOptional() @IsString() @MaxLength(60, { message: 'Nhãn nhỏ tối đa 60 ký tự.' }) eyebrow?: string;
   @IsOptional() @IsString() @MaxLength(70) title?: string;

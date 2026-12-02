@@ -10,6 +10,8 @@ export type Focus = (typeof FOCUS)[number];
 
 export type HeroTheme = {
   image?: string;
+  video?: string;
+  // Video nền (URL Cloudinary, lặp lại, không tiếng) — có thì web chiếu video thay ảnh. Ảnh + video đi theo cặp khi ghép (heroMedia)
   // Điểm lấy nét của ảnh khi bị cắt (điện thoại): trái / giữa / phải
   focus?: Focus;
   eyebrow?: string;
@@ -32,6 +34,12 @@ type ConceptSeason = { id: string; hidden: boolean; startsOn: Date | null; endsO
 
 const pick = <T>(over: T | undefined, base: T | undefined) => (over !== undefined && over !== '' ? over : base);
 
+// Ảnh + video hero ghép theo cặp: giao diện concept có ảnh hoặc video thì lấy cả cặp của nó (không để video của Mặc định đè ảnh Tết)
+export function heroMedia(over: HeroTheme | undefined, base: HeroTheme | undefined) {
+  const src = over?.image || over?.video ? over : base;
+  return { image: src?.image, video: src?.video };
+}
+
 // concepts: theo thứ tự trang Concept
 export function resolveTheme(themes: ThemeRow[], concepts: ConceptSeason[], today: string) {
   const base = themes.find((t) => t.id === DEFAULT_THEME)?.published ?? {};
@@ -47,8 +55,9 @@ export function resolveTheme(themes: ThemeRow[], concepts: ConceptSeason[], toda
   }
   const over = active?.published ?? {};
   const hero: HeroTheme = {};
-  for (const k of ['image', 'focus', 'eyebrow', 'title', 'text', 'cta', 'mark'] as const) {
-    const v = pick(over.hero?.[k], base.hero?.[k]);
+  const media = heroMedia(over.hero, base.hero);
+  for (const k of ['image', 'video', 'focus', 'eyebrow', 'title', 'text', 'cta', 'mark'] as const) {
+    const v = k === 'image' || k === 'video' ? media[k] : pick(over.hero?.[k], base.hero?.[k]);
     if (v !== undefined && v !== '') (hero as Record<string, string>)[k] = v;
   }
   const collection: CollectionTheme = {};

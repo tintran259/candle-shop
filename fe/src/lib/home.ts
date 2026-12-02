@@ -3,7 +3,7 @@
 // Trường trống / BE lỗi thì web dùng nội dung có sẵn (content/home.ts). Lưu đệm 60 giây như danh sách sản phẩm
 import { cache } from "react";
 import { footerContent, type BlocksTheme, type FooterContent } from "@/lib/blocks";
-import { API_URL, aromaLabels, cloudinaryFit, formatPrice, isDataUrl, productUrl, sizeLabels, type ShopCategory, type ShopProduct } from "@/lib/shop";
+import { API_URL, aromaLabels, cloudinaryFit, cloudinaryPoster, cloudinaryVideo, formatPrice, isDataUrl, productUrl, sizeLabels, type ShopCategory, type ShopProduct } from "@/lib/shop";
 import { announcement as defaultAnnouncement, collection, hero as defaultHero } from "@/content/home";
 
 export type Focus = "left" | "center" | "right";
@@ -13,7 +13,8 @@ export type SiteTheme = {
   announcementOn: boolean;
   announcement?: string;
   logo: { light?: string; dark?: string };
-  hero: { image?: string; focus?: Focus; eyebrow?: string; title?: string; text?: string; cta?: string; mark?: string };
+  // video: video nền (URL Cloudinary) — có thì chiếu thay ảnh
+  hero: { image?: string; video?: string; focus?: Focus; eyebrow?: string; title?: string; text?: string; cta?: string; mark?: string };
   // Khối Xưởng nến: chữ do BO sửa (mẫu chọn tay BE đã xếp sẵn vào featured)
   collection?: { title?: string; heading?: string; note?: string; eyebrow?: string };
 } & BlocksTheme;
@@ -52,6 +53,8 @@ export function heroContent(t: SiteTheme["hero"] | undefined) {
     cta: { label: h.cta || defaultHero.cta.label, href: defaultHero.cta.href },
     mark: h.mark || defaultHero.mark,
     footnote: defaultHero.footnote,
+    // Video nền: có thì hero chiếu video (ảnh khung đầu làm poster), không thì ảnh
+    video: h.video ? { src: cloudinaryVideo(h.video, 1920), poster: cloudinaryPoster(h.video, 1920), position: FOCUS[h.focus ?? "right"] } : null,
     photo: h.image
       ? { src: cloudinaryFit(h.image, 2400), alt: "Ảnh trang chủ 2510 Candle", position: FOCUS[h.focus ?? "right"], remote: true }
       : { src: defaultHero.photo.src, alt: defaultHero.photo.alt, position: "62% center", remote: false },

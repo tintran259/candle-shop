@@ -7,11 +7,14 @@ import { ArrayMaxSize, IsArray, IsIn, IsOptional, IsString, MaxLength } from 'cl
 import { slugify, uniqueSlug } from '../common/text.js';
 
 // Thư mục trên Cloudinary theo nơi dùng ảnh
+export const RESOURCES = ['image', 'video'] as const;
 export const FOLDERS = ['products', 'craft', 'orders', 'site', 'misc'] as const;
+// Loại tệp: ảnh (mặc định) / video (video nền hero) — Cloudinary nhận ở hai đường khác nhau, chữ ký như nhau
 const ROOT = 'candle2510';
 
 class SignDto {
   @IsOptional() @IsIn(FOLDERS) folder?: (typeof FOLDERS)[number];
+  @IsOptional() @IsIn(RESOURCES) resource?: (typeof RESOURCES)[number];
   // Tên có nghĩa cho từng ảnh, BO tự đặt theo nơi dùng (vd tên sản phẩm) → public_id "nen-vanilla-20261118-151230"
   @IsOptional() @IsArray() @ArrayMaxSize(20) @IsString({ each: true }) @MaxLength(120, { each: true }) names?: string[];
 }
@@ -55,7 +58,7 @@ export class UploadsController {
     const folder = `${ROOT}/${body.folder ?? 'misc'}`;
     const timestamp = Math.floor(Date.now() / 1000);
     return {
-      uploadUrl: `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
+      uploadUrl: `https://api.cloudinary.com/v1_1/${cloudName}/${body.resource ?? 'image'}/upload`,
       apiKey,
       timestamp,
       folder,

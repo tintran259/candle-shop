@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { api } from "@/lib/api";
 import { uploadImages } from "@/lib/craft/image";
+import { uploadVideo } from "@/lib/site-theme/video";
 import { createLocalStore, useLocalStore } from "@/lib/local-store";
 import { compact, DEFAULT_THEME, defaultTheme, type SiteTheme, type ThemeContent } from "@/lib/site-theme/types";
 
@@ -10,7 +11,7 @@ const store = createLocalStore<SiteTheme[]>("bo-site-themes-v1", [defaultTheme()
 const replaceAll = (saved: SiteTheme[]) => () => saved;
 const update = (id: string, change: (t: SiteTheme) => Partial<SiteTheme>) => store.get().map((t) => (t.id === id ? { ...t, ...change(t), updatedAt: new Date().toISOString() } : t));
 
-// Tải ảnh mới chọn (data URL) lên kho ảnh trước khi lưu; trả nội dung đã thay đường dẫn ảnh
+// Tải ảnh mới chọn (data URL) + video nền mới chọn lên kho ảnh trước khi lưu; trả nội dung đã thay đường dẫn ảnh
 // Tên ảnh trên Cloudinary: "giao-dien-tet-hero-…", "giao-dien-tet-logo-sang-…"
 async function withUploadedImages(id: string, content: ThemeContent): Promise<ThemeContent> {
   const next = structuredClone(compact(content));
@@ -30,6 +31,8 @@ async function withUploadedImages(id: string, content: ThemeContent): Promise<Th
     slots.map((s) => `${theme} ${s.label}`),
   );
   slots.forEach((s, i) => s.set(uploaded[i]));
+  // Video nền hero: tải riêng (đường tải video của Cloudinary)
+  if (next.hero?.video) next.hero.video = await uploadVideo(next.hero.video, `${theme} video hero`);
   return next;
 }
 

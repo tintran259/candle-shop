@@ -4,6 +4,7 @@ import { BlockFields } from "@/components/site-theme/block-fields";
 import { EffectFields } from "@/components/site-theme/effect-fields";
 import { CollectionFields } from "@/components/site-theme/collection-fields";
 import { SingleImage } from "@/components/site-theme/single-image";
+import { SingleVideo } from "@/components/site-theme/single-video";
 import { CARE_STEPS, type BlocksTheme, type CareStep } from "@/lib/site-theme/blocks";
 import { focusLabels, LIMITS, webAssets, webDefaults, type BaseTheme, type Focus } from "@/lib/site-theme/types";
 
@@ -13,6 +14,7 @@ type Values = {
   logoLight?: string;
   logoDark?: string;
   image?: string;
+  video?: string;
   focus?: Focus;
   eyebrow?: string;
   title?: string;
@@ -56,6 +58,7 @@ const fromValues = (v: Values, isBase: boolean): BaseTheme => ({
   logo: { light: v.logoLight || undefined, dark: v.logoDark || undefined },
   hero: {
     image: v.image || undefined,
+    video: v.video || undefined,
     focus: v.focus,
     eyebrow: v.eyebrow || undefined,
     title: v.title?.trim() || undefined,
@@ -143,11 +146,18 @@ export function ThemeForm({ part, isBase, fallback, onChange }: Props) {
           </Row>
         </FormSection>
 
-        <FormSection title="Hero" description="Ảnh lớn đầu trang chủ. Ảnh ngang từ 1600px (tỉ lệ khoảng 3:2), chủ thể lệch phải để chừa chỗ cho chữ bên trái.">
+        <FormSection title="Hero" description="Ảnh hoặc video lớn đầu trang chủ. Ngang từ 1600px (tỉ lệ khoảng 3:2), chủ thể lệch phải để chừa chỗ cho chữ bên trái.">
           <Form.Item name="image" label="Ảnh">
             <SingleImage label="Ảnh hero" maxSide={2400} minWidth={1600} emptyText={isBase ? "Ảnh có sẵn của web" : "Dùng ảnh của Mặc định"} fallback={isBase ? { src: webAssets.hero } : undefined} />
           </Form.Item>
-          <Form.Item name="focus" label="Điểm lấy nét khi cắt ảnh (điện thoại)" extra="Phần ảnh luôn giữ lại khi màn hình hẹp — chọn phía có chủ thể (hũ nến).">
+          <Form.Item
+            name="video"
+            label="Video nền (không bắt buộc)"
+            extra={`Có video thì web chiếu video thay ảnh: tự phát lại liên tục, không tiếng, không hiện nút điều khiển. MP4 / WebM / MOV quay ngang, 10–20 giây, dưới 15 MB. Máy khách bật "giảm chuyển động" thì hiện khung đầu của video.${isBase ? "" : " Giao diện này có ảnh hoặc video thì không dùng ảnh / video của Mặc định."}`}
+          >
+            <SingleVideo label="Video hero" emptyText="Chưa có video — web hiện ảnh" />
+          </Form.Item>
+          <Form.Item name="focus" label="Điểm lấy nét khi cắt ảnh / video (điện thoại)" extra="Phần luôn giữ lại khi màn hình hẹp — chọn phía có chủ thể (hũ nến).">
             <Radio.Group optionType="button" options={(Object.keys(focusLabels) as Focus[]).map((k) => ({ value: k, label: focusLabels[k] }))} />
           </Form.Item>
           <Form.Item name="eyebrow" label="Nhãn nhỏ" extra={inherit}>

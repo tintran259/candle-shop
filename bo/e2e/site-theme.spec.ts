@@ -42,6 +42,13 @@ test("Danh sách có sẵn Mặc định; sửa Mặc định, xem trước đ�
   await page.getByRole("region", { name: "Hero" }).locator("input[type=file]").first().setInputFiles({ name: "hero.png", mimeType: "image/png", buffer: PNG });
   await expect(page.getByText(/nên dùng ảnh rộng từ 1600px/)).toBeVisible();
   await expect(preview(page).locator("section img").first()).toHaveAttribute("src", /^data:image/);
+  // Video nền: xem trước chiếu video thay ảnh — lặp, không tiếng, không nút điều khiển
+  const hero = page.getByRole("region", { name: "Hero" });
+  await hero.locator("input[type=file][accept^=video]").setInputFiles({ name: "hero.mp4", mimeType: "video/mp4", buffer: Buffer.from("video-thu") });
+  const video = preview(page).locator("section video");
+  await expect(video).toHaveAttribute("src", /^blob:/);
+  expect(await video.evaluate((v: HTMLVideoElement) => ({ loop: v.loop, muted: v.muted, controls: v.controls }))).toEqual({ loop: true, muted: true, controls: false });
+  await expect(hero.getByRole("button", { name: "Bỏ video: Video hero" })).toBeVisible();
 
   await page.getByRole("button", { name: "Lưu và đăng lên web" }).click();
   await expect(page.getByText(/Đã đăng giao diện lên web/)).toBeVisible();
@@ -49,6 +56,8 @@ test("Danh sách có sẵn Mặc định; sửa Mặc định, xem trước đ�
   expect(saved.draft).toBeNull();
   expect(saved.published).toMatchObject({ announcement: "Miễn phí giao hàng nội thành", hero: { mark: "Ánh nến của mùa đông", title: "Ánh sáng nhỏ\nẤm áp lớn" } });
   expect(saved.published.hero.image).toMatch(/^data:image/);
+  // Chế độ dữ liệu trên trình duyệt: video lưu dạng data URL (chế độ BE tải lên Cloudinary)
+  expect(saved.published.hero.video).toMatch(/^data:video\/mp4/);
   expect(saved.published).not.toHaveProperty("conceptIds");
   await expect(page.getByText(/^Cập nhật lúc \d{2}:\d{2} /)).toBeVisible();
 

@@ -10,6 +10,7 @@ import { formatMoney } from "@/lib/format";
 import { outOfSeason } from "@/lib/products/concepts";
 import { C, PAGE, previewCards, sans, serif, type Device } from "@/lib/site-theme/preview";
 import { focusPosition, webAssets, webDefaults, type BaseTheme } from "@/lib/site-theme/types";
+import { videoPoster, videoUrl } from "@/lib/site-theme/video";
 
 // Trang chủ web thu nhỏ để xem trước (kích thước px như web ở bề ngang PAGE.w, khung ngoài thu phóng bằng CSS zoom).
 // Thanh thông báo + điều hướng, hero, Xưởng nến theo giao diện đang sửa (mẫu chọn như BE, thiếu thì 3 thẻ có sẵn); phần còn lại là minh họa
@@ -120,11 +121,26 @@ export function PreviewPage({ theme, device }: { theme: BaseTheme; device: Devic
     <div style={{ width: p.w, background: C.cream, color: C.muted, fontFamily: sans }}>
       {/* Hero */}
       <section style={{ position: "relative", height: p.hero, overflow: "hidden", background: C.smoke, color: C.linen }}>
-        <img
-          src={hero.image ? imageUrl(hero.image, 1400, false) : webAssets.hero}
-          alt=""
-          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: hero.image ? focusPosition[hero.focus ?? "right"] : "62% center" }}
-        />
+        {/* Video nền (như web): lặp lại, không tiếng, không nút điều khiển; không có thì ảnh */}
+        {hero.video ? (
+          <video
+            key={hero.video}
+            src={videoUrl(hero.video, 1280)}
+            poster={videoPoster(hero.video, 1280)}
+            autoPlay
+            muted
+            loop
+            playsInline
+            disablePictureInPicture
+            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: focusPosition[hero.focus ?? "right"], pointerEvents: "none" }}
+          />
+        ) : (
+          <img
+            src={hero.image ? imageUrl(hero.image, 1400, false) : webAssets.hero}
+            alt=""
+            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: hero.image ? focusPosition[hero.focus ?? "right"] : "62% center" }}
+          />
+        )}
         <div style={{ position: "absolute", inset: 0, background: "rgb(17 17 14 / 0.17)" }} />
         <div style={{ position: "absolute", inset: 0, background: `linear-gradient(90deg, rgb(17 17 14 / ${mobile ? 0.45 : 0.25}), transparent ${mobile ? 60 : 45}%)` }} />
         {theme.effect?.enabled && theme.effect.kind && <PreviewEffect key={theme.effect.kind} kind={theme.effect.kind} mobile={mobile} />}

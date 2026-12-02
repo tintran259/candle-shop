@@ -128,6 +128,18 @@ export function cloudinaryFit(src: string, width: number) {
   return src.replace("/image/upload/", `/image/upload/f_auto,q_auto,c_limit,w_${width}/`);
 }
 
+// Video Cloudinary (video nền hero): nén tự động, bề ngang tối đa width, luôn MP4 (mọi trình duyệt chạy được). Video khác giữ nguyên
+const CLOUD_VIDEO = /^https:\/\/res\.cloudinary\.com\/.+\/video\/upload\//;
+export function cloudinaryVideo(src: string, width: number) {
+  if (!CLOUD_VIDEO.test(src)) return src;
+  return src.replace("/video/upload/", `/video/upload/q_auto,vc_auto,c_limit,w_${width}/`).replace(/\.\w+$/, ".mp4");
+}
+// Ảnh khung đầu của video Cloudinary — hiện khi video đang tải / không tự phát được
+export function cloudinaryPoster(src: string, width: number) {
+  if (!CLOUD_VIDEO.test(src)) return undefined;
+  return src.replace("/video/upload/", `/video/upload/so_0,q_auto,c_limit,w_${width}/`).replace(/\.\w+$/, ".jpg");
+}
+
 // Ngày bán cuối của mẫu theo concept: mọi concept của mẫu đều có ngày kết thúc thì lấy ngày muộn nhất; có concept không giới hạn thì null
 export function saleEndsOn(p: ShopProduct, concepts: ShopConcept[]) {
   const mine = concepts.filter((c) => p.conceptIds.includes(c.id));

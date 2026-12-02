@@ -1,5 +1,5 @@
 // Chọn giao diện web theo mùa: concept hiện đầu tiên đang trong mùa có giao diện đã đăng gắn với nó thì đè lên Mặc định, từng trường một
-import { resolveTheme, type ThemeRow } from './theme.js';
+import { heroMedia, resolveTheme, type ThemeRow } from './theme.js';
 
 const d = (s: string | null) => (s ? new Date(`${s}T00:00:00.000Z`) : null);
 const concept = (id: string, startsOn: string | null, endsOn: string | null, hidden = false) => ({ id, hidden, startsOn: d(startsOn), endsOn: d(endsOn) });
@@ -48,6 +48,13 @@ describe('resolveTheme', () => {
     expect(r).toMatchObject({ themeId: 'giang-sinh', conceptId: 'qua', announcement: 'Noel đã mở bán' });
     expect(r.hero).toEqual({ image: 'https://x/noel.jpg', focus: 'right', eyebrow: 'Nến thủ công', title: 'Giáng sinh ấm áp', mark: 'Made by hand' });
     expect(r.logo).toEqual({ light: 'https://x/logo-sang.png', dark: 'https://x/logo-toi.png' });
+  });
+
+  it('ảnh + video hero ghép theo cặp: concept có ảnh hoặc video thì bỏ cả cặp của Mặc định', () => {
+    const v = 'https://res.cloudinary.com/x/video/upload/hero.mp4';
+    expect(heroMedia({ image: 'https://x/tet.jpg' }, { image: 'https://x/hero.jpg', video: v })).toEqual({ image: 'https://x/tet.jpg', video: undefined });
+    expect(heroMedia({ video: v }, { image: 'https://x/hero.jpg' })).toEqual({ image: undefined, video: v });
+    expect(heroMedia({ title: 'Tết' }, { image: 'https://x/hero.jpg', video: v })).toEqual({ image: 'https://x/hero.jpg', video: v });
   });
 
   it('nhiều concept trong mùa: theo thứ tự trang Concept; concept ẩn, không có giao diện hoặc giao diện chưa đăng thì bỏ qua', () => {

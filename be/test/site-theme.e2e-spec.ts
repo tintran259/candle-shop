@@ -44,6 +44,8 @@ it('danh sách: Mặc định luôn có; thêm / đổi tên / xóa; nháp → �
   await t.put(`${URL}/default/draft`, { hero: { mark: 'x'.repeat(33) } }).expect(400);
   await t.put(`${URL}/default/draft`, { hero: { image: 'javascript:alert(1)' } }).expect(400);
   await t.put(`${URL}/default/draft`, { hero: { focus: 'top' } }).expect(400);
+  // Video nền chỉ nhận URL https (Cloudinary), không nhận data URL
+  expect((await t.put(`${URL}/default/draft`, { hero: { video: 'data:video/mp4;base64,AAAA' } }).expect(400)).body.message).toEqual(['hero.Video hero không hợp lệ.']);
   await t.put(`${URL}/khong-co/draft`, {}).expect(404);
 
   list = (await t.post(`${URL}/default/publish`, base).expect(200)).body;
@@ -106,6 +108,12 @@ it('web: chưa cấu hình thì theme rỗng; giao diện đã đăng của conc
   expect(featured).toHaveLength(3);
   expect(featured.slice(0, 2).sort()).toEqual(['Bon', 'Hai']);
   expect(home.categories).toEqual([{ id: 'am', name: 'Ấm', nameEn: 'Ấm' }]);
+
+  // Video nền: Mặc định có video, Noel có ảnh → web dùng ảnh Noel, không kèm video của Mặc định (ảnh + video đi theo cặp)
+  const video = 'https://res.cloudinary.com/demo/video/upload/hero.mp4';
+  await t.post(`${URL}/default/publish`, { ...base, hero: { ...base.hero, video } }).expect(200);
+  expect((await t.anon().get('/api/shop/home').expect(200)).body.theme.hero).not.toHaveProperty('video');
+  await t.post(`${URL}/default/publish`, base).expect(200);
 
   // Hết mùa Noel → về Mặc định
   await t.patch('/api/admin/concepts/noel', { startsOn: dayVN(-10), endsOn: dayVN(-2) }).expect(200);

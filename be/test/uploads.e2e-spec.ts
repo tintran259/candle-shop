@@ -28,6 +28,10 @@ it('chưa đăng nhập 401; chưa cấu hình 503; có cấu hình trả chữ 
   expect(r.body.signature).toBe(expected);
   expect((await t.post('/api/admin/uploads/sign', {}).expect(200)).body.folder).toBe('candle2510/misc');
   await t.post('/api/admin/uploads/sign', { folder: '../khac' }).expect(400);
+  // Video (hero): đường tải video của Cloudinary, chữ ký như ảnh
+  const v = await t.post('/api/admin/uploads/sign', { folder: 'site', resource: 'video' }).expect(200);
+  expect(v.body.uploadUrl).toBe('https://api.cloudinary.com/v1_1/demo-cloud/video/upload');
+  await t.post('/api/admin/uploads/sign', { resource: 'raw' }).expect(400);
 
   // Tên có nghĩa: bỏ dấu + ngày giờ VN, trùng trong lượt thì -2; chữ ký gồm public_id
   const n = await t.post('/api/admin/uploads/sign', { folder: 'craft', names: ['Sáp đậu nành', 'Sáp đậu nành', '!!!'] }).expect(200);

@@ -72,6 +72,14 @@ html[data-contact-open] [data-back-to-top] {
   visibility: hidden !important;
 }
 
+/* Video nền hero (hero-video.tsx): Safari / iPhone không tự phát được (tiết kiệm pin) thì hiện nút Play giữa video — ẩn đi, chỉ để ảnh khung đầu */
+.hero-video::-webkit-media-controls,
+.hero-video::-webkit-media-controls-start-playback-button,
+.hero-video::-webkit-media-controls-overlay-play-button {
+  display: none !important;
+  -webkit-appearance: none;
+}
+
 /* Điện thoại: bỏ khối xám / sáng nhấp nháy khi chạm link, nút (trình duyệt tự vẽ) */
 html {
   -webkit-tap-highlight-color: transparent;

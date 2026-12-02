@@ -1231,7 +1231,7 @@ Xóa mọi dữ liệu BO trong một giao dịch: đơn hàng (kèm khoản thu
 
 Ký phép tải một ảnh lên Cloudinary. BO dùng kết quả để `POST` file thẳng tới Cloudinary (multipart: `file`, `api_key`, `timestamp`, `folder`, `signature`), lưu `secure_url` Cloudinary trả về vào dữ liệu (ảnh sản phẩm, lựa chọn Thủ công…). Khóa bí mật không rời BE.
 
-**Gửi lên:** `{ "folder": "products", "names": ["Nến Vanilla", "Nến Vanilla"] }` — `folder`: `products` \| `craft` \| `orders` \| `site` \| `misc` (mặc định `misc`). `names` (không bắt buộc, ≤ 20, mỗi tên ≤ 120 ký tự): tên có nghĩa cho từng ảnh — BO tự đặt theo nơi dùng ảnh (tên sản phẩm / nguyên liệu / lựa chọn, "Khiếu nại DH0123", "Giao diện Tết hero"), người dùng không nhập.
+**Gửi lên:** `{ "folder": "products", "names": ["Nến Vanilla", "Nến Vanilla"] }` — `folder`: `products` \| `craft` \| `orders` \| `site` \| `misc` (mặc định `misc`). `resource` (không bắt buộc): `image` (mặc định) \| `video` — `video` trả `uploadUrl` `…/video/upload` (video nền hero), chữ ký như ảnh. `names` (không bắt buộc, ≤ 20, mỗi tên ≤ 120 ký tự): tên có nghĩa cho từng ảnh — BO tự đặt theo nơi dùng ảnh (tên sản phẩm / nguyên liệu / lựa chọn, "Khiếu nại DH0123", "Giao diện Tết hero"), người dùng không nhập.
 
 **Trả về 200:**
 
@@ -1303,7 +1303,7 @@ Một giao diện:
 | `conceptIds` | string[], **chỉ giao diện khác Mặc định** (Mặc định gửi thì bỏ). Concept không còn / trùng thì bỏ. Concept đã thuộc giao diện khác (bản nháp hoặc đã đăng) → 400 `Concept "Noel" đã thuộc giao diện "Giáng sinh 2026".` |
 | `announcement` | tối đa 90 ký tự |
 | `logo` | `{ light?, dark? }` — URL `https://` hoặc data URL ảnh (khi chưa cấu hình kho ảnh), tối đa 3 MB |
-| `hero` | `{ image?, focus?, eyebrow?, title?, text?, cta?, mark? }` — `focus`: `left` / `center` / `right`; `eyebrow` 60, `text` 220, `cta` 30, `mark` 32 ký tự; `title` tối đa 2 dòng × 30 ký tự |
+| `hero` | `{ image?, video?, focus?, eyebrow?, title?, text?, cta?, mark? }` — `video`: URL `https://` (Cloudinary, ≤ 500 ký tự), khác → 400 `Video hero không hợp lệ.`; ở `GET /api/shop/home` ảnh + video ghép theo cặp (giao diện concept có một trong hai thì bỏ cả cặp của Mặc định); `focus`: `left` / `center` / `right`; `eyebrow` 60, `text` 220, `cta` 30, `mark` 32 ký tự; `title` tối đa 2 dòng × 30 ký tự |
 | `story` | Câu chuyện: `{ hidden?, image?, eyebrow?, kicker?, title?, heading?, body?, cta? }` — `title` 2 dòng × 20, `heading` 2 dòng × 30, `body` 3 dòng × 300 (mỗi dòng một đoạn); quá → 400 `Tên khối Câu chuyện tối đa 2 dòng, mỗi dòng 20 ký tự.`… |
 | `care` | Nghệ thuật đốt nến: `{ hidden?, image?, title?, link?, steps?: { title?, text? }[] }` — tối đa 3 bước, ghép theo vị trí |
 | `contact` | Gửi lời nhắn: `{ hidden?, image?, title?, heading?, text? }` — `text` ≤ 200 ký tự |

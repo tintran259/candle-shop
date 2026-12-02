@@ -5,7 +5,8 @@ import { seasonOf, type Concept } from "@/lib/products/concepts";
 import { mergeBlocks, type BlocksTheme } from "@/lib/site-theme/blocks";
 
 export type Focus = "left" | "center" | "right";
-export type HeroTheme = { image?: string; focus?: Focus; eyebrow?: string; title?: string; text?: string; cta?: string; mark?: string };
+// video: video nền (URL Cloudinary) — có thì web chiếu video thay ảnh. Ảnh + video ghép theo cặp (heroMedia, như BE)
+export type HeroTheme = { image?: string; video?: string; focus?: Focus; eyebrow?: string; title?: string; text?: string; cta?: string; mark?: string };
 // Khối "Xưởng nến": chữ + tối đa 12 mẫu chọn tay (theo thứ tự; hơn 3 mẫu thì web chạy băng chuyền tự cuộn). Giao diện concept không chọn mẫu thì dùng mẫu của Mặc định; không ai chọn thì web tự lấy mẫu nổi bật
 export type CollectionTheme = { title?: string; heading?: string; note?: string; eyebrow?: string; productIds?: string[] };
 export const COLLECTION_MAX = 12;
@@ -62,6 +63,12 @@ export function compact<T extends object>(o: T): T {
   return JSON.parse(JSON.stringify(o, (_, v) => (v === "" || v === null ? undefined : v)));
 }
 
+// Ảnh + video hero ghép theo cặp (như BE theme.ts): giao diện concept có ảnh hoặc video thì lấy cả cặp của nó
+export function heroMedia(over: HeroTheme | undefined, base: HeroTheme | undefined) {
+  const src = over?.image || over?.video ? over : base;
+  return { image: src?.image, video: src?.video };
+}
+
 // Ghép giao diện concept lên Mặc định — để xem trước (như BE)
 export function merged(base: ThemeContent, over?: ThemeContent): BaseTheme {
   const pick = <V>(a?: V, b?: V) => (a !== undefined && a !== "" ? a : b);
@@ -69,7 +76,7 @@ export function merged(base: ThemeContent, over?: ThemeContent): BaseTheme {
     announcementOn: base.announcementOn,
     announcement: pick(over?.announcement, base.announcement),
     logo: { light: pick(over?.logo?.light, base.logo?.light), dark: pick(over?.logo?.dark, base.logo?.dark) },
-    hero: Object.fromEntries((["image", "focus", "eyebrow", "title", "text", "cta", "mark"] as const).map((k) => [k, pick(over?.hero?.[k], base.hero?.[k])])),
+    hero: { ...Object.fromEntries((["focus", "eyebrow", "title", "text", "cta", "mark"] as const).map((k) => [k, pick(over?.hero?.[k], base.hero?.[k])])), ...heroMedia(over?.hero, base.hero) },
     collection: {
       ...Object.fromEntries((["title", "heading", "note", "eyebrow"] as const).map((k) => [k, pick(over?.collection?.[k], base.collection?.[k])])),
       productIds: over?.collection?.productIds?.length ? over.collection.productIds : base.collection?.productIds,
