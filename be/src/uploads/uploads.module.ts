@@ -8,7 +8,7 @@ import { slugify, uniqueSlug } from '../common/text.js';
 
 // Thư mục trên Cloudinary theo nơi dùng ảnh
 export const RESOURCES = ['image', 'video'] as const;
-export const FOLDERS = ['products', 'craft', 'orders', 'site', 'misc'] as const;
+export const FOLDERS = ['products', 'craft', 'orders', 'site', 'blog', 'misc'] as const;
 // Loại tệp: ảnh (mặc định) / video (video nền hero) — Cloudinary nhận ở hai đường khác nhau, chữ ký như nhau
 const ROOT = 'candle2510';
 

@@ -1,5 +1,5 @@
 // Kho ảnh (Cài đặt › Kho ảnh, docs/pages/media.md): ảnh + video (video nền hero) trên Cloudinary do BE đọc qua Admin API, kèm nơi đang dùng
-export type MediaFolder = "products" | "craft" | "orders" | "site" | "misc";
+export type MediaFolder = "products" | "craft" | "orders" | "site" | "blog" | "misc";
 
 export type MediaKind = "image" | "video";
 
@@ -21,7 +21,7 @@ export type MediaImage = {
   usedIn: string[];
 };
 
-export const folderLabels: Record<MediaFolder, string> = { products: "Sản phẩm", craft: "Thủ công & Kho", orders: "Đơn hàng", site: "Giao diện web", misc: "Khác" };
+export const folderLabels: Record<MediaFolder, string> = { products: "Sản phẩm", craft: "Thủ công & Kho", orders: "Đơn hàng", site: "Giao diện web", blog: "Cẩm nang", misc: "Khác" };
 
 // 1.536 byte → "1,5 KB"; 2.300.000 → "2,2 MB"
 export function formatBytes(n: number) {

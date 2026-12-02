@@ -50,9 +50,13 @@ Menu **Sản phẩm**, "Xem tất cả nến" và "Tất cả nến" ở chân t
 - SEO (`lib/product-seo.ts`): tiêu đề, mô tả (≤ 160 ký tự, cắt ở ranh giới từ), canonical, Open Graph + thẻ X ảnh lớn (ảnh https đầu tiên của mẫu, thu về 1200px; chưa có thì ảnh mặc định) và dữ liệu có cấu trúc schema.org `Product` (url, sku, brand, giá VND, `MadeToOrder`, `NewCondition`) + `BreadcrumbList` (Trang chủ › Sản phẩm › danh mục › mẫu).
 - Hộp tìm kiếm: chọn một mẫu → trang chi tiết của mẫu đó.
 
+## Cẩm nang (`/cam-nang`)
+
+Danh sách bài + trang bài, dữ liệu `GET /api/shop/posts` (`lib/posts.ts`, tag `posts`, lưu đệm 60 giây — BO đăng / sửa bài thì BE báo làm mới ngay). Nội dung Markdown rút gọn vẽ bằng `lib/markdown.ts` + `components/blog/post-body.tsx`; SEO ở `lib/post-seo.ts` (BlogPosting + BreadcrumbList); chữ cố định ở `content/blog.ts`. `sitemap.xml` có `/cam-nang` + từng bài; trang chủ ghi `https://…/` (có `/` cuối, khớp canonical). Chi tiết: [pages/blog.md](pages/blog.md).
+
 ## Tìm kiếm
 
-- Thanh điều hướng: Sản phẩm · Câu chuyện · Cẩm nang, bên phải nút **Tìm kiếm** (kính lúp; điện thoại: nút kính lúp cạnh Menu, và mục "Tìm kiếm" trong menu). Phím tắt **Ctrl / ⌘ + K** ở mọi trang. Đã bỏ Tài khoản, Giỏ hàng.
+- Thanh điều hướng: Sản phẩm · *[concept đang mùa, vd Noel]* · Cẩm nang (`/cam-nang`) · Liên hệ (`/#contact`) — xem [pages/blog.md](pages/blog.md#trên-web); Câu chuyện, Cách đốt nến ở chân trang. Bên phải nút **Tìm kiếm** (kính lúp; điện thoại: nút kính lúp cạnh Menu, và mục "Tìm kiếm" trong menu). Phím tắt **Ctrl / ⌘ + K** ở mọi trang. Đã bỏ Tài khoản, Giỏ hàng.
 - Hộp tìm kiếm (`components/search/search-dialog.tsx`, gắn vào `<body>` bằng portal — thanh điều hướng bị dịch khi ẩn / hiện): nền tối mờ, khung nền kem trượt xuống, ô nhập chữ lớn. Chưa gõ: gợi ý 4 mẫu đầu (nổi bật trước). Gõ: tối đa 6 kết quả ngay (ảnh, tên, danh mục · nốt hương, giá) + "Xem tất cả N kết quả".
 - Khớp (`lib/search.ts`): không phân biệt hoa / thường và dấu, mọi từ gõ phải khớp **đầu một từ** trong tên / nốt hương / mô tả / loại sáp / danh mục / concept ("noel" ra các mẫu Noel) ("hong" khớp "Hồng", không khớp "phong"); khớp tên xếp trước.
 - Bàn phím: ↑ ↓ chọn, Enter mở kết quả đang chọn (chưa chọn thì xem tất cả), Esc đóng và trả focus về nút đã mở, Tab không thoát khỏi hộp.

@@ -141,7 +141,7 @@ export function MediaPage() {
             <Segmented<Filter>
               value={filter}
               onChange={setFilter}
-              options={(["all", "products", "craft", "orders", "site", "misc"] as const).map((f) => ({ value: f, label: `${f === "all" ? "Tất cả" : folderLabels[f]} (${counts(f)})` }))}
+              options={(["all", "products", "craft", "orders", "site", "blog", "misc"] as const).map((f) => ({ value: f, label: `${f === "all" ? "Tất cả" : folderLabels[f]} (${counts(f)})` }))}
             />
           </div>
           <Flex gap={12} wrap align="center">

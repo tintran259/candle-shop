@@ -9,10 +9,11 @@ export const brand = "2510 Candle";
 export const announcement = "Mỗi hũ nến được đổ tay theo đơn của bạn · Hoàn thành trong 2–3 ngày";
 
 export const nav = {
+  // Sau "Sản phẩm" web tự chèn concept đang mùa (vd "Noel" → /products?concept=noel — site-shell.tsx); Câu chuyện, Cách đốt nến ở chân trang
   shop: [
     { label: "Sản phẩm", href: "/products" },
-    { label: "Câu chuyện", href: "/#story" },
-    { label: "Cẩm nang", href: "/#care" },
+    { label: "Cẩm nang", href: "/cam-nang" },
+    { label: "Liên hệ", href: "/#contact" },
   ] satisfies Link[],
   // Nút mở hộp tìm kiếm (phím tắt Ctrl / ⌘ + K)
   search: "Tìm kiếm",
@@ -138,8 +139,9 @@ export const footer = {
       title: "Khám phá",
       links: [
         { label: "Tất cả nến", href: "/products" },
+        { label: "Cẩm nang", href: "/cam-nang" },
         { label: "Câu chuyện", href: "/#story" },
-        { label: "Cẩm nang về nến", href: "/#care" },
+        { label: "Cách đốt nến", href: "/#care" },
       ],
     },
     {

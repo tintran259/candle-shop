@@ -11,7 +11,7 @@ export const MAX_FILE_MB = 10;
 const MAX_SIDE = 800;
 
 // Thư mục trên Cloudinary theo nơi dùng ảnh (BE chỉ nhận các giá trị này)
-export type ImageFolder = "products" | "craft" | "orders" | "site" | "misc";
+export type ImageFolder = "products" | "craft" | "orders" | "site" | "blog" | "misc";
 
 // Nén ảnh vừa chọn → data URL (ảnh chờ tải lên khi Lưu)
 // maxSide: cạnh dài tối đa (ảnh hero cần lớn hơn ảnh sản phẩm). WebP giữ nền trong suốt (logo PNG)

@@ -400,6 +400,50 @@ Thay toàn bộ (cùng quy tắc như thêm). **Trả về 200:** `Supplier`. Kh
 
 **Trả về 204.** Không có thì `404`. Ảnh trên Cloudinary không tự xóa — dọn ở Kho ảnh (ảnh đang dùng ghi "Nguồn sỉ: <tên>").
 
+## Cẩm nang
+
+Bài viết Cẩm nang (blog) trên web ([pages/blog.md](./pages/blog.md)). Mọi thay đổi báo web làm mới ngay (tag `posts`).
+
+Một bài:
+
+```json
+{
+  "id": "post-m4x2", "slug": "dot-nen-lan-dau", "title": "Đốt nến lần đầu thế nào?", "excerpt": "Ba điều nhỏ…",
+  "cover": "https://res.cloudinary.com/<cloud>/image/upload/v1/candle2510/blog/cam-nang-dot-nen-bia-….webp",
+  "topic": "care", "content": "## Vì sao nến bị lõm\n…", "productIds": ["brown-relac"], "pinned": false,
+  "seoTitle": "Cách đốt nến thơm lần đầu", "seoDescription": "…", "published": true,
+  "publishedAt": "2026-12-02T03:00:00.000Z", "createdAt": "…", "updatedAt": "…"
+}
+```
+
+| Trường | Ghi chú |
+|---|---|
+| `title` | Bắt buộc, ≤ 120 ký tự |
+| `slug` | Không bắt buộc — trống thì tạo từ tiêu đề; luôn chuẩn hóa (bỏ dấu, chữ thường, gạch nối), ≤ 100. Trùng bài khác → 409 `Đường dẫn "<slug>" đã có bài khác dùng.`; không còn chữ / số → 400 |
+| `topic` | `care` (Cách dùng nến) \| `scent` (Chọn mùi hương) \| `gift` (Quà tặng) \| `studio` (Hậu trường) |
+| `content` | Markdown rút gọn ([cú pháp](./pages/blog.md#cú-pháp-bài-viết)). Đăng (`published: true`) mà trống → 400 `Bài cần có nội dung trước khi đăng.` |
+| `excerpt` ≤ 300, `seoTitle` ≤ 70, `seoDescription` ≤ 170 | Không bắt buộc |
+| `cover` | URL `https://` hoặc data URL ảnh (chưa có Cloudinary) |
+| `productIds` | ≤ 8, bỏ trùng |
+| `pinned` | Ghim bài này thì các bài khác tự bỏ ghim |
+| `published` | `true` = hiện trên web. `publishedAt`: lần đăng đầu, giữ khi sửa / gỡ |
+
+### `GET /admin/posts`
+
+Mọi bài (kể cả nháp): ghim trước, rồi mới đăng trước, rồi mới tạo trước.
+
+### `POST /admin/posts`
+
+Gửi bài (có thể kèm `id`; thiếu thì BE tạo). **Trả về 201** bài đã lưu. `id` đã có → 409.
+
+### `PUT /admin/posts/:id`
+
+Ghi đè cả bài (gỡ: gửi `published: false`). Không có → 404.
+
+### `DELETE /admin/posts/:id`
+
+**Trả về 204.** Không có → 404. Ảnh trên Cloudinary không tự xóa — dọn ở Kho ảnh.
+
 ## Kho nguyên liệu
 
 Kho là nơi duy nhất giữ số tồn. Với nguyên liệu có theo dõi tồn, **số tồn và giá nhập chỉ đổi qua phiếu**: sửa thông tin không đổi được hai số này. Không sửa, không xóa phiếu; ghi sai thì ghi phiếu ngược lại. Quy tắc chi tiết ở [pages/inventory.md](./pages/inventory.md).
@@ -1231,7 +1275,7 @@ Xóa mọi dữ liệu BO trong một giao dịch: đơn hàng (kèm khoản thu
 
 Ký phép tải một ảnh lên Cloudinary. BO dùng kết quả để `POST` file thẳng tới Cloudinary (multipart: `file`, `api_key`, `timestamp`, `folder`, `signature`), lưu `secure_url` Cloudinary trả về vào dữ liệu (ảnh sản phẩm, lựa chọn Thủ công…). Khóa bí mật không rời BE.
 
-**Gửi lên:** `{ "folder": "products", "names": ["Nến Vanilla", "Nến Vanilla"] }` — `folder`: `products` \| `craft` \| `orders` \| `site` \| `misc` (mặc định `misc`). `resource` (không bắt buộc): `image` (mặc định) \| `video` — `video` trả `uploadUrl` `…/video/upload` (video nền hero), chữ ký như ảnh. `names` (không bắt buộc, ≤ 20, mỗi tên ≤ 120 ký tự): tên có nghĩa cho từng ảnh — BO tự đặt theo nơi dùng ảnh (tên sản phẩm / nguyên liệu / lựa chọn, "Khiếu nại DH0123", "Giao diện Tết hero"), người dùng không nhập.
+**Gửi lên:** `{ "folder": "products", "names": ["Nến Vanilla", "Nến Vanilla"] }` — `folder`: `products` \| `craft` \| `orders` \| `site` \| `blog` \| `misc` (mặc định `misc`). `resource` (không bắt buộc): `image` (mặc định) \| `video` — `video` trả `uploadUrl` `…/video/upload` (video nền hero), chữ ký như ảnh. `names` (không bắt buộc, ≤ 20, mỗi tên ≤ 120 ký tự): tên có nghĩa cho từng ảnh — BO tự đặt theo nơi dùng ảnh (tên sản phẩm / nguyên liệu / lựa chọn, "Khiếu nại DH0123", "Giao diện Tết hero"), người dùng không nhập.
 
 **Trả về 200:**
 
@@ -1346,6 +1390,20 @@ Gỡ khỏi web: bỏ bản đã đăng, nội dung giữ làm bản nháp (nế
 ## Web bán hàng
 
 API **công khai** (không cần token) cho web khách `fe`, chỉ đọc. Không trả dữ liệu nội bộ: công thức (`recipe`), lựa chọn Thủ công (`build`), số đã bán, trạng thái, giá vốn. Web gọi từ máy chủ Next (không qua trình duyệt khách) nên không cần thêm CORS.
+
+### `GET /shop/posts`
+
+Không cần đăng nhập. Bài **đã đăng**, ghim trước rồi mới đăng trước, **không kèm nội dung**:
+
+```json
+[{ "slug": "dot-nen-lan-dau", "title": "…", "excerpt": "…", "cover": "https://…", "topic": "care", "pinned": true, "publishedAt": "…", "updatedAt": "…", "readMinutes": 6 }]
+```
+
+`readMinutes`: số chữ / 200, ít nhất 1 (bỏ cú pháp, link ảnh, thẻ mẫu).
+
+### `GET /shop/posts/:slug`
+
+Một bài đã đăng: như trên + `content`, `productIds`, `seoTitle`, `seoDescription`. Nháp / không có → 404.
 
 ### `GET /shop/products`
 

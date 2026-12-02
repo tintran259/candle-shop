@@ -22,7 +22,11 @@ const SearchIcon = ({ className = "size-[15px]" }: { className?: string }) => (
 const navLink = "group relative py-2 text-[11px] uppercase tracking-[0.09em]";
 const underline = "absolute bottom-0 left-0 h-px w-full origin-right scale-x-0 bg-current transition-transform duration-500 group-hover:origin-left group-hover:scale-x-100";
 
-export function SiteHeader({ overHero = false, chrome }: { overHero?: boolean; chrome: Chrome }) {
+// season: concept đang mùa (site-shell.tsx) — chèn sau "Sản phẩm"
+export function SiteHeader({ overHero = false, chrome, season }: { overHero?: boolean; chrome: Chrome; season?: { label: string; href: string } | null }) {
+  const items = [nav.shop[0], ...(season ? [season] : []), ...nav.shop.slice(1)];
+  // Mục đang xem: đúng đường dẫn hoặc trang con (vd /cam-nang/<bài>)
+  const current = (href: string) => href === path || (href.startsWith("/") && href.length > 1 && !href.includes("?") && !href.includes("#") && path.startsWith(`${href}/`));
   const root = useRef<HTMLElement>(null);
   // Lớp trượt lên / xuống khi cuộn (thanh thông báo + thanh điều hướng). Không đặt transform lên <header>: lớp menu điện thoại
   // (fixed inset-0) nằm trong header sẽ bị tính theo khung header thay vì cả màn hình — sau khi cuộn chỉ phủ phần trên
@@ -144,11 +148,11 @@ export function SiteHeader({ overHero = false, chrome }: { overHero?: boolean; c
             </Link>
             <nav aria-label="Điều hướng chính" className="hidden md:block">
               <ul className="flex gap-10">
-                {nav.shop.map((n) => (
+                {items.map((n) => (
                   <li key={n.label} data-intro="nav">
-                    <Link href={n.href} aria-current={n.href === path ? "page" : undefined} className={cx(navLink, tone)}>
+                    <Link href={n.href} aria-current={current(n.href) ? "page" : undefined} className={cx(navLink, tone)}>
                       {n.label}
-                      <span className={cx(underline, n.href === path && "scale-x-100")} />
+                      <span className={cx(underline, current(n.href) && "scale-x-100")} />
                     </Link>
                   </li>
                 ))}
@@ -190,7 +194,7 @@ export function SiteHeader({ overHero = false, chrome }: { overHero?: boolean; c
       {shown && (
         <div ref={panel} id="mobile-menu" className="pointer-events-auto fixed inset-0 -z-10 flex flex-col bg-cream px-5 pt-36 pb-10 md:hidden">
           <ul className="space-y-1">
-            {nav.shop.map((n) => (
+            {items.map((n) => (
               <li key={n.label} className="overflow-hidden">
                 <Link data-menu-item href={n.href} onClick={() => setOpen(false)} className="display block py-1.5 text-[44px] text-wine">
                   {n.label}

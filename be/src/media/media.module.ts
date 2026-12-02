@@ -11,10 +11,10 @@ class DeleteDto {
   @IsArray() @ArrayMinSize(1) @ArrayMaxSize(500) @IsString({ each: true }) publicIds: string[];
 }
 
-// Thư mục con dưới candle2510/: products | craft | orders | site | misc (khác thì "misc")
+// Thư mục con dưới candle2510/: products | craft | orders | site | blog | misc (khác thì "misc")
 const folderOf = (img: CloudImage) => {
   const f = (img.asset_folder ?? img.folder ?? img.public_id.split('/').slice(0, -1).join('/')).replace(`${ROOT}/`, '');
-  return ['products', 'craft', 'orders', 'site'].includes(f) ? f : 'misc';
+  return ['products', 'craft', 'orders', 'site', 'blog'].includes(f) ? f : 'misc';
 };
 
 @ApiTags('media')
