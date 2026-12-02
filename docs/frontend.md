@@ -161,6 +161,8 @@ Web chạy trên **Vercel** (nền tảng của Next.js: không ngủ, CDN, tố
 
 **Thống kê truy cập (Vercel Web Analytics):** `@vercel/analytics` (`<Analytics />` từ `@vercel/analytics/next` trong `src/app/layout.tsx`) — đếm lượt xem trang, trang được xem, nguồn truy cập, thiết bị; không cookie, không cần biến môi trường. Bật một lần ở Vercel › Project › **Analytics** › Enable (gói Hobby có giới hạn số sự kiện / tháng), deploy lại là có số liệu. Máy dev không gửi gì (chỉ ghi log).
 
+**Đo tốc độ (Vercel Speed Insights):** `@vercel/speed-insights` (`<SpeedInsights />` từ `@vercel/speed-insights/next` trong `src/app/layout.tsx`, cạnh `<Analytics />`) — đo Core Web Vitals trên máy khách thật (LCP, INP, CLS, FCP, TTFB), điểm 0–100 theo từng trang, tách điện thoại / máy tính. Bật ở Vercel › Project › **Speed Insights** › Enable. Không cookie, không dữ liệu cá nhân; máy dev không gửi.
+
 ## Việc còn lại
 
 1. Ảnh 3 sản phẩm, câu chuyện, nhận tin, chân trang vẫn là ảnh Figma (hũ in chữ EMBER & EARTH) — thay bằng ảnh hũ 2510; rà lại câu chữ, tên / giá / nốt hương mẫu.

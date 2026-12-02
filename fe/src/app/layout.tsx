@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Inter } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 import { OG_BASE, OG_IMAGE, SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "@/lib/site";
 
@@ -39,6 +40,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         {children}
         {/* Vercel Web Analytics: lượt xem trang, không cookie. Chỉ gửi số liệu khi chạy trên Vercel đã bật Analytics (máy dev chỉ ghi log) */}
         <Analytics />
+        {/* Vercel Speed Insights: đo tốc độ thật trên máy khách (Core Web Vitals: LCP, INP, CLS…) theo từng trang. Bật ở Vercel › Speed Insights */}
+        <SpeedInsights />
       </body>
     </html>
   );
