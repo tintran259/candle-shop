@@ -7,4 +7,6 @@ export const OG_BASE = { type: "website", locale: "vi_VN", siteName: "2510 Candl
 // Ảnh chia sẻ mặc định 1200×630 (trang chủ, trang Sản phẩm; trang chi tiết khi mẫu chưa có ảnh https): logo 2510 màu đồng trên nền kem + slogan
 // "Nến chăm chút. Nghi thức ấm áp." — ảnh tĩnh public/brand/og-2510.png. Đổi ảnh: đặt tên file mới (Zalo / Facebook lưu đệm theo đường dẫn)
 export const OG_IMAGE = { url: "/brand/og-2510.png", width: 1200, height: 630, alt: "2510 Candle — Nến chăm chút. Nghi thức ấm áp." };
-export const SITE_DESCRIPTION = "Nến thơm đổ tay theo đơn trong 2–3 ngày, dành cho những khoảnh khắc bạn muốn chậm lại.";
+// Tiêu đề + mô tả trang chủ: có cụm khách hay tìm ("nến thơm thủ công", "nến thơm handmade", "quà tặng") cạnh tên thương hiệu — mô tả ≤ 160 ký tự
+export const SITE_TITLE = "2510 Candle — Nến thơm thủ công, nến thơm handmade";
+export const SITE_DESCRIPTION = "Nến thơm thủ công 2510 Candle đổ tay theo đơn trong 2–3 ngày từ sáp tự nhiên và tinh dầu — làm quà tặng hay cho những khoảnh khắc bạn muốn chậm lại.";

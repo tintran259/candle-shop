@@ -11,14 +11,16 @@ import { connection } from "next/server";
 import { getShopContact, getShopProducts, listable, zaloUrl } from "@/lib/shop";
 import { OG_BASE, OG_IMAGE } from "@/lib/site";
 
-const description = "Các mẫu nến thơm đổ tay theo đơn của 2510 Candle — chọn theo mùi hương, danh mục và giá.";
+const description = "Các mẫu nến thơm thủ công đổ tay theo đơn của 2510 Candle — chọn theo mùi hương, danh mục và giá, làm quà tặng hoặc dùng trong nhà.";
+// Cụm khách hay tìm ("nến thơm thủ công") đứng trước tên thương hiệu
+const title = "Nến thơm thủ công — Sản phẩm | 2510 Candle";
 // openGraph riêng thay hẳn phần chung của layout → trải lại OG_BASE + ảnh mặc định
 export const metadata: Metadata = {
-  title: "Sản phẩm — 2510 Candle",
+  title,
   description,
   alternates: { canonical: "/products" },
-  openGraph: { ...OG_BASE, title: "Sản phẩm — 2510 Candle", description, url: "/products", images: [OG_IMAGE] },
-  twitter: { card: "summary_large_image", title: "Sản phẩm — 2510 Candle", description, images: [OG_IMAGE.url] },
+  openGraph: { ...OG_BASE, title, description, url: "/products", images: [OG_IMAGE] },
+  twitter: { card: "summary_large_image", title, description, images: [OG_IMAGE.url] },
 };
 
 export default async function ProductsPage() {
