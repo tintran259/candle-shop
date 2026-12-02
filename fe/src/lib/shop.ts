@@ -77,6 +77,28 @@ export function zaloUrl(phone: string | undefined) {
   return digits.length >= 9 ? `https://zalo.me/${digits}` : null;
 }
 
+// Link nhắn Messenger từ link Facebook ở BO › Cài đặt › Mạng xã hội: facebook.com/<trang> → m.me/<trang>, profile.php?id=… → m.me/<id>;
+// đã là m.me thì giữ. Không có Facebook / không đọc được tên trang thì null — ẩn mục Messenger
+export function messengerUrl(socials: ShopSocial[] | undefined) {
+  const s = (socials ?? []).find((x) => x.platform === "facebook" || /(^|\.)(facebook\.com|fb\.com|m\.me)$/i.test(hostOf(x.url)));
+  if (!s) return null;
+  try {
+    const u = new URL(s.url);
+    if (/(^|\.)m\.me$/i.test(u.hostname)) return u.toString();
+    const id = u.pathname.startsWith("/profile.php") ? u.searchParams.get("id") : u.pathname.split("/").filter(Boolean)[0];
+    return id && /^[\w.-]+$/.test(id) && !["pages", "groups", "people", "share"].includes(id) ? `https://m.me/${id}` : null;
+  } catch {
+    return null;
+  }
+}
+const hostOf = (url: string) => {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return "";
+  }
+};
+
 const money = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND", maximumFractionDigits: 0 });
 export const formatPrice = (v: number) => money.format(v);
 

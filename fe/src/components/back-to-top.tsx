@@ -7,7 +7,8 @@ import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 const R = 22;
 const C = 2 * Math.PI * R;
 
-export function BackToTop() {
+// raised: có nút Liên hệ ở góc (contact-fab.tsx) → nằm ngay phía trên nút đó (nút Liên hệ 48 / 56px + khoảng cách 12px)
+export function BackToTop({ raised = false }: { raised?: boolean }) {
   const root = useRef<HTMLButtonElement>(null);
 
   useGSAP(
@@ -36,7 +37,8 @@ export function BackToTop() {
       type="button"
       onClick={toTop}
       aria-label="Về đầu trang"
-      className="group invisible fixed right-[calc(1rem+var(--lock-gap,0px))] bottom-4 z-40 grid size-12 place-items-center rounded-full bg-night/85 text-linen backdrop-blur transition-colors duration-300 hover:bg-wine md:right-[calc(2rem+var(--lock-gap,0px))] md:bottom-8 md:size-14"
+      data-back-to-top
+      className={`group invisible fixed right-[calc(1rem+var(--lock-gap,0px))] z-40 grid size-12 place-items-center rounded-full bg-night/85 text-linen backdrop-blur transition-colors duration-300 hover:bg-wine md:right-[calc(2rem+var(--lock-gap,0px))] md:size-14 ${raised ? "bottom-[4.75rem] md:bottom-[6.25rem]" : "bottom-4 md:bottom-8"}`}
     >
       <svg aria-hidden viewBox="0 0 52 52" className="absolute inset-0 size-full -rotate-90">
         <circle cx="26" cy="26" r={R} fill="none" stroke="currentColor" strokeOpacity="0.2" strokeWidth="1" />

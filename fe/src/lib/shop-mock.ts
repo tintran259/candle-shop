@@ -8,7 +8,7 @@ export const mockShopContact: ShopContact = {
   phone: "0901 234 567",
   socials: [
     { platform: "instagram", label: "Instagram", url: "https://instagram.com/" },
-    { platform: "facebook", label: "Facebook", url: "https://facebook.com/" },
+    { platform: "facebook", label: "Facebook", url: "https://facebook.com/2510candle" },
     { platform: "tiktok", label: "TikTok", url: "https://tiktok.com/" },
   ],
 };

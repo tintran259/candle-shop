@@ -67,6 +67,11 @@ body {
   margin-block: -0.22em;
 }
 
+/* Menu nút Liên hệ đang mở (contact-fab.tsx): ẩn nút Về đầu trang cùng góc (GSAP đặt opacity / visibility trên thẻ nên cần !important) */
+html[data-contact-open] [data-back-to-top] {
+  visibility: hidden !important;
+}
+
 /* Điện thoại: bỏ khối xám / sáng nhấp nháy khi chạm link, nút (trình duyệt tự vẽ) */
 html {
   -webkit-tap-highlight-color: transparent;
