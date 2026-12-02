@@ -1,8 +1,24 @@
 "use client";
 // Nút Liên hệ nổi ở góc dưới phải (luôn hiện), nút Về đầu trang nằm ngay phía trên (back-to-top.tsx).
 // Bấm: bung menu lên trên với các kênh nhắn tin — Messenger (từ Facebook ở BO › Cài đặt › Mạng xã hội), Zalo (SĐT ở BO › Cài đặt).
+// Khung bao không nhận bấm (pointer-events-none — menu ẩn vẫn chiếm chỗ phía trên, đè nút Về đầu trang); chỉ nút và menu đang mở nhận bấm.
 // Kênh nào chưa có thì ẩn; không có kênh nào thì không hiện nút. Đóng: bấm lại nút, bấm ra ngoài, phím Esc (focus trả về nút)
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { messengerWebUrl } from "@/lib/shop";
+
+// Máy tính (chuột): Messenger mở trong facebook.com; điện thoại / cảm ứng: m.me mở ứng dụng. Máy chủ chưa biết thiết bị → coi là điện thoại
+const DESKTOP = "(hover: hover) and (pointer: fine)";
+const subscribe = (cb: () => void) => {
+  const m = window.matchMedia(DESKTOP);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+};
+const useDesktop = () =>
+  useSyncExternalStore(
+    subscribe,
+    () => window.matchMedia(DESKTOP).matches,
+    () => false,
+  );
 
 // Màu biểu tượng theo logo: Messenger nâu đồng (copper — màu gốc logo 2510), Zalo nâu đậm; chữ / biểu tượng màu kem
 type Channel = { key: string; label: string; hint: string; href: string; icon: React.ReactNode; tone: string };
@@ -46,9 +62,10 @@ export function ContactFab({ messenger, zalo }: { messenger: string | null; zalo
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const menuId = useId();
+  const desktop = useDesktop();
 
   const channels: Channel[] = [
-    ...(messenger ? [{ key: "messenger", label: "Messenger", hint: "Nhắn qua Facebook", href: messenger, icon: <MessengerIcon />, tone: "bg-copper" }] : []),
+    ...(messenger ? [{ key: "messenger", label: "Messenger", hint: "Nhắn qua Facebook", href: desktop ? messengerWebUrl(messenger) : messenger, icon: <MessengerIcon />, tone: "bg-copper" }] : []),
     ...(zalo ? [{ key: "zalo", label: "Zalo", hint: "Chat với xưởng nến", href: zalo, icon: <ZaloIcon />, tone: "bg-[#5e4330]" }] : []),
   ];
 
@@ -80,7 +97,7 @@ export function ContactFab({ messenger, zalo }: { messenger: string | null; zalo
   if (!channels.length) return null;
 
   return (
-    <div ref={root} className="fixed right-[calc(1rem+var(--lock-gap,0px))] bottom-4 z-50 flex flex-col items-end md:right-[calc(2rem+var(--lock-gap,0px))] md:bottom-8">
+    <div ref={root} className="fixed right-[calc(1rem+var(--lock-gap,0px))] bottom-4 z-50 flex pointer-events-none flex-col items-end md:right-[calc(2rem+var(--lock-gap,0px))] md:bottom-8">
       <ul
         id={menuId}
         aria-label="Kênh liên hệ"
@@ -113,7 +130,7 @@ export function ContactFab({ messenger, zalo }: { messenger: string | null; zalo
         aria-controls={menuId}
         aria-label={open ? "Đóng liên hệ" : "Liên hệ với 2510 Candle"}
         onClick={() => setOpen((v) => !v)}
-        className="grid size-12 place-items-center rounded-full bg-wine text-linen shadow-[0_8px_24px_rgb(40_39_32/0.25)] transition-colors duration-300 hover:bg-wine-dark md:size-14"
+        className="pointer-events-auto grid size-12 place-items-center rounded-full bg-wine text-linen shadow-[0_8px_24px_rgb(40_39_32/0.25)] transition-colors duration-300 hover:bg-wine-dark md:size-14"
       >
         <span aria-hidden className={`grid place-items-center transition-transform duration-300 motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
           {open ? <CloseIcon /> : <ChatIcon />}

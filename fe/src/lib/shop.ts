@@ -91,6 +91,12 @@ export function messengerUrl(socials: ShopSocial[] | undefined) {
     return null;
   }
 }
+// Máy tính: m.me chuyển sang messenger.com — khách thường chưa đăng nhập ở đó (chỉ đăng nhập facebook.com) → mở khung chat ngay trong Facebook.
+// Điện thoại giữ m.me (mở ứng dụng Messenger)
+export function messengerWebUrl(mMe: string) {
+  const id = mMe.match(/^https:\/\/m\.me\/([\w.-]+)/)?.[1];
+  return id ? `https://www.facebook.com/messages/t/${id}` : mMe;
+}
 const hostOf = (url: string) => {
   try {
     return new URL(url).hostname;
