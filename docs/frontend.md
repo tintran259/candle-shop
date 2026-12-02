@@ -117,6 +117,7 @@ Font: **Cormorant Garamond** (tiêu đề, class `display`) và **Inter** (chữ
 Riêng: hero mở đầu (ảnh thu nhỏ + sáng dần, "EMBER & EARTH" trồi từng chữ cái, tiêu đề trồi từng dòng, đoạn văn / nút / ghi chú hiện so le; cuộn thì ảnh trôi chậm, chữ lớn trôi ngược và mờ), thanh điều hướng (hiện so le, đường kẻ chạy, đổi nền / ẩn hiện theo hướng cuộn), menu điện thoại. Rê chuột (CSS): ảnh sản phẩm phóng nhẹ, tên nến có gạch chân chạy ra, nút hero tô nền từ dưới lên, mũi tên ↗ nhích.
 
 - **Giảm chuyển động** (cài đặt hệ điều hành): không hiệu ứng, hiện hết ngay (`gsap.matchMedia`).
+- **Mặt nạ không xén dấu tiếng Việt:** khung cắt của SplitText (`mask`) mặc định cao đúng line-height tiêu đề (1–1,07) → mất móc dấu hỏi / mũ trên chữ in hoa (XƯỞNG thành "XƯỚNG", SẢN PHẨM) và chân chữ g, y. Dòng / chữ tách có class `split-line` / `split-char` → khung `split-line-mask` / `split-char-mask` được nới 0,22em trên dưới (padding + margin âm, `globals.css`), chữ bắt đầu thấp hơn (`RISE` = 150% ở `lib/gsap.ts`) để không ló dấu trước khi trồi lên. Thêm SplitText mới có `mask` thì nhớ đặt `linesClass` / `charsClass` như vậy.
 - **Không nháy:** script trong `<head>` gắn class `js`, CSS ẩn sẵn phần tử có hiệu ứng tới khi GSAP chạy; tự hiện sau 3 giây nếu script lỗi; không có JS thì hiện bình thường.
 
 ## Ảnh

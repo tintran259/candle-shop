@@ -8,7 +8,7 @@
 //   data-reveal="line"   đường kẻ ngang chạy từ trái sang;  data-reveal="vline" vạch dọc mọc từ giữa
 //   data-parallax="6"    ảnh trôi chậm hơn khi cuộn (biên độ % chiều cao)
 import { useRef } from "react";
-import { gsap, MOTION_OK, MOTION_REDUCE, ScrollTrigger, SplitText, useGSAP } from "@/lib/gsap";
+import { gsap, MOTION_OK, MOTION_REDUCE, RISE, ScrollTrigger, SplitText, useGSAP } from "@/lib/gsap";
 
 // Chạy một lần khi vào màn, không chạy ngược khi cuộn lên. Không dùng `once: true`: mở trang ở giữa (vd /#story, /#care từ chân trang)
 // thì phần tử phía trên đã qua mốc ngay lúc tạo, ScrollTrigger tự hủy giữa lúc khởi tạo → lỗi "reading 'end'" + tràn ngăn xếp
@@ -33,8 +33,9 @@ export function MotionRoot({ children }: { children: React.ReactNode }) {
             aria: ariaFor(el),
             type: "lines",
             mask: "lines",
+            linesClass: "split-line",
             autoSplit: true,
-            onSplit: (s) => gsap.from(s.lines, { yPercent: 110, duration: 1.2, stagger: 0.12, ease: "power4.out", scrollTrigger: onEnter(el) }),
+            onSplit: (s) => gsap.from(s.lines, { yPercent: RISE, duration: 1.2, stagger: 0.12, ease: "power4.out", scrollTrigger: onEnter(el) }),
           });
         });
         q('[data-reveal="chars"]').forEach((el) => {
@@ -43,8 +44,9 @@ export function MotionRoot({ children }: { children: React.ReactNode }) {
             aria: ariaFor(el),
             type: "chars,lines",
             mask: "lines",
+            linesClass: "split-line",
             autoSplit: true,
-            onSplit: (s) => gsap.from(s.chars, { yPercent: 115, duration: 1.3, stagger: 0.05, ease: "expo.out", scrollTrigger: onEnter(el) }),
+            onSplit: (s) => gsap.from(s.chars, { yPercent: RISE, duration: 1.3, stagger: 0.05, ease: "expo.out", scrollTrigger: onEnter(el) }),
           });
         });
         q('[data-reveal="words"]').forEach((el) => {

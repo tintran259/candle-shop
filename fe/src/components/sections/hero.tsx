@@ -7,7 +7,7 @@ import { brand } from "@/content/home";
 import type { EffectKind } from "@/lib/blocks";
 import type { HeroContent } from "@/lib/home";
 import { HeroEffect } from "@/components/effects/hero-effect";
-import { gsap, MOTION_OK, MOTION_REDUCE, SplitText, useGSAP } from "@/lib/gsap";
+import { gsap, MOTION_OK, MOTION_REDUCE, RISE, SplitText, useGSAP } from "@/lib/gsap";
 
 // effect: hiệu ứng theo giao diện (BO › Giao diện web: tuyết / hoa / tim), vẽ dưới lớp chữ, khách tắt được
 export function Hero({ content: hero, effect }: { content: HeroContent; effect?: EffectKind }) {
@@ -17,17 +17,17 @@ export function Hero({ content: hero, effect }: { content: HeroContent; effect?:
     () => {
       const mm = gsap.matchMedia();
       mm.add(MOTION_OK, () => {
-        const title = SplitText.create("[data-intro=title]", { type: "lines", mask: "lines" });
+        const title = SplitText.create("[data-intro=title]", { type: "lines", mask: "lines", linesClass: "split-line" });
         // Câu lớn: bản tách chữ aria-hidden, trình đọc màn hình đọc bản sr-only bên cạnh → không gắn aria-label lên <p>
-        const mark = SplitText.create("[data-intro=mark]", { type: "chars", mask: "chars", aria: "none" });
+        const mark = SplitText.create("[data-intro=mark]", { type: "chars", mask: "chars", charsClass: "split-char", aria: "none" });
         gsap
           .timeline({ defaults: { ease: "power3.out" } })
           .fromTo("[data-intro=photo]", { autoAlpha: 0, scale: 1.15 }, { autoAlpha: 1, scale: 1, duration: 2.6, ease: "power2.out" })
           .set(["[data-intro=title]", "[data-intro=mark]"], { autoAlpha: 1 }, 0.3)
           // Chữ thương hiệu lớn: từng chữ cái trồi lên so le
-          .from(mark.chars, { yPercent: 105, duration: 1.5, stagger: 0.045, ease: "expo.out" }, 0.35)
+          .from(mark.chars, { yPercent: RISE, duration: 1.5, stagger: 0.045, ease: "expo.out" }, 0.35)
           .fromTo("[data-intro=eyebrow]", { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 1 }, 0.7)
-          .from(title.lines, { yPercent: 110, duration: 1.3, stagger: 0.14, ease: "power4.out" }, 0.8)
+          .from(title.lines, { yPercent: RISE, duration: 1.3, stagger: 0.14, ease: "power4.out" }, 0.8)
           .fromTo("[data-intro=copy]", { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 1, stagger: 0.12 }, 1.2);
 
         const scroll = { trigger: root.current, start: "top top", end: "bottom top", scrub: true };
