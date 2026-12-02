@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { SITE_DESCRIPTION } from "@/lib/site";
 
 // PWA: thêm web vào màn hình chính điện thoại (docs/pwa.md). Không có service worker — luôn tải bản mới nhất.
-// Icon: public/pwa (tạo từ app/icon.png); iPhone dùng app/apple-icon.png
+// Icon: nền nâu logo #866142 + chữ kem, tạo từ public/brand/logo-2510.png — public/pwa, app/icon.png, app/favicon.ico; iPhone dùng app/apple-icon.png
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
@@ -13,7 +13,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
-    background_color: "#282720",
+    // Màn hình mở app (Android): nền nâu logo, cùng màu icon
+    background_color: "#866142",
     theme_color: "#282720",
     icons: [
       { src: "/pwa/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
