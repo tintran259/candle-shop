@@ -12,6 +12,7 @@ import { ProductCard } from "@/components/products/product-card";
 import { Pagination } from "@/components/products/pagination";
 import { SortSelect } from "@/components/products/sort-select";
 import { ConceptEmpty } from "@/components/products/concept-empty";
+import { ShopEmpty } from "@/components/products/shop-empty";
 import Link from "next/link";
 import { searchProducts } from "@/lib/search";
 import { useListParams } from "@/components/products/use-list-params";
@@ -72,10 +73,12 @@ export function ProductBrowser({ data, contactUrl }: { data: ShopData | null; co
   // Hàng concept giữ cả concept chưa có mẫu (sắp mở / chưa có mẫu) — chọn vào thì hiện đếm ngược / thông báo
   const concepts = [{ id: "all", name: t.all, count: found.length }, ...data.concepts.map((c) => ({ ...c, count: found.filter((p) => p.conceptIds.includes(c.id)).length }))];
   const emptyConcept = concept !== "all" && !inConcept.length && !query ? data.concepts.find((c) => c.id === concept) : undefined;
+  // Shop chưa có mẫu nào đang bán: ẩn bộ lọc (toàn số 0), báo mẫu sắp lên kệ + nút liên hệ (vào thẳng một dịp thì vẫn báo theo dịp đó)
+  const noProducts = !data.products.length && !query;
 
   return (
     <>
-      <div ref={toolbar} className="scroll-mt-6">
+      <div ref={toolbar} className={cx("scroll-mt-6", noProducts && "hidden")}>
         {concepts.length > 1 && (
           <div className="mt-12 md:mt-16">
             <p className="eyebrow">{t.byConcept}</p>
@@ -145,6 +148,8 @@ export function ProductBrowser({ data, contactUrl }: { data: ShopData | null; co
       )}
       {emptyConcept ? (
         <ConceptEmpty key={emptyConcept.id} concept={emptyConcept} contactUrl={contactUrl} />
+      ) : noProducts ? (
+        <ShopEmpty contactUrl={contactUrl} />
       ) : list.length ? (
         <ul ref={grid} className="mt-10 grid grid-cols-2 gap-x-4 gap-y-12 md:mt-12 md:grid-cols-3 md:gap-x-8 md:gap-y-16">
           {shown.map((p, i) => (

@@ -11,6 +11,12 @@
 - Nút: **Nhắn Zalo** (mở `zalo.me/<số>` theo SĐT khách, tab mới), **Đánh dấu đã xử lý** / **Chuyển về chưa xử lý**, **Xóa** (hỏi lại).
 - **Xóa toàn bộ dữ liệu** (Cài đặt) cũng xóa lời nhắn.
 
+## Báo chủ shop qua Telegram
+
+Lời nhắn mới được lưu thì BE nhắn Telegram cho chủ shop (bot riêng của shop): **"Có lời nhắn mới trên web 2510 Candle (N lời nhắn chưa xử lý)."** + link `…/messages` của BO. Tin **không kèm tên / SĐT / nội dung** của khách (dữ liệu khách chỉ nằm trong DB, xem ở BO). Lời nhắn bị chặn vì spam (bẫy bot, gửi quá nhanh, trùng nội dung) thì không báo. Gửi ở nền — khách không phải chờ, Telegram lỗi thì lời nhắn vẫn lưu.
+
+Chưa cài bot (thiếu `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID`) thì không báo, chỉ xem ở BO (huy hiệu menu). Cài đặt và cách đọc log khi không nhận được tin: [backend.md#báo-lời-nhắn-mới-qua-telegram](../backend.md#báo-lời-nhắn-mới-qua-telegram).
+
 ## Trên web
 
 - Khối `fe/src/components/sections/contact.tsx` (`id="contact"`, bố cục khối "Nhận tin" cũ: ảnh trái, tiêu đề "Gửi lời nhắn" phải). Chân trang **Hỗ trợ › Liên hệ** dẫn tới `/#contact`.
@@ -49,10 +55,11 @@ Bảng `ContactMessage` (`id`, `name`, `phone`, `email` — trống nếu không
 
 ## Kiểm thử
 
+- BE unit: `be/src/contact/contact.spec.ts` (lời nhắn mới → báo số chưa xử lý + link BO bản `https`, tin không chứa tên / SĐT / nội dung; bẫy bot, gửi nhanh, trùng nội dung thì không báo; chưa cài bot thì không đếm, không gửi; lỗi khi báo không ảnh hưởng khách gửi), `be/src/common/telegram.spec.ts` (đúng bot / chat, tắt xem trước link; thiếu biến / đang test thì không gửi; Telegram từ chối / mạng lỗi chỉ ghi log kèm gợi ý, không lộ token).
 - BE: `be/test/messages.e2e-spec.ts` (bỏ khoảng trắng, email viết thường / không bắt buộc, dữ liệu sai 400, xem / đánh dấu / xóa, 401, 404, Xóa toàn bộ dữ liệu; chống spam: bẫy bot, gửi dưới 3 giây / thiếu `elapsed`, trùng nội dung 24 giờ kể cả SĐT viết khác, 3 lời nhắn / SĐT / 24 giờ khác IP vẫn tính, 5 lần / IP). App test bật `trust proxy` như `main.ts` để giả IP bằng `X-Forwarded-For`.
 - BO: `bo/e2e/messages.spec.ts` (huy hiệu menu, lọc, link Zalo, đánh dấu / chuyển về, xóa).
 - BO + BE thật: `bo/e2e-be/messages.spec.ts` (gửi qua API công khai → đánh dấu đã xử lý, chuyển về, xóa trên BO, BE lưu đúng, không báo lỗi — bắt lỗi "$ is not a function" khi kho BO áp danh sách BE trả về).
 
 ## Chưa có
 
-- Báo cho chủ shop khi có lời nhắn mới (email / Zalo OA) — hiện xem ở BO, huy hiệu menu.
+- Báo qua email / Zalo OA (hiện chỉ Telegram).

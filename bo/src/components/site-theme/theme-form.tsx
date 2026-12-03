@@ -94,6 +94,8 @@ export function ThemeForm({ part, isBase, fallback, onChange }: Props) {
   const [form] = Form.useForm<Values>();
   const hint = (own: string | undefined, web: string) => own || web;
   const inherit = isBase ? "Để trống = nội dung có sẵn của web" : "Để trống = dùng của Mặc định";
+  // Cảnh báo logo khó thấy trên nền của nó (vd logo màu kem đặt ở ô Logo tối — đã gặp với giao diện Noel 2026)
+  const logoReset = isBase ? " Hoặc bấm Bỏ ảnh để dùng logo có sẵn của web." : " Hoặc bấm Bỏ ảnh để dùng logo của Mặc định.";
   const titleRule = {
     validator: (_: unknown, v?: string) => {
       const lines = (v ?? "").split("\n");
@@ -127,6 +129,7 @@ export function ThemeForm({ part, isBase, fallback, onChange }: Props) {
                   height={90}
                   emptyText={isBase ? "Logo có sẵn của web" : "Dùng logo của Mặc định"}
                   fallback={isBase ? { src: webAssets.logo, tint: "#f5f2e9" } : undefined}
+                  contrastWarning={`Logo này tối màu, trên ảnh hero tối sẽ khó thấy. Chọn bản logo màu sáng (trắng, kem).${logoReset}`}
                 />
               </Form.Item>
             </Col>
@@ -140,6 +143,7 @@ export function ThemeForm({ part, isBase, fallback, onChange }: Props) {
                   height={90}
                   emptyText={isBase ? "Logo có sẵn của web" : "Dùng logo của Mặc định"}
                   fallback={isBase ? { src: webAssets.logo, tint: "#876042" } : undefined}
+                  contrastWarning={`Logo này sáng màu, trên nền kem gần như không thấy (trang Sản phẩm, Cẩm nang, chân trang, menu điện thoại). Chọn bản logo màu tối (nâu, đen).${logoReset}`}
                 />
               </Form.Item>
             </Col>

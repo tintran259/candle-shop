@@ -112,7 +112,8 @@ export function SearchDialog({ onClose }: { onClose: () => void }) {
     }
   };
 
-  const hint = data === undefined ? t.loading : data === null ? t.error : !query.trim() ? t.suggest : total ? t.found(total) : t.none(query.trim());
+  // Chưa gõ gì: gợi ý vài mẫu; shop chưa có mẫu nào thì báo đang cập nhật (không để tiêu đề "Gợi ý" trơ trọi)
+  const hint = data === undefined ? t.loading : data === null ? t.error : !query.trim() ? (list.length ? t.suggest : t.empty) : total ? t.found(total) : t.none(query.trim());
 
   return createPortal(
     <div ref={root} role="dialog" aria-modal="true" aria-labelledby={`${id}-title`} onKeyDown={onKeyDown} className="fixed inset-0 z-[70]">

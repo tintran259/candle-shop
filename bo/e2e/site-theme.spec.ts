@@ -202,7 +202,6 @@ test("Xưởng nến: chọn mẫu theo thứ tự (mẫu tạm ẩn không ch�
   const text = await preview(page).innerText();
   expect(text.indexOf("Woman Secret")).toBeGreaterThan(-1);
   expect(text.indexOf("Woman Secret")).toBeLessThan(text.indexOf("Beach Sunshine"));
-  await expect(preview(page)).not.toContainText("Sáng Chủ Nhật");
   await expect(page.getByLabel("Băng chuyền Xưởng nến")).toHaveCount(0);
 
   // Hơn 3 mẫu: băng chuyền tự cuộn

@@ -148,6 +148,7 @@ BE và BO chạy trên [Render](https://render.com), cấu hình ở `render.yam
    | `FRONTEND_URL` | Địa chỉ web (fe), chưa có thì để `http://localhost:3000`. Nhiều địa chỉ cách dấu phẩy; BE tự bỏ `/` cuối và đường dẫn (`common/origins.ts`) — log khởi động in `[CORS] Cho phép: …` để đối chiếu khi web báo lỗi CORS. Lệnh làm mới gửi tới **mọi** địa chỉ trong biến; web trả 401 thì log ghi "kiểm tra REVALIDATE_SECRET ở hai bên". Đăng / gỡ / xóa giao diện web (và Xóa toàn bộ dữ liệu) thì BE gọi `{FRONTEND_URL}/api/revalidate?tag=site-theme` để web làm mới giao diện ngay (`common/web-revalidate.ts`, gộp các lần sát nhau, lỗi thì bỏ qua). Dữ liệu khác (sản phẩm, liên hệ) không báo, web tự làm mới sau 60 giây |
    | `REVALIDATE_SECRET` | Chuỗi ngẫu nhiên, **cùng giá trị** đặt ở web (fe) — web chỉ nhận lệnh làm mới có mã này. Để trống khi chạy trên máy |
    | `JWT_SECRET` | Render tự sinh — không cần nhập |
+   | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Tùy chọn — báo chủ shop khi web có lời nhắn mới, xem [mục dưới](#báo-lời-nhắn-mới-qua-telegram). Để trống thì không báo |
 
 4. **Apply** → chờ build xong (vài phút) → mở `https://candle2510-be.onrender.com/api/health` thấy `{"ok":true}` là chạy.
 5. BO chạy trên máy mà gọi BE trên Render: trong `bo/.env.local` đặt `VITE_API_URL=https://candle2510-be.onrender.com/api`, chạy lại `pnpm dev` (cổng 3001).
@@ -205,6 +206,33 @@ Lỗi xảy ra khi đang dùng thật được gửi về [Sentry](https://sentr
 3. Render › `candle2510-be` › Environment: `SENTRY_DSN` = DSN của project Node. Render › `candle2510-bo` › Environment: `VITE_SENTRY_DSN` = DSN của project React → **Manual Deploy** BO (biến gắn lúc build).
 4. Sentry › **Alerts**: project mới đã có sẵn cảnh báo email cho lỗi mới; muốn thêm thì tạo rule "A new issue is created".
 
+## Báo lời nhắn mới qua Telegram
+
+Khách gửi lời nhắn ở web (form "Gửi lời nhắn", [pages/messages.md](./pages/messages.md)) thì BE nhắn chủ shop qua Telegram bằng bot riêng của shop (miễn phí) — không phải mở BO mới biết có lời nhắn.
+
+- **Nội dung tin:** `Có lời nhắn mới trên web 2510 Candle (N lời nhắn chưa xử lý).` + dòng `Xem ở BO: https://…/messages` (địa chỉ `https://` đầu tiên trong `BO_URL`). **Không gửi tên / SĐT / nội dung của khách** — dữ liệu khách không đi qua Telegram, bấm link để xem ở BO.
+- Chỉ báo khi lời nhắn thật sự được lưu: bot điền ô bẫy, gửi quá nhanh, trùng nội dung trong 24 giờ thì không báo. Gửi ở nền (khách không phải chờ); Telegram lỗi thì bỏ qua lần báo đó, lời nhắn vẫn lưu.
+- Thiếu `TELEGRAM_BOT_TOKEN` hoặc `TELEGRAM_CHAT_ID`, hoặc đang chạy test (`NODE_ENV=test`) thì không gửi. Code: `be/src/common/telegram.ts`, gọi ở `be/src/contact/contact.module.ts`.
+
+**Cài đặt (một lần, ~5 phút):**
+
+1. Telegram › tìm **@BotFather** › `/newbot` › đặt tên (vd `2510 Candle`) và username kết thúc bằng `bot` → BotFather gửi **token** dạng `123456789:AA…`. Token là **bí mật** (ai có token điều khiển được bot): chỉ dán vào Render / `be/.env`, không gửi ai, không commit.
+2. Mở bot vừa tạo (link `t.me/<username>` trong tin của BotFather) › bấm **Start** (bot chỉ nhắn được cho người đã bấm Start). Muốn nhiều người cùng nhận: tạo nhóm, thêm bot vào nhóm rồi gõ `/start@<username>` trong nhóm — trong nhóm bot chỉ đọc lệnh, không đọc tin thường.
+3. Lấy **chat id**: mở `https://api.telegram.org/bot<token>/getUpdates` trên trình duyệt (thay `<token>`), tìm `"chat":{"id":…}` — số của bạn (dương) hoặc của nhóm (âm, dạng `-100…`). **Không phải** số đứng trước dấu `:` trong token (đó là id của bot). Thấy `"result":[]` là bot chưa nhận tin nào (chưa bấm Start, hoặc nhắn nhầm bot khác): bấm Start / nhắn bot một câu rồi tải lại. Thanh địa chỉ trang này có token — đừng chụp màn hình gửi ai; lỡ gửi thì đổi token (cuối mục).
+4. Render › `candle2510-be` › **Environment**: `TELEGRAM_BOT_TOKEN` = token, `TELEGRAM_CHAT_ID` = chat id → Save (BE khởi động lại).
+5. Thử: gửi một lời nhắn ở web → Telegram báo trong vài giây.
+
+**Không nhận được tin:** Render › `candle2510-be` › **Logs**, tìm `Telegram` (log không ghi token):
+
+| Log | Nghĩa |
+|---|---|
+| `Telegram trả 401 — kiểm tra TELEGRAM_BOT_TOKEN` | Token sai hoặc đã bị thu hồi |
+| `Telegram trả 400 — kiểm tra TELEGRAM_CHAT_ID và đã bấm Start với bot chưa` | Chat id sai, hoặc chưa bấm Start với bot |
+| `Telegram trả 403 — bot đã bị chặn hoặc chưa được thêm vào nhóm` | Đã chặn bot, hoặc bot bị xóa khỏi nhóm |
+| `Không gửi được tin Telegram (mạng hoặc Telegram lỗi)` | Lỗi mạng lúc đó — lời nhắn sau vẫn báo bình thường |
+
+Lộ token: BotFather › `/revoke` › chọn bot → token mới → thay trên Render.
+
 ## Sao lưu DB tự động
 
 GitHub Actions (`.github/workflows/backup.yml`) sao lưu DB mỗi đêm **02:00 giờ Việt Nam** — gói Free của Neon chỉ giữ lịch sử khoảng 1 ngày.
@@ -230,5 +258,5 @@ Thử ngay: **Actions › Sao lưu DB › Run workflow**, xong thấy artifact `
 
 ## Kiểm thử
 
-- `pnpm test`: chuyển file sao lưu BO (dữ liệu mẫu thật ở `test/fixtures/bo-backup-sample.json`), mã băm, token, PIN dễ đoán, thời gian khóa.
+- `pnpm test`: chuyển file sao lưu BO (dữ liệu mẫu thật ở `test/fixtures/bo-backup-sample.json`), mã băm, token, PIN dễ đoán, thời gian khóa; báo Telegram (`common/telegram.spec.ts`: đúng bot / chat, thiếu biến thì không gửi, log không lộ token; `contact/contact.spec.ts`: chỉ báo lời nhắn thật sự lưu, tin không chứa thông tin khách).
 - `pnpm test:e2e`: chạy trên **DB thật, schema `bo_test`** (tách khỏi dữ liệu thật ở `public`; trước khi chạy tự `migrate deploy` vào schema này, mỗi file test xóa trắng schema). Gồm: đăng nhập PIN (khóa 15 phút rồi 1 giờ…, DB giả), chặn khi không có token, health; API nhóm 1 — cài đặt (mặc định, lưu, các quy tắc), danh mục (tạo mã từ tên, trùng tên, sắp xếp, chặn xóa khi còn sản phẩm), khách (trùng số điện thoại, nhãn, chặn / bỏ chặn), mã giảm giá (chuẩn hóa, trùng, quy tắc tiền và ngày, mã riêng, tạm dừng, lượt dùng, xóa); API nhóm 2 — kho (tồn ban đầu và giá ban đầu, giá bình quân 60 → 70 → 78,33 theo ví dụ trong docs, chặn phiếu sai, sửa giá, tạo nhiều), sản xuất (trừ nguyên liệu, mã mẻ, giá theo nguyên liệu và tự nhập, thiếu tồn / thiếu giá, chặn vòng), chặn xóa khi còn trong công thức, lọc phiếu; sản phẩm (slug, giá giảm, danh mục / nguyên liệu không có, sửa giữ số đã bán, bật tắt và xóa hàng loạt); API nhóm 3 — Thủ công (cấu hình mẫu hợp lệ, nháp kèm nguyên liệu chờ, bỏ nháp, chặn cấu hình hỏng, Lưu chỉ tạo nguyên liệu còn dùng và báo mã Kho không có), sản phẩm hủy đơn (thứ tự, bỏ, tạo sản phẩm trưng bày, bỏ liên kết); API nhóm 4 — tạo đơn (tiền, cọc, mã đơn, giữ nguyên liệu, hồ sơ khách, lượt mã; chặn thiếu Kho / mã sai / khách bị chặn), cả luồng làm → giao → giao không thành → hoàn về → gửi lại → hoàn tất → khiếu nại (hoàn một phần, gửi bù), trùng mã vận đơn, sửa lượt giao, sửa đơn (đổi sản phẩm, trả lượt mã, khoản chờ thu, thu dư rồi hoàn), hủy (hoàn kho, chuyển Sản phẩm hủy đơn, tiền hoàn theo lỗi, ghi hoàn tiền), đơn nháp, thông báo đã đọc; xóa toàn bộ dữ liệu (cần đúng câu xác nhận, giữ khóa đăng nhập, cài đặt về mặc định, Thủ công giữ bước bỏ lựa chọn).

@@ -43,15 +43,10 @@ export const webDefaults = {
   collection: { title: "Xưởng nến", heading: "Ngày đẹp bắt đầu từ một ánh nến.", note: "Đổ tay tỉ mỉ. Chăm chút từng chi tiết.", eyebrow: "Bộ sưu tập đặc trưng" },
 };
 
-// Ảnh có sẵn của web (chép từ fe/public sang bo/public/site-preview) — hiện khi chưa chọn ảnh, và ở phần minh họa dưới hero của khung xem trước
+// Ảnh hero / logo có sẵn của web (chép từ fe/public sang bo/public/site-preview) — khung xem trước hiện khi chưa chọn ảnh
 export const webAssets = {
   hero: "/site-preview/hero-2510.jpg",
   logo: "/site-preview/logo-2510.png",
-  cards: [
-    { name: "Sáng Chủ Nhật", category: "Mùi hương mỗi ngày", price: "320.000 ₫", image: "/site-preview/sunday-morning.jpg" },
-    { name: "Giờ Vàng", category: "Ấm áp & gỗ", price: "340.000 ₫", image: "/site-preview/golden-hour.jpg" },
-    { name: "Vào Rừng", category: "Tươi mát & bình yên", price: "340.000 ₫", image: "/site-preview/into-the-woods.jpg" },
-  ],
 };
 
 export const focusLabels: Record<Focus, string> = { left: "Trái", center: "Giữa", right: "Phải" };

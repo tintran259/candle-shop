@@ -68,10 +68,11 @@ export function collectionText(t: SiteTheme["collection"] | undefined) {
 }
 export type CollectionText = ReturnType<typeof collectionText>;
 
-// Thẻ "Xưởng nến": đủ 3 mẫu từ BE thì dùng mẫu thật (bấm mở trang chi tiết), thiếu thì giữ 3 thẻ có sẵn
+// Thẻ "Xưởng nến": mẫu thật từ BE (mẫu chủ shop chọn ở BO › Giao diện web; chọn chưa đủ 3 thì BE thêm mẫu cho đủ), bấm mở trang chi tiết.
+// [] = shop chưa có mẫu nào đang bán (khối báo mẫu sắp lên kệ + nút liên hệ); null = BE lỗi (chỉ còn link xem tất cả). Không có thẻ mẫu giả
 export type FeaturedCard = { key: string; name: string; category: string; price: string; notes: string; details: string; href: string; photo?: { src: string; alt: string } };
-export function featuredCards(home: HomeData | null): FeaturedCard[] {
-  if (!home || home.featured.length < 3) return collection.products.map((p) => ({ ...p, key: p.name, href: collection.more.href }));
+export function featuredCards(home: HomeData | null): FeaturedCard[] | null {
+  if (!home) return null;
   return home.featured.map((p) => {
     const image = p.images.find((s) => !isDataUrl(s));
     return {

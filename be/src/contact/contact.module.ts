@@ -5,12 +5,15 @@
 //   - mỗi IP tối đa 5 lời nhắn / 10 phút (trong bộ nhớ) → 429
 //   - cùng SĐT + cùng nội dung trong 24 giờ → trả ok, chỉ lưu lần đầu
 //   - mỗi SĐT tối đa 3 lời nhắn / 24 giờ → 429 (báo khách shop sẽ liên lạc lại)
+// Lưu được lời nhắn mới thì báo chủ shop qua Telegram (nếu đã cài bot): chỉ báo có lời nhắn + số chưa xử lý + link BO, không gửi tên / SĐT / nội dung của khách
 import { Body, Controller, Delete, Get, HttpCode, HttpException, Injectable, Module, NotFoundException, Param, Patch, Post, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsBoolean, IsEmail, IsInt, IsNotEmpty, IsOptional, IsString, Matches, MaxLength, Min, ValidateIf } from 'class-validator';
 import type { Request } from 'express';
 import { Public } from '../auth/auth.guard.js';
+import { parseOrigins } from '../common/origins.js';
+import { Telegram } from '../common/telegram.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 const WINDOW_MS = 10 * 60_000;
@@ -22,6 +25,11 @@ const PER_PHONE_PER_DAY = 3;
 export const phoneKey = (p: string) => p.replace(/\D/g, '').replace(/^84(?=\d{9}$)/, '0');
 const textKey = (t: string) => t.toLowerCase().replace(/\s+/g, ' ').trim();
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
+// Địa chỉ BO cho link trong tin báo: địa chỉ https đầu tiên trong BO_URL (bản thật), không có thì địa chỉ đầu tiên
+const boUrl = () => {
+  const all = parseOrigins(process.env.BO_URL);
+  return all.find((o) => o.startsWith('https://')) ?? all[0];
+};
 
 export class MessageDto {
   @Transform(trim) @IsString() @IsNotEmpty({ message: 'Vui lòng nhập họ tên.' }) @MaxLength(60, { message: 'Họ tên tối đa 60 ký tự.' }) name: string;
@@ -47,7 +55,10 @@ class HandledDto {
 export class ContactService {
   private readonly hits = new Map<string, { count: number; start: number }>();
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly telegram: Telegram,
+  ) {}
 
   // true = vượt giới hạn
   private limited(ip: string, now = Date.now()) {
@@ -71,7 +82,20 @@ export class ContactService {
     if (recent.some((m) => textKey(m.message) === textKey(dto.message))) return { ok: true };
     if (recent.length >= PER_PHONE_PER_DAY) throw new HttpException('Số điện thoại này đã gửi nhiều lời nhắn hôm nay — chúng tôi sẽ liên lạc lại với bạn sớm.', 429);
     await this.prisma.contactMessage.create({ data: { name: dto.name, phone: dto.phone, email: dto.email ?? '', message: dto.message } });
+    void this.notify();
     return { ok: true };
+  }
+
+  // Báo chủ shop có lời nhắn mới — không chờ (khách không phải đợi Telegram), lỗi thì bỏ qua lần báo này
+  private async notify() {
+    if (!this.telegram.enabled) return;
+    try {
+      const open = await this.prisma.contactMessage.count({ where: { handled: false } });
+      const bo = boUrl();
+      await this.telegram.send([`Có lời nhắn mới trên web 2510 Candle (${open} lời nhắn chưa xử lý).`, bo && `Xem ở BO: ${bo}/messages`].filter(Boolean).join('\n'));
+    } catch {
+      // DB lỗi lúc đếm: bỏ qua
+    }
   }
 
   list() {
@@ -126,5 +150,5 @@ export class MessagesController {
   }
 }
 
-@Module({ controllers: [ShopMessagesController, MessagesController], providers: [ContactService] })
+@Module({ controllers: [ShopMessagesController, MessagesController], providers: [ContactService, Telegram] })
 export class ContactModule {}

@@ -49,6 +49,11 @@ services:
       # Theo dõi lỗi Sentry (project Node). Để trống thì không gửi gì (docs/backend.md#theo-dõi-lỗi-sentry)
       - key: SENTRY_DSN
         sync: false
+      # Báo chủ shop qua Telegram khi web có lời nhắn mới (docs/backend.md#báo-lời-nhắn-mới-qua-telegram). Để trống thì không báo
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
 
   # BO: trang tĩnh (Vite build), gọi BE qua VITE_API_URL — gán lúc build nên đổi địa chỉ BE thì phải build lại
   - type: web

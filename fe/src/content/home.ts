@@ -1,5 +1,5 @@
 // Nội dung trang chủ (bố cục theo Figma "Ember & Earth", chữ tiếng Việt cho 2510 Candle). Sửa chữ / ảnh ở đây, không cần đụng component.
-// Sản phẩm, giá, nốt hương là DỮ LIỆU MẪU — sau này đọc từ BE.
+// Mẫu nến, giá, mùi hương luôn đọc từ BE (khối Xưởng nến, trang Sản phẩm) — không có mẫu giả: shop chưa có mẫu thì hiện shopEmpty
 
 export type Photo = { src: string; alt: string; width: number; height: number };
 export type Link = { label: string; href: string };
@@ -26,6 +26,8 @@ export const search = {
   loading: "Đang tải sản phẩm…",
   error: "Chưa tải được sản phẩm — thử lại sau ít phút.",
   suggest: "Gợi ý cho bạn",
+  // Shop chưa có mẫu nào đang bán (chưa gõ gì)
+  empty: "Mẫu nến đang được cập nhật",
   found: (n: number) => `${n} kết quả`,
   none: (q: string) => `Không tìm thấy mẫu nến nào cho “${q}”`,
   all: (n: number) => `Xem tất cả ${n} kết quả`,
@@ -51,33 +53,19 @@ export const collection = {
   heading: "Ngày đẹp bắt đầu từ một ánh nến.",
   note: "Đổ tay tỉ mỉ. Chăm chút từng chi tiết.",
   eyebrow: "Bộ sưu tập đặc trưng",
-  products: [
-    {
-      name: "Sáng Chủ Nhật",
-      category: "Mùi hương mỗi ngày",
-      price: "320.000 ₫",
-      notes: "Cam bergamot · Trà trắng · Xạ hương nhẹ",
-      details: "230 g · cháy khoảng 45 giờ",
-      photo: { src: "/images/sunday-morning.jpg", alt: "Nến Sáng Chủ Nhật — hũ gốm đen viền đồng trên nền vải lụa trắng ngà", width: 1024, height: 1024 },
-    },
-    {
-      name: "Giờ Vàng",
-      category: "Ấm áp & gỗ",
-      price: "340.000 ₫",
-      notes: "Hổ phách · Đàn hương · Vani",
-      details: "230 g · cháy khoảng 45 giờ",
-      photo: { src: "/images/golden-hour.jpg", alt: "Nến Giờ Vàng — hũ gốm đen viền đồng trên nền lụa đỏ rượu vang", width: 1024, height: 1024 },
-    },
-    {
-      name: "Vào Rừng",
-      category: "Tươi mát & bình yên",
-      price: "340.000 ₫",
-      notes: "Tuyết tùng · Lá sung · Đất ẩm",
-      details: "230 g · cháy khoảng 45 giờ",
-      photo: { src: "/images/into-the-woods.jpg", alt: "Nến Vào Rừng — hũ gốm đen viền đồng trên nền vải màu cát", width: 1024, height: 1024 },
-    },
-  ] satisfies { name: string; category: string; price: string; notes: string; details: string; photo: Photo }[],
   more: { label: "Xem tất cả nến", href: "/products" },
+};
+
+// Shop chưa có mẫu nào đang bán (mới mở, đang cập nhật): khối Xưởng nến ở trang chủ + trang Sản phẩm (components/products/shop-empty.tsx).
+// Có SĐT ở BO › Cài đặt thì nút Liên hệ đặt nến (Zalo), không thì nút tới form Gửi lời nhắn
+export const shopEmpty = {
+  eyebrow: "Sắp lên kệ",
+  title: "Mẫu nến mới đang được cập nhật",
+  text: "Các mẫu nến đang được đưa lên web. Cần nến cho dịp nào, bạn nhắn shop để được tư vấn mùi hương và đổ nến theo ý bạn.",
+  // Đọc trong nhãn nút cho trình đọc màn hình: "Liên hệ đặt nến theo ý bạn qua Zalo"
+  contactFor: "theo ý bạn",
+  message: { label: "Gửi lời nhắn", href: "/#contact" },
+  hint: "Đổ tay theo đơn · Hoàn thành trong 2–3 ngày",
 };
 
 export const story = {

@@ -13,7 +13,7 @@ import { focusPosition, webAssets, webDefaults, type BaseTheme } from "@/lib/sit
 import { videoPoster, videoUrl } from "@/lib/site-theme/video";
 
 // Trang chủ web thu nhỏ để xem trước (kích thước px như web ở bề ngang PAGE.w, khung ngoài thu phóng bằng CSS zoom).
-// Thanh thông báo + điều hướng, hero, Xưởng nến theo giao diện đang sửa (mẫu chọn như BE, thiếu thì 3 thẻ có sẵn); phần còn lại là minh họa
+// Thanh thông báo + điều hướng, hero, Xưởng nến theo giao diện đang sửa (mẫu chọn như BE; chưa có mẫu nào thì lời mời liên hệ như web); phần còn lại là minh họa
 
 const ANNOUNCE_H = 28;
 
@@ -84,6 +84,40 @@ export function PreviewHeader({ theme, device, solid }: { theme: BaseTheme; devi
 
 const MARQUEE_CSS = "@keyframes preview-marquee { to { transform: translateX(-50%) } } .preview-marquee:hover > div { animation-play-state: paused }";
 
+// Chưa có mẫu nào đang bán trên web (Đang bán, danh mục hiện, đúng mùa): web báo sắp lên kệ + nút liên hệ (fe/src/components/products/shop-empty.tsx,
+// chữ ở fe/src/content/home.ts shopEmpty). Chưa có SĐT ở Cài đặt thì nút trên web là "Gửi lời nhắn"
+function ShopEmpty({ mobile }: { mobile: boolean }) {
+  return (
+    <div style={{ maxWidth: 672, margin: `${mobile ? 48 : 64}px auto 0`, padding: `${mobile ? 56 : 80}px 0`, borderTop: `1px solid ${C.rule}`, textAlign: "center" }}>
+      <div style={{ fontSize: 11, letterSpacing: "0.16em", textTransform: "uppercase" }}>Sắp lên kệ</div>
+      <div style={{ marginTop: 16, fontFamily: serif, fontSize: mobile ? 30 : 44, lineHeight: 1.1, color: C.ink }}>Mẫu nến mới đang được cập nhật</div>
+      <div style={{ maxWidth: 448, margin: "20px auto 0", fontSize: 14, lineHeight: "24px" }}>
+        Các mẫu nến đang được đưa lên web. Cần nến cho dịp nào, bạn nhắn shop để được tư vấn mùi hương và đổ nến theo ý bạn.
+      </div>
+      <div style={{ maxWidth: 384, margin: "40px auto 0" }}>
+        <div
+          style={{
+            minHeight: 56,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 8,
+            background: C.wine,
+            color: C.cream,
+            fontSize: 12,
+            letterSpacing: "0.14em",
+            textTransform: "uppercase",
+          }}
+        >
+          Liên hệ đặt nến <span>↗</span>
+        </div>
+        <div style={{ marginTop: 12, fontSize: 12 }}>Đổ tay theo đơn · Hoàn thành trong 2–3 ngày</div>
+      </div>
+      <div style={{ marginTop: 24, fontSize: 11, fontStyle: "italic" }}>Chưa có mẫu nào đang bán trên web — khách thấy lời mời nhắn shop này.</div>
+    </div>
+  );
+}
+
 type Card = { key: string; name: string; category: string; price: string; image?: string };
 function PreviewCard({ c }: { c: Card }) {
   return (
@@ -112,10 +146,13 @@ export function PreviewPage({ theme, device }: { theme: BaseTheme; device: Devic
   const { products = [] } = useProducts();
   const { categories = [] } = useCategories();
   const concepts = useConcepts();
-  const real = previewCards(theme.collection?.productIds, products, categories, (p) => !outOfSeason(p.conceptIds, concepts.byId));
-  const cards: Card[] = real
-    ? real.map((c) => ({ key: c.id, name: c.name, category: c.category, price: formatMoney(c.price), image: c.image && imageUrl(c.image, 420, false) }))
-    : webAssets.cards.map((c) => ({ key: c.name, ...c }));
+  const cards: Card[] = previewCards(theme.collection?.productIds, products, categories, (p) => !outOfSeason(p.conceptIds, concepts.byId)).map((c) => ({
+    key: c.id,
+    name: c.name,
+    category: c.category,
+    price: formatMoney(c.price),
+    image: c.image && imageUrl(c.image, 420, false),
+  }));
 
   return (
     <div style={{ width: p.w, background: C.cream, color: C.muted, fontFamily: sans }}>
@@ -192,7 +229,7 @@ export function PreviewPage({ theme, device }: { theme: BaseTheme; device: Devic
             <div style={{ marginTop: 16, fontSize: 11, letterSpacing: "0.11em", textTransform: "uppercase" }}>{coll.note}</div>
           </div>
         </div>
-        <div style={{ marginTop: 37, fontSize: 11, letterSpacing: "0.16em", textTransform: "uppercase" }}>{coll.eyebrow}</div>
+        {cards.length > 0 && <div style={{ marginTop: 37, fontSize: 11, letterSpacing: "0.16em", textTransform: "uppercase" }}>{coll.eyebrow}</div>}
         {cards.length > 3 ? (
           // Hơn 3 mẫu: băng chuyền tự cuộn vô hạn như web (nhân đôi danh sách, trượt nửa chiều dài), rê chuột thì dừng
           <div className="preview-marquee" style={{ margin: `32px -${pad}px 0`, overflow: "hidden" }} aria-label="Băng chuyền Xưởng nến">
@@ -205,14 +242,18 @@ export function PreviewPage({ theme, device }: { theme: BaseTheme; device: Devic
               ))}
             </div>
           </div>
-        ) : (
-          <div style={{ display: "grid", gridTemplateColumns: mobile ? "1fr" : "repeat(3, 1fr)", gap: mobile ? 48 : 32, marginTop: 32 }}>
+        ) : cards.length ? (
+          // 1–3 mẫu: mỗi thẻ rộng một cột (1–2 mẫu thì canh giữa, như web)
+          <div style={{ display: mobile ? "grid" : "flex", justifyContent: "center", gap: mobile ? 48 : 32, marginTop: 32 }}>
             {cards.map((c) => (
-              <PreviewCard key={c.key} c={c} />
+              <div key={c.key} style={mobile ? undefined : { width: (p.w - 2 * pad - 64) / 3 }}>
+                <PreviewCard c={c} />
+              </div>
             ))}
           </div>
+        ) : (
+          <ShopEmpty mobile={mobile} />
         )}
-        {!real && <div style={{ marginTop: 24, fontSize: 11, color: C.muted, fontStyle: "italic" }}>Chưa đủ 3 mẫu đang bán — web hiện 3 thẻ có sẵn này.</div>}
       </section>
 
       {/* Câu chuyện, Nghệ thuật đốt nến, Gửi lời nhắn */}

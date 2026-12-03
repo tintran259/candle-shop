@@ -1444,7 +1444,7 @@ Trường không có giá trị thì bỏ khỏi kết quả (`description`, `sa
 
 ### `GET /shop/home`
 
-Trang chủ web: giao diện đang dùng (BE chọn concept **đầu tiên theo thứ tự** trang Concept, không ẩn, đang trong mùa, có giao diện **đã đăng** gắn với nó, rồi ghép từng trường lên bản đã đăng của Mặc định — [pages/site-theme.md](./pages/site-theme.md#web-chọn-giao-diện-thế-nào)) và 3 mẫu cho khối "Xưởng nến" (lấy từ danh sách `GET /shop/products`: mẫu chọn ở giao diện — `collection.productIds` của giao diện đang dùng, trống thì của Mặc định — theo thứ tự, bỏ mẫu không còn bán / ngoài mùa — còn từ 3 mẫu thì trả hết (tối đa 12, web chạy băng chuyền khi hơn 3); dưới 3 thì bù mẫu nổi bật, rồi mẫu khác cho đủ 3).
+Trang chủ web: giao diện đang dùng (BE chọn concept **đầu tiên theo thứ tự** trang Concept, không ẩn, đang trong mùa, có giao diện **đã đăng** gắn với nó, rồi ghép từng trường lên bản đã đăng của Mặc định — [pages/site-theme.md](./pages/site-theme.md#web-chọn-giao-diện-thế-nào)) và 3 mẫu cho khối "Xưởng nến" (lấy từ danh sách `GET /shop/products`: mẫu chọn ở giao diện — `collection.productIds` của giao diện đang dùng, trống thì của Mặc định — theo thứ tự, bỏ mẫu không còn bán / ngoài mùa — còn từ 3 mẫu thì trả hết (tối đa 12, web chạy băng chuyền khi hơn 3); dưới 3 thì bù mẫu nổi bật, rồi mẫu khác cho đủ 3). Shop chỉ có 1–2 mẫu đang bán thì `featured` có 1–2 mẫu; chưa có mẫu nào thì `[]` — web hiện "Mẫu nến mới đang được cập nhật" + nút liên hệ, không có thẻ mẫu giả.
 
 **Trả về 200:**
 
