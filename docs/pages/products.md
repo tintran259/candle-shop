@@ -35,7 +35,7 @@ Giá bán (hoặc giá giảm nếu có) so với giá vốn công thức 1 cây
 
 | Khối | Trường | Quy tắc |
 |---|---|---|
-| Thông tin cơ bản | Tên, slug, mô tả | Slug tự tạo theo tên, không được trùng. Mô tả tối đa 2000 ký tự, cách một dòng trống để xuống đoạn mới trên web (viết mùi hương lúc mở nắp / khi đốt, cảm giác, dịp phù hợp) |
+| Thông tin cơ bản | Tên, slug, mô tả | Slug tự tạo theo tên, không được trùng. Mô tả tối đa 2000 ký tự. Trên web: dòng trống = đoạn mới, xuống dòng một lần giữ nguyên dòng, dòng bắt đầu bằng `•` hoặc `-` thành danh sách (vd "Đặc điểm:" rồi "• Nốt đầu: Nho đen, lá chanh") |
 | Giá (cột phải / dưới phần nguyên liệu) | Giá bán, giá giảm | Giá giảm phải thấp hơn giá bán. Dưới ô giá có Vốn · lãi và Gợi ý giá bán |
 | Nguyên liệu | Các bước Thủ công giống popup Tự phối nến | Xem mục Công thức theo Thủ công |
 | Phụ kiện khác | Nguyên liệu từ Kho, lượng và giá bán cho 1 cây | Không trùng; giá bán không bắt buộc |

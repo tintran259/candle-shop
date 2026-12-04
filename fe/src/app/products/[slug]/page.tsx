@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { SiteShell } from "@/components/site-shell";
 import { ArrowLink, Container } from "@/components/ui/primitives";
 import { ContactButton } from "@/components/products/contact-button";
+import { ProductDescription } from "@/components/products/product-description";
 import { ProductCard } from "@/components/products/product-card";
 import { ProductGallery } from "@/components/products/product-gallery";
 import { productJsonLd, productMetadata } from "@/lib/product-seo";
@@ -116,10 +117,8 @@ export default async function ProductDetailPage({ params }: Props) {
               )}
 
               {p.description && (
-                <div data-reveal="fade" className="mt-8 space-y-4 text-[14px] leading-7 text-muted">
-                  {p.description.split(/\n\s*\n/).map((para, i) => (
-                    <p key={i}>{para}</p>
-                  ))}
+                <div data-reveal="fade" className="mt-8">
+                  <ProductDescription text={p.description} />
                 </div>
               )}
 
