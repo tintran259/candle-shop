@@ -3,6 +3,7 @@
 import { ConflictException } from '@nestjs/common';
 import type { Material, Prisma } from '../generated/prisma/client.js';
 import { movementId } from '../materials/materials.map.js';
+import { roundQty } from '../common/costs.js';
 
 type Tx = Prisma.TransactionClient;
 type Recipe = { materialId: string; quantity: number }[];
@@ -19,7 +20,7 @@ export async function linesNeeds(tx: Tx, lines: NeedLine[]) {
   const needs = new Map<string, number>();
   for (const l of lines) {
     const recipe: Recipe = Array.isArray(l.recipe) ? (l.recipe as Recipe) : products.filter((r) => r.productId === l.productId);
-    for (const r of recipe) if (r.quantity > 0) needs.set(r.materialId, (needs.get(r.materialId) ?? 0) + r.quantity * l.quantity);
+    for (const r of recipe) if (r.quantity > 0) needs.set(r.materialId, roundQty((needs.get(r.materialId) ?? 0) + r.quantity * l.quantity));
   }
   const materials = await tx.material.findMany({ where: { id: { in: [...needs.keys()] }, tracked: true } });
   for (const id of needs.keys()) if (!materials.some((m) => m.id === id)) needs.delete(id);
@@ -59,8 +60,10 @@ export async function consumeOrder(tx: Tx, order: { id: string; code: string }, 
   const at = new Date();
   for (const m of materials) {
     const need = needs.get(m.id)!;
-    await tx.stockMovement.create({ data: { id: movementId(), materialId: m.id, type: 'order', change: -need, after: m.stock - need, note: `Đơn ${order.code}`, orderCode: order.code, by, at } });
-    await tx.material.update({ where: { id: m.id }, data: { stock: m.stock - need } });
+    await tx.stockMovement.create({
+      data: { id: movementId(), materialId: m.id, type: 'order', change: -need, after: roundQty(m.stock - need), note: `Đơn ${order.code}`, orderCode: order.code, by, at },
+    });
+    await tx.material.update({ where: { id: m.id }, data: { stock: roundQty(m.stock - need) } });
   }
   return Math.round(materials.reduce((s, m) => s + needs.get(m.id)! * (m.unitCost ?? 0), 0));
 }
@@ -75,9 +78,9 @@ export async function restoreOrder(tx: Tx, code: string, by: string) {
     const m = await tx.material.findUnique({ where: { id: mv.materialId } });
     if (!m) continue;
     await tx.stockMovement.create({
-      data: { id: movementId(), materialId: m.id, type: 'in', change: amount, after: m.stock + amount, note: 'Hoàn kho do hủy đơn', orderCode: code, by, at: new Date() },
+      data: { id: movementId(), materialId: m.id, type: 'in', change: amount, after: roundQty(m.stock + amount), note: 'Hoàn kho do hủy đơn', orderCode: code, by, at: new Date() },
     });
-    await tx.material.update({ where: { id: m.id }, data: { stock: m.stock + amount } });
+    await tx.material.update({ where: { id: m.id }, data: { stock: roundQty(m.stock + amount) } });
     count++;
   }
   return count;

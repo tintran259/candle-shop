@@ -9,7 +9,7 @@ import { StockFields } from "@/components/inventory/material/stock-fields";
 import { RecipeField } from "@/components/products/recipe-field";
 import { DrawerFormSkeleton } from "@/components/skeletons";
 import type { InventoryApi } from "@/hooks/use-inventory";
-import { unitLabel } from "@/lib/craft/groups";
+import { roundQty, unitLabel } from "@/lib/craft/groups";
 import { uploadError, uploadImages } from "@/lib/craft/image";
 import { uniqueId } from "@/lib/craft/steps";
 import type { Unit } from "@/lib/craft/types";
@@ -121,8 +121,8 @@ export function MaterialDrawer({ open, material, usage, unsaved = [], api, onClo
     const lines = makes ? cleanRecipe(v.recipe) : [];
     // Thành phẩm sản xuất luôn theo dõi tồn (làm tới đâu cộng tới đó)
     const tracked = makes || v.tracked;
-    const count = !material && makes ? Math.max(0, Math.round(v.makeCount ?? 0)) : 0;
-    const stock = material ? material.stock : !makes && tracked ? Math.max(0, Math.round(v.stock ?? 0)) : 0;
+    const count = !material && makes ? Math.max(0, roundQty(v.makeCount ?? 0)) : 0;
+    const stock = material ? material.stock : !makes && tracked ? Math.max(0, roundQty(v.stock ?? 0)) : 0;
     const next: Omit<Material, "updatedAt"> = {
       id:
         material?.id ??
@@ -140,7 +140,7 @@ export function MaterialDrawer({ open, material, usage, unsaved = [], api, onClo
       tracked,
       // Nguyên liệu mới: tồn ban đầu; đã có: giữ nguyên (đổi qua phiếu kho)
       stock,
-      lowStock: Math.max(0, Math.round(v.lowStock ?? 0)),
+      lowStock: Math.max(0, roundQty(v.lowStock ?? 0)),
       // Theo dõi tồn: giá lấy từ phiếu nhập có tiền / Sửa giá, form giữ nguyên số mới nhất.
       // Không theo dõi: sửa thẳng ở ô Giá nhập (chỉ khi có đụng tới, tránh làm tròn lại giá cũ)
       unitCost: !tracked && form.isFieldTouched("buy") ? purchaseCost(v.unit, v.buy) : material?.unitCost,

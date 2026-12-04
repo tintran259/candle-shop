@@ -1,7 +1,7 @@
 import { Flex, Form, Input, InputNumber, Modal, Segmented, Typography } from "antd";
 import { MaterialSelect } from "@/components/inventory/material-select";
 import { LotPriceInput } from "@/components/inventory/price-inputs";
-import { unitLabel } from "@/lib/craft/groups";
+import { qtyPrecision, roundQty, unitLabel } from "@/lib/craft/groups";
 import { lotPreview, lotTotal, type LotPrice } from "@/lib/costs";
 import { formatCostChange, formatNumber, formatUnitCost } from "@/lib/format";
 import { lotPriceRequired, manualMovements, movementShort, stockAfter, type ManualMovement } from "@/lib/inventory/stock";
@@ -40,7 +40,7 @@ export function MovementModal({ open, materials, preset, onCancel, onSubmit }: P
         layout="vertical"
         preserve={false}
         initialValues={{ materialId: preset?.materialId, type: preset?.type ?? "in" }}
-        onFinish={(v) => onSubmit({ ...v, amount: Math.round(v.amount) })}
+        onFinish={(v) => onSubmit({ ...v, amount: roundQty(v.amount) })}
       >
         <Form.Item name="type" label="Loại phiếu">
           <Segmented<ManualMovement> block options={manualMovements.map((t) => ({ value: t, label: movementShort[t] }))} />
@@ -53,7 +53,7 @@ export function MovementModal({ open, materials, preset, onCancel, onSubmit }: P
           label={type === "adjust" ? "Số đếm thực tế" : "Số lượng"}
           dependencies={["type", "materialId"]}
           rules={[
-            { required: true, type: "number", min: type === "adjust" ? 0 : 1, message: type === "adjust" ? "Nhập số đếm được." : "Nhập số lượng lớn hơn 0." },
+            { required: true, type: "number", min: type === "adjust" ? 0 : 0.01, message: type === "adjust" ? "Nhập số đếm được." : "Nhập số lượng lớn hơn 0." },
             // Không cho xuất quá số đang có (trước đây tự về 0, mất dấu hao hụt thật)
             {
               validator: (_, v: number | undefined) =>
@@ -62,7 +62,7 @@ export function MovementModal({ open, materials, preset, onCancel, onSubmit }: P
           ]}
           extra={type === "adjust" ? "Đặt lại tồn kho bằng số đếm được khi kiểm kê." : undefined}
         >
-          <InputNumber min={0} precision={0} suffix={m ? unitLabel[m.unit] : undefined} style={{ width: "100%" }} />
+          <InputNumber min={0} precision={qtyPrecision(m?.unit)} suffix={m ? unitLabel[m.unit] : undefined} style={{ width: "100%" }} />
         </Form.Item>
         {type === "in" && (
           <Form.Item

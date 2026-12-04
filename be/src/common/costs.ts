@@ -12,9 +12,12 @@ export function averageCost(stock: number, cost: number | null | undefined, quan
   return cents((stock * cost + quantity * price) / (stock + quantity));
 }
 
+// Lượng nguyên liệu (g, ml cho số lẻ: 9,6 ml) giữ 2 chữ số lẻ — tránh số lẻ kiểu 28,799999 khi cộng trừ
+export const roundQty = (n: number) => Math.round(n * 100) / 100;
+
 // Lượng cần cho một mẻ: định mức × số lượng
 export function batchNeeds(recipe: { materialId: string; quantity: number }[], count: number) {
   const needs = new Map<string, number>();
-  for (const r of recipe) if (r.quantity > 0) needs.set(r.materialId, (needs.get(r.materialId) ?? 0) + r.quantity * count);
+  for (const r of recipe) if (r.quantity > 0) needs.set(r.materialId, roundQty((needs.get(r.materialId) ?? 0) + r.quantity * count));
   return needs;
 }

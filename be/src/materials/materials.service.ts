@@ -1,7 +1,7 @@
 // Nguyên liệu trong Kho: tạo, sửa thông tin, xóa. Số tồn và giá nhập chỉ đổi qua phiếu (stock.service.ts),
 // riêng tồn ban đầu khi tạo mới được ghi thành phiếu "Nhập thêm · Tồn ban đầu" (docs/pages/inventory.md)
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { unitPrice } from '../common/costs.js';
+import { roundQty, unitPrice } from '../common/costs.js';
 import { uniqueSlug } from '../common/text.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -59,7 +59,7 @@ export class MaterialsService {
     const made = recipe.length > 0;
     // Thành phẩm sản xuất luôn theo dõi tồn; số lượng ghi bằng phiếu Sản xuất
     const tracked = made || dto.tracked;
-    const stock = tracked ? Math.max(0, Math.round(dto.stock ?? 0)) : 0;
+    const stock = tracked ? Math.max(0, roundQty(dto.stock ?? 0)) : 0;
     if (made && stock > 0) throw new BadRequestException('Thành phẩm sản xuất: ghi số lượng bằng phiếu Sản xuất, không nhập tồn ban đầu.');
     if (dto.openingTotal !== undefined && !stock) throw new BadRequestException('Nhập tồn ban đầu để chia ra giá mỗi đơn vị.');
     const taken = new Set((await tx.material.findMany({ select: { id: true } })).map((m) => m.id));
@@ -77,7 +77,7 @@ export class MaterialsService {
         unit: dto.unit,
         tracked,
         stock,
-        lowStock: Math.max(0, Math.round(dto.lowStock ?? 0)),
+        lowStock: Math.max(0, roundQty(dto.lowStock ?? 0)),
         // Theo dõi tồn: giá ban đầu từ tiền đã trả cho tồn ban đầu. Không theo dõi: nhập thẳng giá
         unitCost: tracked ? (opening ?? null) : (dto.unitCost ?? null),
         ...this.jar(dto.category, dto.jarType, dto.capacity),
@@ -132,7 +132,7 @@ export class MaterialsService {
           category,
           ...(dto.unit !== undefined && { unit: dto.unit }),
           tracked,
-          ...(dto.lowStock !== undefined && { lowStock: Math.max(0, Math.round(dto.lowStock)) }),
+          ...(dto.lowStock !== undefined && { lowStock: Math.max(0, roundQty(dto.lowStock)) }),
           ...(dto.unitCost !== undefined && !tracked && { unitCost: dto.unitCost }),
           ...this.jar(category, dto.jarType === undefined ? m.jarType : dto.jarType, dto.capacity === undefined ? m.capacity : dto.capacity),
           ...(dto.swatch !== undefined && { swatch: clean(dto.swatch) }),

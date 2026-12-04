@@ -4,7 +4,7 @@ import { useState } from "react";
 import { BatchNeeds, BatchPriceInput } from "@/components/inventory/batch-inputs";
 import { LotPriceInput, PurchaseInput } from "@/components/inventory/price-inputs";
 import type { InventoryApi } from "@/hooks/use-inventory";
-import { unitLabel } from "@/lib/craft/groups";
+import { qtyPrecision, unitLabel } from "@/lib/craft/groups";
 import { averageCost, lotPreview, lotTotal, purchaseCost, purchaseFrom, unitPrice, type LotPrice, type Purchase } from "@/lib/costs";
 import { formatCostChange, formatMoney, formatNumber, formatUnitCost } from "@/lib/format";
 import { batchError, batchPlan, batchTotal, isMade, type BatchPrice } from "@/lib/inventory/production";
@@ -112,7 +112,7 @@ export function StockCard({ material, api, onPending }: { material: Material; ap
               <InputNumber
                 aria-label={type === "adjust" ? "Số đếm thực tế" : type === "make" ? "Số lượng sản xuất" : "Số lượng"}
                 min={0}
-                precision={0}
+                precision={qtyPrecision(material.unit)}
                 placeholder={type === "adjust" ? "Số đếm thực tế" : type === "out" ? "Số lượng xuất / hao hụt" : type === "make" ? "Số lượng làm" : "Số lượng nhập"}
                 suffix={unit}
                 value={amount}

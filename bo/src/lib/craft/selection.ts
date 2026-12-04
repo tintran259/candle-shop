@@ -192,6 +192,9 @@ export function describeSelection(config: CraftConfig, selection: CraftSelection
   return parts.join(" · ");
 }
 
+// Làm tròn lên tới 0,1 — làm tròn 3 chữ số trước để 120 × 0,08 = 9,600000001 không thành 9,7
+const ceilTenth = (n: number) => Math.ceil(Math.round(n * 1000) / 100) / 10;
+
 // Một nguyên liệu admin chỉnh được lượng. fallback là lượng mặc định, amount là lượng admin điền
 export type MaterialLine = { stepId: string; optionId: string; name: string; materialId: string; fallback: number; amount?: number };
 
@@ -203,8 +206,8 @@ export const isMixStep = (step: CraftStep) => isWaxStep(step) || step.kind === "
 export function materialLines(config: CraftConfig, selection: CraftSelection, map: MaterialMap) {
   const lines: MaterialLine[] = [];
   const grams = selectedSize(config, selection)?.grams ?? 0;
-  // Nguyên liệu tính theo cái trừ 1; theo g/ml trừ theo khối lượng
-  const byUnit = (id: string | undefined, gramsAmount: number) => (id && map.get(id)?.unit !== "pcs" ? Math.ceil(gramsAmount) : 1);
+  // Nguyên liệu tính theo cái trừ 1; theo g/ml trừ theo khối lượng, làm tròn lên tới 0,1 (9,6 ml giữ 9,6; 9,61 → 9,7)
+  const byUnit = (id: string | undefined, gramsAmount: number) => (id && map.get(id)?.unit !== "pcs" ? ceilTenth(gramsAmount) : 1);
   const push = (step: CraftStep, sel: Exclude<StepSelection, { kind: "vessel" }>, optionId: string, name: string, materialId: string | undefined, fallback: number) => {
     if (materialId && map.get(materialId)?.tracked) lines.push({ stepId: step.id, optionId, name, materialId, fallback, amount: sel.amounts?.[optionId] });
   };

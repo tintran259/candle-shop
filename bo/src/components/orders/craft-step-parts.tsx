@@ -1,6 +1,7 @@
 import { CheckOutlined, LockOutlined } from "@ant-design/icons";
 import { Flex, InputNumber, Typography } from "antd";
 import { amountLines } from "@/lib/craft/amount-lines";
+import { qtyMin, qtyPrecision } from "@/lib/craft/groups";
 import { blendShares, isMixStep, isWaxStep, selectedSize, type CraftSelection, type StepSelection } from "@/lib/craft/selection";
 import { amountBasis } from "@/lib/craft/steps";
 import type { CraftConfig, CraftStep, StepOption } from "@/lib/craft/types";
@@ -71,8 +72,8 @@ export function AmountFields({ step, config, selection, map, onChange }: BodyPro
             <Typography.Text style={{ flex: 1, minWidth: 0, fontSize: 13 }}>{l.name}</Typography.Text>
             <InputNumber
               aria-label={`Lượng ${l.name}`}
-              min={1}
-              precision={0}
+              min={qtyMin(unit)}
+              precision={qtyPrecision(unit)}
               suffix={unit}
               value={l.amount ?? null}
               placeholder={l.fallback ? String(l.fallback) : "Mặc định"}

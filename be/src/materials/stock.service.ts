@@ -1,7 +1,7 @@
 // Phiếu kho: nhập / xuất / kiểm kê, sửa giá nhập, sản xuất theo mẻ. Giống bo/src/hooks/use-inventory.ts.
 // Không sửa, không xóa phiếu — ghi sai thì ghi phiếu ngược lại (docs/pages/inventory.md#phiếu-kho)
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { averageCost, batchNeeds, unitPrice } from '../common/costs.js';
+import { averageCost, batchNeeds, roundQty, unitPrice } from '../common/costs.js';
 import { fold } from '../common/text.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -47,8 +47,8 @@ export class StockService {
       if (dto.type !== 'adjust' && !dto.amount) throw new BadRequestException('Nhập số lượng lớn hơn 0.');
       if (dto.type === 'out' && dto.amount > m.stock) throw new BadRequestException(`Không xuất quá số đang có (còn ${num(m.stock)} ${UNIT[m.unit]}).`);
       if (dto.type === 'in' && dto.lotTotal === undefined) throw new BadRequestException('Nhập tổng tiền đã trả cho lô, hoặc 0 nếu không mất tiền.');
-      const after = Math.max(0, Math.round(dto.type === 'adjust' ? dto.amount : dto.type === 'in' ? m.stock + dto.amount : m.stock - dto.amount));
-      const change = after - m.stock;
+      const after = Math.max(0, roundQty(dto.type === 'adjust' ? dto.amount : dto.type === 'in' ? m.stock + dto.amount : m.stock - dto.amount));
+      const change = roundQty(after - m.stock);
       if (!change && dto.type !== 'adjust') throw new BadRequestException('Số tồn không đổi — nhập số lượng lớn hơn.');
       const total = dto.type === 'in' ? dto.lotTotal : undefined;
       const price = total !== undefined ? unitPrice(total, change) : undefined;
@@ -99,14 +99,14 @@ export class StockService {
       const note = `Làm ${made.name} · ${dto.count} ${UNIT[made.unit]}`;
       const uses = parts
         .filter((p) => p.tracked)
-        .map((p) => ({ id: movementId(), materialId: p.id, type: 'make' as const, change: -needs.get(p.id)!, after: p.stock - needs.get(p.id)!, note, batch, by, at }));
+        .map((p) => ({ id: movementId(), materialId: p.id, type: 'make' as const, change: -needs.get(p.id)!, after: roundQty(p.stock - needs.get(p.id)!), note, batch, by, at }));
       const price = unitPrice(total, dto.count);
       const output = {
         id: movementId(),
         materialId: id,
         type: 'make' as const,
         change: dto.count,
-        after: made.stock + dto.count,
+        after: roundQty(made.stock + dto.count),
         note: dto.note?.trim() || null,
         batch,
         totalCost: total,

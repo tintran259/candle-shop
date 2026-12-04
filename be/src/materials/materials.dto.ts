@@ -67,7 +67,7 @@ export class CostDto {
 }
 
 export class ProduceDto {
-  @IsInt() @Min(1, { message: 'Nhập số lượng sản xuất lớn hơn 0.' }) @Max(100_000) count: number;
+  @IsNumber() @Min(0.01, { message: 'Nhập số lượng sản xuất lớn hơn 0.' }) @Max(100_000) count: number;
   // Tự nhập tổng chi phí cả mẻ. Bỏ trống = theo giá nguyên liệu
   @IsOptional() @IsInt() @Min(0) total?: number;
   @IsOptional() @IsString() @MaxLength(200) note?: string;

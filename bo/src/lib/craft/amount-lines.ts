@@ -20,7 +20,7 @@ export function amountLines(step: CraftStep, config: CraftConfig, selection: Cra
     const o = findOption(step, optionId);
     // Mục không tính tiền theo lượng ("Không mùi", "Đã gồm") thì không có ô
     if (!o || !o.unitPrice || lines.some((l) => l.optionId === optionId)) continue;
-    lines.push({ optionId, name: o.name.vi, amount: sel.amounts?.[optionId], fallback: Math.round(fallback), unit: basis.unit });
+    lines.push({ optionId, name: o.name.vi, amount: sel.amounts?.[optionId], fallback: Math.round(fallback * 10) / 10, unit: basis.unit });
   }
   return lines;
 }

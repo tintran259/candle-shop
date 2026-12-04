@@ -99,7 +99,7 @@ test.describe("Chuyển form ↔ sản phẩm", () => {
       { materialId: "jar-clear-glass-200", quantity: 1 },
       { materialId: "wax-soy", quantity: 80 },
       { materialId: "wax-coconut", quantity: 80 },
-      { materialId: "oil-vanilla", quantity: 13 },
+      { materialId: "oil-vanilla", quantity: 12.8 },
       { materialId: "wick-cotton", quantity: 1 },
       { materialId: "box-gift", quantity: 1 },
     ]);

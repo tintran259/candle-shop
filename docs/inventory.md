@@ -118,7 +118,7 @@ Các mức này dùng chung cho bảng kho, khối "Cần nhập thêm", badge t
 
 Quy tắc:
 
-- `amount` là số nguyên ≥ 0. Số tồn không bao giờ âm.
+- `amount` ≥ 0: nguyên liệu tính theo g / ml nhận số lẻ (BO cho nhập 1 chữ số lẻ, vd 2,5 ml; lưu giữ 2 chữ số lẻ), tính theo cái là số nguyên. Số tồn không bao giờ âm.
 - **Phiếu `in` do admin ghi bắt buộc có `totalCost`** (≥ 0; 0 là hàng tặng, mẫu thử). Thiếu thì từ chối (`400`) để giá vốn không sai lặng lẽ. Phiếu hoàn kho do hủy đơn không cần, giá bình quân giữ nguyên.
 - **Xuất quá số đang có thì từ chối** (`400`), không tự đưa về 0: hao hụt thật phải được ghi đúng số. Đếm lại thấy lệch thì dùng kiểm kê.
 - `change = after − stock` (với `adjust` có thể âm hoặc dương).
@@ -170,7 +170,7 @@ Ví dụ: hũ gốm còn 10 cái 150ml, 0 cái 200ml, 6 cái 250ml. Khách vẫn
 - Đây là lượng mặc định. BO cho admin điền lượng khác theo từng lựa chọn (`amounts` trong lựa chọn của bước, [Trình dựng Thủ công, mục 6](./craft-builder.md#6-lựa-chọn-của-khách)), hũ và nắp thì không. Có `amounts` thì dùng số đó.
 - `load` = tỉ lệ tinh dầu của bước (`step.load`, mặc định 0.08).
 - `percent` là tỉ lệ phối đã quy ra phần trăm ([Trình dựng Thủ công, mục 7.1](./craft-builder.md#71-quy-weight-ra-phần-trăm-blend)).
-- Làm tròn lên (`ceil`) lượng cần của mỗi nguyên liệu cho một hũ.
+- Làm tròn lên tới 0,1 lượng cần của mỗi nguyên liệu g / ml cho một hũ (9,6 ml giữ 9,6; 9,61 → 9,7). Trước 04/12/2026 làm tròn lên số nguyên (9,6 → 10).
 - Không trừ khi: không gắn nguyên liệu, nguyên liệu `tracked = false`, hoặc mục `exclusive` của `blend`.
 - **Nhiều lựa chọn dùng chung một nguyên liệu:** cộng dồn lượng cần trước khi so với tồn kho. Vd hai lựa chọn cùng trỏ `wax-soy` thì cộng cả hai.
 
@@ -181,8 +181,8 @@ Ví dụ một hũ gốm 150ml (120g sáp), có nắp, sáp đậu nành, Vanill
 | `jar-ceramic-150` | 1 cái |
 | `lid-ceramic-150` | 1 cái |
 | `wax-soy` | 120 g |
-| `oil-vanilla` | 120 × 0.08 × 70% = 6.72 → 7 ml |
-| `oil-lavender` | 120 × 0.08 × 30% = 2.88 → 3 ml |
+| `oil-vanilla` | 120 × 0.08 × 70% = 6.72 → 6.8 ml |
+| `oil-lavender` | 120 × 0.08 × 30% = 2.88 → 2.9 ml |
 
 ## 7. Số lượng tối đa & trừ kho theo đơn
 
@@ -236,7 +236,7 @@ Với hũ và nắp, chỉ xét mã **của cỡ đã chọn**. Web hiện "Ch�
 **Kiểm tra dữ liệu:**
 
 - `id` dạng `^[a-z0-9]+(-[a-z0-9]+)*$`, không trùng.
-- `name` không rỗng; `category` và `unit` thuộc danh sách; `stock`, `lowStock`, `amount` là số nguyên ≥ 0.
+- `name` không rỗng; `category` và `unit` thuộc danh sách; `stock`, `lowStock`, `amount` ≥ 0 (g / ml nhận số lẻ, cái là số nguyên).
 - **Đổi `unit` của nguyên liệu đang được dùng** làm thay đổi cách trừ kho (vd từ `pcs` sang `g`). Vẫn cho đổi, nhưng trả kèm cảnh báo; BO đã hiện nhắc nhở này.
 
 **Trang Thủ công dùng kho thế nào:** BE trả cấu hình công khai cho web kèm mức tồn của từng lựa chọn và từng cỡ hũ, thay cho id kho ([Trình dựng Thủ công, mục 9.1](./craft-builder.md#91-api)).

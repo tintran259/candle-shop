@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { mockInventory } from "@/lib/inventory/mock";
 import { averageCost, unitPrice } from "@/lib/costs";
-import { unitLabel } from "@/lib/craft/groups";
+import { roundQty, unitLabel } from "@/lib/craft/groups";
 import { batchNeeds } from "@/lib/inventory/production";
 import type { Inventory, Material, StockMovement } from "@/lib/inventory/types";
 import { guessJar, type ManualMovement } from "@/lib/inventory/stock";
@@ -133,7 +133,7 @@ const move = (materialId: string, type: ManualMovement, amount: number, note?: s
     (inv) => {
       const m = inv.materials.find((x) => x.id === materialId);
       if (!m) return inv;
-      const after = Math.max(0, Math.round(type === "adjust" ? amount : type === "in" ? m.stock + amount : m.stock - amount));
+      const after = Math.max(0, roundQty(type === "adjust" ? amount : type === "in" ? m.stock + amount : m.stock - amount));
       const change = after - m.stock;
       if (!change && type !== "adjust") return inv;
       const total = type === "in" && lotTotal !== undefined && lotTotal >= 0 ? Math.round(lotTotal) : undefined;
@@ -183,7 +183,7 @@ const produce = (materialId: string, count: number, total: number, note?: string
                 materialId: m.id,
                 type: "make" as const,
                 change: -need,
-                after: m.stock - need,
+                after: roundQty(m.stock - need),
                 note: `Làm ${made.name} · ${count} ${unitLabel[made.unit]}`,
                 batch,
                 by: staffName(),
@@ -199,7 +199,7 @@ const produce = (materialId: string, count: number, total: number, note?: string
         materialId,
         type: "make" as const,
         change: count,
-        after: made.stock + count,
+        after: roundQty(made.stock + count),
         note: note?.trim() || undefined,
         batch,
         totalCost: lotTotal,

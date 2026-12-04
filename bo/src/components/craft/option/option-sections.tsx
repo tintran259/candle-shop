@@ -6,7 +6,7 @@ import { MaterialSelect } from "@/components/inventory/material-select";
 import { LotPriceInput } from "@/components/inventory/price-inputs";
 import { lotTotal, unitPrice, type LotPrice } from "@/lib/costs";
 import { formatUnitCost } from "@/lib/format";
-import { unitLabel } from "@/lib/craft/groups";
+import { qtyPrecision, unitLabel } from "@/lib/craft/groups";
 import { lotPriceRequired } from "@/lib/inventory/stock";
 import { unitNames } from "@/lib/craft/groups";
 import type { Material } from "@/lib/inventory/types";
@@ -76,7 +76,7 @@ export function MaterialFields({ materials, materialId }: { materials: Material[
           </Col>
           <Col span={12}>
             <Form.Item name="newStock" label="Tồn ban đầu" extra="Tạo trong Kho cùng tên lựa chọn." style={{ marginBottom: 0 }}>
-              <InputNumber min={0} precision={0} suffix={unitLabel[unit]} style={{ width: "100%" }} />
+              <InputNumber min={0} precision={qtyPrecision(unit)} suffix={unitLabel[unit]} style={{ width: "100%" }} />
             </Form.Item>
           </Col>
           <Col span={24}>

@@ -3,7 +3,7 @@ import { FormSection, SwitchField } from "@/components/form/form-section";
 import { BatchNeeds, BatchPriceInput } from "@/components/inventory/batch-inputs";
 import { SubPanel } from "@/components/inventory/material/parts";
 import { LotPriceInput, PurchaseInput } from "@/components/inventory/price-inputs";
-import { unitLabel } from "@/lib/craft/groups";
+import { qtyPrecision, unitLabel } from "@/lib/craft/groups";
 import type { Unit } from "@/lib/craft/types";
 import { lotPreview, lotTotal, type LotPrice } from "@/lib/costs";
 import { formatMoney, formatUnitCost } from "@/lib/format";
@@ -54,7 +54,7 @@ export function StockFields({ material, made, tracked, unit, makeRule, makeCount
               <Row gutter={[16, 16]}>
                 <Col xs={24} sm={9}>
                   <Form.Item name="makeCount" label="Số lượng sản xuất" rules={[makeRule]} style={{ marginBottom: 0 }}>
-                    <InputNumber min={0} precision={0} suffix={unitLabel[unit]} aria-label="Số lượng sản xuất" style={{ width: "100%" }} />
+                    <InputNumber min={0} precision={qtyPrecision(unit)} suffix={unitLabel[unit]} aria-label="Số lượng sản xuất" style={{ width: "100%" }} />
                   </Form.Item>
                 </Col>
                 <Col xs={24} sm={15}>
@@ -81,7 +81,7 @@ export function StockFields({ material, made, tracked, unit, makeRule, makeCount
               <Row gutter={[16, 16]}>
                 <Col xs={24} sm={9}>
                   <Form.Item name="stock" label="Tồn ban đầu" style={{ marginBottom: 0 }}>
-                    <InputNumber min={0} precision={0} suffix={unitLabel[unit]} style={{ width: "100%" }} />
+                    <InputNumber min={0} precision={qtyPrecision(unit)} suffix={unitLabel[unit]} style={{ width: "100%" }} />
                   </Form.Item>
                 </Col>
                 <Col xs={24} sm={15}>
@@ -110,7 +110,7 @@ export function StockFields({ material, made, tracked, unit, makeRule, makeCount
           <Row gutter={16} style={{ marginTop: made && material ? 0 : 16 }}>
             <Col xs={24} sm={9}>
               <Form.Item name="lowStock" label="Báo sắp hết khi dưới" style={{ marginBottom: 0 }}>
-                <InputNumber min={0} precision={0} suffix={unitLabel[unit]} style={{ width: "100%" }} />
+                <InputNumber min={0} precision={qtyPrecision(unit)} suffix={unitLabel[unit]} style={{ width: "100%" }} />
               </Form.Item>
             </Col>
           </Row>

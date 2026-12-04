@@ -191,8 +191,8 @@ test("Lượng cho 1 hũ: mùi chưa gắn Kho vẫn có ô ml (giá theo ml), �
   const frag = cfg.steps.find((s) => s.id === "fragrance") as OptionStep;
   (frag.options as StepOption[]).find((o) => o.id === "vanilla")!.materialId = undefined;
   const sel = { ...jar200, fragrance: { kind: "blend" as const, items: [{ optionId: "vanilla", weight: 1 }] } };
-  // Mặc định 12,8 ml → ô hiện 13 ml, đơn vị ml theo bước
-  expect(amountLines(frag, cfg, sel, map)).toEqual([{ optionId: "vanilla", name: "Vanilla", amount: undefined, fallback: 13, unit: "ml" }]);
+  // Mặc định 12,8 ml → ô hiện 12,8 ml (giữ 1 chữ số lẻ), đơn vị ml theo bước
+  expect(amountLines(frag, cfg, sel, map)).toEqual([{ optionId: "vanilla", name: "Vanilla", amount: undefined, fallback: 12.8, unit: "ml" }]);
   // Điền 20 ml → 20 × 3.600 = 72.000 ₫
   const withAmount = { ...sel, fragrance: { ...sel.fragrance, amounts: { vanilla: 20 } } };
   expect(amountLines(frag, cfg, withAmount, map)[0].amount).toBe(20);
