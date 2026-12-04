@@ -60,6 +60,7 @@ Bộ nhỏ ở `bo/e2e-be/`, chạy BO **chế độ API** với BE thật — b
 | `session.spec.ts` | Cài đặt › Đăng xuất mọi thiết bị → về trang đăng nhập, token cũ bị 401, đăng nhập lại dùng được |
 | `slow-server.spec.ts` | Request quá 5 giây (giả lập BE đang khởi động) → hiện "Máy chủ đang khởi động…", trả lời xong thì ẩn |
 | `craft.spec.ts` | Sửa giá Sáp ong → bản nháp lưu ở BE (bản web chưa đổi), tải lại không mất → Lưu thay đổi → BE đưa lên bản web, xóa bản nháp |
+| `inventory.spec.ts` | Kho › Thêm thành phẩm Sản xuất kèm mẻ đầu (hai lệnh: tạo tồn 0 → sản xuất), BE sản xuất chậm 4 giây: trong lúc chờ khối Cần nhập thêm không nháy nguyên liệu vừa tạo là "Hết hàng"; BE xong thì tồn 10 |
 
 ## Cấu trúc
 
@@ -83,7 +84,7 @@ Bộ nhỏ ở `bo/e2e-be/`, chạy BO **chế độ API** với BE thật — b
 | [Dashboard](./pages/dashboard.md) | `dashboard`, `dashboard-ui`, `dashboard-money`, `workshop-cost`, `logic/dashboard`, `logic/money` | 13 mục + 6 test | 16 | Tốt |
 | [Đơn hàng](./pages/orders.md) | `orders-*`, `order-changes`, `order-draft`, `shipping`, `workshop-cost`, `price-guards`, `logic/orders`, `logic/order-changes`, `logic/price-guards`, `logic/shipping` | 105 mục + 28 test | 34 | Tốt |
 | [Sản phẩm trưng bày](./pages/products.md) | `products`, `price-guards`, `logic/products`, `logic/price-guards` | 12 test | 15 | Tốt |
-| [Danh mục](./pages/categories.md) | `categories`, `misc-extra` | 21 mục + 1 test | | Tốt |
+| [Danh mục](./pages/categories.md) | `categories`, `categories-sub`, `misc-extra` | 21 mục + 1 test | | Tốt |
 | [Sản phẩm hủy đơn](./pages/cancelled-products.md) | `cancelled-*` | 41 mục + 2 test | | Tốt |
 | [Thủ công](./pages/craft.md) | `craft-*`, `orders-pending`, `storefront-sync`, `price-guards`, `logic/craft-pricing`, `logic/price-guards` | 103 mục + 15 test | 11 | Tốt |
 | [Kho nguyên liệu](./pages/inventory.md) | `inventory`, `inventory-ui`, `production`, `workshop-cost`, `logic/inventory`, `logic/costs-capacity`, `logic/production` | 34 mục + 17 test | 23 | Tốt |

@@ -16,12 +16,14 @@ export type ProductFilters = {
 export const defaultFilters: ProductFilters = { q: "", status: "all", sort: "newest" };
 export type ViewMode = "table" | "grid";
 
-// Tìm không phân biệt dấu: "nen moon" khớp "Moon Morning". review: id các sản phẩm cần xem lại giá
-export function applyFilters(list: Product[], f: ProductFilters, review?: ReadonlyMap<string, unknown>) {
+// Tìm không phân biệt dấu: "nen moon" khớp "Moon Morning". review: id các sản phẩm cần xem lại giá.
+// family: id danh mục và các con của nó — lọc theo danh mục cha gồm cả sản phẩm của danh mục con
+export function applyFilters(list: Product[], f: ProductFilters, review?: ReadonlyMap<string, unknown>, family?: (id: string) => string[]) {
   const q = slugify(f.q);
+  const cats = f.categoryId ? new Set(family ? family(f.categoryId) : [f.categoryId]) : undefined;
   return list
     .filter((p) => f.status === "all" || p.status === f.status)
-    .filter((p) => !f.categoryId || p.categoryId === f.categoryId)
+    .filter((p) => !cats || cats.has(p.categoryId))
     .filter((p) => !f.conceptId || !!p.conceptIds?.includes(f.conceptId))
     .filter((p) => !f.size || p.size === f.size)
     .filter((p) => !f.review || !!review?.has(p.id))

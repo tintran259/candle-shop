@@ -4,7 +4,7 @@ import { ConceptTags } from "@/components/products/concept-select";
 import type { ProductFormValues } from "@/components/products/product-form";
 import { PriceText, ProductBadges, ProductThumb } from "@/components/products/product-view";
 import { useCraftConfig } from "@/hooks/use-craft-config";
-import { buildSize, sizeFromCapacity } from "@/lib/products/build";
+import { buildSize } from "@/lib/products/build";
 import { aromaLevelLabels, sizeLabels } from "@/lib/products/labels";
 import { radius } from "@/theme";
 
@@ -14,7 +14,7 @@ export function ProductPreview() {
   const v = Form.useWatch([], { form, preserve: true }) as ProductFormValues | undefined;
   const { config } = useCraftConfig();
   if (!v) return null;
-  // Cỡ trên web theo dung tích hũ đã chọn
+  // Dung tích hũ đã chọn + cỡ trên web chủ shop chọn
   const capacity = v.build?.selection ? buildSize({ selection: v.build.selection, extras: [] }, config)?.ml : undefined;
   const status = v.active ? "active" : "hidden";
 
@@ -31,7 +31,7 @@ export function ProductPreview() {
             <CategoryTag id={v.categoryId} />
             <ConceptTags ids={v.conceptIds} active={v.active} />
             <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-              {capacity ? `${capacity}ml · cỡ ${sizeLabels[sizeFromCapacity(capacity)].toLowerCase()}` : "Chưa chọn hũ"} · Hương {aromaLevelLabels[v.aromaLevel].toLowerCase()}
+              {[capacity ? `${capacity}ml` : "Chưa chọn hũ", v.size && `cỡ ${sizeLabels[v.size].toLowerCase()}`].filter(Boolean).join(" · ")} · Hương {aromaLevelLabels[v.aromaLevel].toLowerCase()}
               {v.burnTime ? ` · ~${v.burnTime} giờ` : ""}
             </Typography.Text>
           </Flex>

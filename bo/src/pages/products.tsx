@@ -1,4 +1,4 @@
-import { PlusOutlined } from "@ant-design/icons";
+import { EditOutlined, PlusOutlined } from "@ant-design/icons";
 import { Alert, Button, Card, Col, Empty, Flex, Grid, Pagination, Row, Statistic, Typography } from "antd";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
@@ -9,7 +9,9 @@ import { ProductTable } from "@/components/products/product-table";
 import { ProductToolbar } from "@/components/products/product-toolbar";
 import { ProductsSkeleton } from "@/components/skeletons";
 import { useCancelledProducts } from "@/hooks/use-cancelled-products";
+import { useProductDraft } from "@/hooks/use-product-draft";
 import { useProducts } from "@/hooks/use-products";
+import { useCategories } from "@/hooks/use-categories";
 import { useCraftConfig } from "@/hooks/use-craft-config";
 import { useInventory } from "@/hooks/use-inventory";
 import { useSettings } from "@/hooks/use-settings";
@@ -28,6 +30,8 @@ export function ProductsPage() {
   useTitle("Sản phẩm trưng bày");
   const api = useProducts();
   const cancelled = useCancelledProducts();
+  // Sản phẩm đang thêm dở: nút Thêm sản phẩm thành Tiếp tục sản phẩm nháp
+  const { draft } = useProductDraft();
   const screens = Grid.useBreakpoint();
   // ?category= / ?concept= từ trang Danh mục / Concept: mở sẵn bộ lọc theo mục đó
   const [params] = useSearchParams();
@@ -37,7 +41,9 @@ export function ProductsPage() {
   const { settings } = useSettings();
   const review = useMemo(() => productsToReview(api.products, toMap(inventory.materials), { ...settings, shipping: defaultShippingFee(settings) }), [api.products, inventory.materials, settings]);
   // Memo để bảng/lưới (memo) chỉ render lại khi dữ liệu/bộ lọc/trang đổi — không phải khi mở drawer
-  const items = useMemo(() => applyFilters(api.products, filters, review), [api.products, filters, review]);
+  // Lọc theo danh mục cha gồm cả sản phẩm của danh mục con
+  const { family } = useCategories();
+  const items = useMemo(() => applyFilters(api.products, filters, review, family), [api.products, filters, review, family]);
   const pager = usePageQuery(api.loading ? undefined : items.length);
   const { paginationProps, paginate } = pager;
   const pagination = useMemo(() => paginationProps(items.length, "sản phẩm"), [paginationProps, items.length]);
@@ -85,8 +91,8 @@ export function ProductsPage() {
         </div>
         <Flex gap={8} wrap>
           <PriceListButton />
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing("new")}>
-            Thêm sản phẩm
+          <Button type="primary" icon={draft ? <EditOutlined /> : <PlusOutlined />} onClick={() => setEditing("new")}>
+            {draft ? "Tiếp tục sản phẩm nháp" : "Thêm sản phẩm"}
           </Button>
         </Flex>
       </Flex>

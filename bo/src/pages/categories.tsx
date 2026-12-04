@@ -19,7 +19,11 @@ export function CategoriesPage() {
 
   if (api.loading || loading) return <CategoriesSkeleton />;
 
-  const count = (id: string) => products.filter((p) => p.categoryId === id).length;
+  // Danh mục cha: đếm cả sản phẩm của danh mục con (giống bộ lọc trên web)
+  const count = (id: string) => {
+    const ids = new Set(api.family(id));
+    return products.filter((p) => ids.has(p.categoryId)).length;
+  };
   const current = editing && editing !== "new" ? api.byId.get(editing) : undefined;
 
   return (
@@ -29,7 +33,9 @@ export function CategoriesPage() {
           <Typography.Title level={3} style={{ marginBottom: 4 }}>
             Danh mục
           </Typography.Title>
-          <Typography.Text type="secondary">Phân loại sản phẩm trưng bày theo loại hương. Kéo thả để sắp xếp thứ tự trong bộ lọc của web.</Typography.Text>
+          <Typography.Text type="secondary">
+            Phân loại sản phẩm trưng bày theo loại hương, tối đa hai cấp (danh mục cha › danh mục con). Kéo thả để sắp xếp thứ tự trong bộ lọc của web.
+          </Typography.Text>
         </div>
         <Flex gap={8}>
           <Popconfirm title="Khôi phục danh mục mẫu?" description="Các thay đổi trên trình duyệt này sẽ mất." okText="Khôi phục" cancelText="Hủy" onConfirm={api.reset}>

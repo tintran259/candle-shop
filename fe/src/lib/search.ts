@@ -15,7 +15,9 @@ export const fold = (s: string) =>
 export function searchProducts(products: ShopProduct[], categories: ShopCategory[], query: string, concepts: ShopCategory[] = []) {
   const terms = fold(query).split(/\s+/).filter(Boolean);
   if (!terms.length) return products;
-  const catName = new Map(categories.map((c) => [c.id, c.name]));
+  // Danh mục con: tìm được theo cả tên danh mục cha
+  const byId = new Map(categories.map((c) => [c.id, c]));
+  const catName = new Map(categories.map((c) => [c.id, [c.parentId && byId.get(c.parentId)?.name, c.name].filter(Boolean).join(" ")]));
   const conceptName = new Map(concepts.map((c) => [c.id, c.name]));
   return products
     .map((p) => {

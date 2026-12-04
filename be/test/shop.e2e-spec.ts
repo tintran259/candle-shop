@@ -129,3 +129,28 @@ it('Mạng xã hội: lưu ở Cài đặt (thứ tự, tên hiện trống = t�
   await t.put('/api/admin/settings', old).expect(200);
   expect((await t.get('/api/admin/settings').expect(200)).body.socials).toHaveLength(3);
 });
+
+it('GET /api/shop/products: danh mục con kèm parentId, trả cả danh mục cha; cha ẩn thì sản phẩm của con cũng ẩn', async () => {
+  await t.prisma.category.createMany({
+    data: [
+      { id: 'nen-thom', nameVi: 'Nến thơm', nameEn: 'Candles', sortOrder: 0 },
+      { id: 'cha-an', nameVi: 'Cha ẩn', nameEn: 'Hidden parent', hidden: true, sortOrder: 2 },
+    ],
+  });
+  await t.prisma.category.createMany({
+    data: [
+      { id: 'nen-hu', nameVi: 'Nến hũ', nameEn: 'Jar', parentId: 'nen-thom', sortOrder: 1 },
+      { id: 'con-cua-cha-an', nameVi: 'Con của cha ẩn', nameEn: 'Child', parentId: 'cha-an', sortOrder: 3 },
+    ],
+  });
+  await t.prisma.product.create({ data: product('hu', { categoryId: 'nen-hu' }) });
+  await t.prisma.product.create({ data: product('an-theo-cha', { categoryId: 'con-cua-cha-an' }) });
+
+  const r = await t.anon().get('/api/shop/products').expect(200);
+  expect(r.body.products.map((p: { id: string }) => p.id)).toEqual(['hu']);
+  // Cha không có sản phẩm trực tiếp vẫn trả (để web dựng hàng lọc cha › con)
+  expect(r.body.categories).toEqual([
+    { id: 'nen-thom', name: 'Nến thơm', nameEn: 'Candles' },
+    { id: 'nen-hu', name: 'Nến hũ', nameEn: 'Jar', parentId: 'nen-thom' },
+  ]);
+});

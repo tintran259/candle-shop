@@ -162,6 +162,7 @@ export const productsPage = {
   text: "Mỗi hũ nến được đổ tay theo đơn của bạn và hoàn thành trong 2–3 ngày. Chọn mùi hương hợp với khoảnh khắc của bạn.",
   all: "Tất cả",
   allConcepts: "Mọi dịp",
+  subcategories: "Danh mục con",
   soon: "Sắp mở",
   byConcept: "Theo dịp",
   sort: { label: "Sắp xếp", featured: "Nổi bật", priceAsc: "Giá thấp đến cao", priceDesc: "Giá cao đến thấp" },

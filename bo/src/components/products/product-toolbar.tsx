@@ -15,7 +15,7 @@ type Props = {
 
 // Thanh lọc 2 hàng: (1) trạng thái · sắp xếp + kiểu xem, (2) tìm kiếm + bộ lọc thuộc tính
 export function ProductToolbar({ filters, onChange, counts, view, onViewChange }: Props) {
-  const { categories } = useCategories();
+  const categories = useCategories();
   const concepts = useConcepts();
   const set = (patch: Partial<ProductFilters>) => onChange({ ...filters, ...patch });
   const dirty = filters.q || filters.status !== "all" || filters.categoryId || filters.conceptId || filters.size;
@@ -63,7 +63,7 @@ export function ProductToolbar({ filters, onChange, counts, view, onViewChange }
           aria-label="Lọc theo danh mục"
           value={filters.categoryId}
           onChange={(categoryId) => set({ categoryId })}
-          options={categories.map((c) => ({ value: c.id, label: c.name.vi }))}
+          options={categories.tree.map((c) => ({ value: c.id, label: categories.path(c.id) }))}
           style={{ flex: "0 1 160px", minWidth: 130 }}
         />
         <Select

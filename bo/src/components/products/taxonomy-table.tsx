@@ -27,29 +27,52 @@ function SortableRow(props: HTMLAttributes<HTMLTableRowElement> & { "data-row-ke
 // Bảng danh mục / concept: kéo thả thứ tự (thứ tự trong bộ lọc của web), số sản phẩm, hiện trên web, sửa, xóa
 export function TaxonomyTable({ api, kind, count, onEdit }: Props) {
   const { message } = App.useApp();
-  const { items } = api;
+  // Danh mục: con xếp ngay dưới cha
+  const items = kind.nested ? api.tree : api.items;
+  const childCount = (id: string) => (kind.nested ? api.items.filter((c) => c.parentId === id).length : 0);
+  // Kéo thả chỉ trong cùng cấp (cha với cha, con với con cùng cha) — thả khác cấp thì bỏ qua
+  const move = (id: string, to: string) => (!kind.nested || (api.byId.get(id)?.parentId ?? null) === (api.byId.get(to)?.parentId ?? null) ? api.move(id, to) : true);
+
+  const compact = useCompactTable();
+  const products = (c: Taxonomy) => {
+    const n = count(c.id);
+    return n ? <Link to={kind.productsHref(c.id)}>{n} sản phẩm</Link> : <Typography.Text type="secondary">Chưa có</Typography.Text>;
+  };
 
   const remove = (c: Taxonomy) => {
     api.remove(c.id);
     message.success(`Đã xóa ${c.name.vi}`);
   };
 
-  const compact = useCompactTable();
   const columns: TableProps<Taxonomy>["columns"] = [
     { key: "sort", width: 56, align: "center", render: (_, c) => <DragHandle name={c.name.vi} /> },
     {
       title: capitalize(kind.noun),
       key: "name",
-      render: (_, c) => (
-        <Flex vertical gap={4} align="flex-start">
-          <Tag color={c.color} style={{ marginInlineEnd: 0 }}>
-            {c.name.vi}
-          </Tag>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            EN: {c.name.en}
-          </Typography.Text>
-        </Flex>
-      ),
+      render: (_, c) => {
+        const parent = c.parentId ? api.byId.get(c.parentId) : undefined;
+        return (
+          // Danh mục con: thụt vào, ghi cha. Điện thoại: số sản phẩm nằm trong khối thụt (cùng lề với tên), dòng phụ chỉ ghi cha cho gọn
+          <Flex gap={8} align="flex-start" style={parent ? { paddingInlineStart: compact ? 8 : 20 } : undefined}>
+            {parent && (
+              <Typography.Text type="secondary" aria-hidden>
+                ↳
+              </Typography.Text>
+            )}
+            <Flex vertical gap={4} align="flex-start">
+              <Tag color={c.color} style={{ marginInlineEnd: 0 }}>
+                {c.name.vi}
+              </Tag>
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                {parent ? `Thuộc ${parent.name.vi}` : ""}
+                {parent && !compact ? " · " : ""}
+                {parent && compact ? "" : `EN: ${c.name.en}`}
+              </Typography.Text>
+              {compact && kind.nested && products(c)}
+            </Flex>
+          </Flex>
+        );
+      },
     },
     ...(kind.dates
       ? [
@@ -78,26 +101,45 @@ export function TaxonomyTable({ api, kind, count, onEdit }: Props) {
       title: "Sản phẩm",
       key: "products",
       align: "right",
-      render: (_, c) => {
-        const n = count(c.id);
-        return n ? <Link to={kind.productsHref(c.id)}>{n} sản phẩm</Link> : <Typography.Text type="secondary">Chưa có</Typography.Text>;
-      },
+      render: (_, c) => products(c),
     },
     {
-      title: "Hiện trên web",
+      // Điện thoại: cột hẹp — tiêu đề ngắn một dòng (dài thì xuống 3 dòng chồng lên nhau)
+      title: compact ? <span style={{ whiteSpace: "nowrap" }}>Trên web</span> : "Hiện trên web",
       key: "hidden",
       align: "center",
-      render: (_, c) => <Switch size="small" checked={!c.hidden} onChange={(on) => api.patch(c.id, { hidden: !on })} aria-label={`Hiện trên web: ${c.name.vi}`} />,
+      render: (_, c) => {
+        const parentHidden = !!c.parentId && !!api.byId.get(c.parentId)?.hidden;
+        const toggle = <Switch size="small" checked={!c.hidden} onChange={(on) => api.patch(c.id, { hidden: !on })} aria-label={`Hiện trên web: ${c.name.vi}`} />;
+        // Cha đang ẩn thì con cũng ẩn trên web
+        return parentHidden ? (
+          <Tooltip title={`${capitalize(kind.noun)} cha đang ẩn nên ${kind.noun} này cũng không hiện trên web.`}>
+            <Flex vertical gap={2} align="center">
+              {toggle}
+              <Typography.Text type="secondary" style={{ fontSize: 11 }}>
+                Ẩn theo cha
+              </Typography.Text>
+            </Flex>
+          </Tooltip>
+        ) : (
+          toggle
+        );
+      },
     },
     {
       key: "actions",
       width: 96,
       render: (_, c) => {
         const n = count(c.id);
+        const kids = childCount(c.id);
         return (
           <Flex gap={4} justify="flex-end">
             <Button type="text" icon={<EditOutlined />} aria-label={`Sửa ${c.name.vi}`} onClick={() => onEdit(c.id)} />
-            {n && !kind.removeWhenUsed ? (
+            {kids ? (
+              <Tooltip title={`Còn ${kids} ${kind.noun} con. Chuyển ${kind.noun} con sang mục khác hoặc xóa chúng trước.`}>
+                <Button type="text" icon={<DeleteOutlined />} disabled aria-label={`Không xóa được ${c.name.vi}`} />
+              </Tooltip>
+            ) : n && !kind.removeWhenUsed ? (
               // Danh mục còn sản phẩm thì không xóa — tránh sản phẩm mất danh mục; ẩn khỏi web thay vào đó
               <Tooltip title={`Còn ${n} sản phẩm thuộc ${kind.noun} này. Chuyển sang ${kind.noun} khác hoặc tắt "Hiện trên web".`}>
                 <Button type="text" icon={<DeleteOutlined />} disabled aria-label={`Không xóa được ${c.name.vi}`} />
@@ -121,10 +163,10 @@ export function TaxonomyTable({ api, kind, count, onEdit }: Props) {
   ];
 
   return (
-    <SortableList ids={items.map((c) => c.id)} name={(id) => api.byId.get(id)?.name.vi ?? ""} onMove={api.move}>
+    <SortableList ids={items.map((c) => c.id)} name={(id) => api.byId.get(id)?.name.vi ?? ""} onMove={move}>
       <Table
         rowKey="id"
-        columns={compact ? compactColumns(columns, "name", ["season", "products"], ["sort", "hidden", "actions"]) : columns}
+        columns={compact ? compactColumns(columns, "name", kind.nested ? ["season"] : ["season", "products"], ["sort", "hidden", "actions"]) : columns}
         dataSource={items}
         components={{ body: { row: SortableRow } }}
         size={compact ? "small" : undefined}

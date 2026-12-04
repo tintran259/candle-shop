@@ -291,7 +291,13 @@ describe('Đơn nháp, thông báo đã đọc', () => {
     expect((await t.get('/api/admin/order-draft').expect(200)).body).toEqual({});
     const d = await t.put('/api/admin/order-draft', { values: { name: 'Vy', lines: [product(1)] } }).expect(200);
     expect(d.body.values).toEqual({ name: 'Vy', lines: [product(1)] });
+    // Sản phẩm nháp chung bảng nhưng riêng bản: xóa đơn nháp không mất sản phẩm nháp và ngược lại
+    expect((await t.get('/api/admin/product-draft').expect(200)).body).toEqual({});
+    await t.put('/api/admin/product-draft', { values: { name: 'Nến thử', size: 'small' } }).expect(200);
     await t.del('/api/admin/order-draft').expect(204);
+    expect((await t.get('/api/admin/product-draft').expect(200)).body.values).toEqual({ name: 'Nến thử', size: 'small' });
+    await t.del('/api/admin/product-draft').expect(204);
+    expect((await t.get('/api/admin/product-draft').expect(200)).body).toEqual({});
     await t.post('/api/admin/notifications/read', { ids: ['low-soy', 'order-1'] }).expect(200);
     expect((await t.post('/api/admin/notifications/read', { ids: ['low-soy'] }).expect(200)).body).toEqual(['low-soy', 'order-1']);
   });

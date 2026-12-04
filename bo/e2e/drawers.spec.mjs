@@ -49,13 +49,17 @@ test("Kiểm tra chức năng sau khi tối ưu drawer", async ({ t }) => {
   const again = await ev(`document.querySelector('.ant-drawer-open input#name').value`);
   ok("sản phẩm: mở lại cùng mục là dữ liệu gốc", again === original, `${original} / ${again}`);
   await close();
-  // Thêm mới 2 lần liên tiếp: form trống
+  // Thêm mới: đóng là giữ nháp (không hỏi), mở lại điền tiếp; Bỏ nháp thì lần sau form trống
   await ev(`[...document.querySelectorAll('main button')].find(b=>b.innerText.includes('Thêm sản phẩm')).click()`); await sleep(1000);
-  await ev(setName); await sleep(200);
-  await ev(`[...document.querySelectorAll('.ant-drawer-open .ant-drawer-footer button')].find(b=>b.innerText.trim()==='Hủy').click()`); await sleep(500);
-  await ev(`[...document.querySelectorAll('.ant-modal-confirm button')].find(b=>b.innerText.includes('Bỏ thay đổi')).click()`); await sleep(900);
+  await ev(setName); await sleep(700);
+  await ev(`[...document.querySelectorAll('.ant-drawer-open .ant-drawer-footer button')].find(b=>b.innerText.trim()==='Hủy').click()`); await sleep(900);
+  ok("sản phẩm: đóng thêm mới không hỏi", (await title()) === "đóng");
+  await ev(`[...document.querySelectorAll('main button')].find(b=>b.innerText.includes('Tiếp tục sản phẩm nháp')).click()`); await sleep(1000);
+  ok("sản phẩm: mở lại điền tiếp nháp", (await ev(`document.querySelector('.ant-drawer-open input#name').value`)) !== "");
+  await ev(`[...document.querySelectorAll('.ant-drawer-open .ant-drawer-footer button')].find(b=>b.innerText.trim()==='Bỏ nháp').click()`); await sleep(500);
+  await ev(`[...document.querySelectorAll('.ant-modal-confirm button')].find(b=>b.innerText.includes('Bỏ nháp')).click()`); await sleep(900);
   await ev(`[...document.querySelectorAll('main button')].find(b=>b.innerText.includes('Thêm sản phẩm')).click()`); await sleep(1000);
-  ok("sản phẩm: thêm mới lần 2 form trống", (await ev(`document.querySelector('.ant-drawer-open input#name').value`)) === "");
+  ok("sản phẩm: bỏ nháp rồi thêm mới là form trống", (await ev(`document.querySelector('.ant-drawer-open input#name').value`)) === "");
   await close();
   // Lưu sản phẩm cập nhật bảng
   await ev(`${editBtn}.click()`); await sleep(1000);

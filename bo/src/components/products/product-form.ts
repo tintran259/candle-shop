@@ -3,8 +3,8 @@ import { slugify } from "@/lib/craft/groups";
 import type { CancelledProduct } from "@/lib/cancelled/types";
 import type { CraftConfig } from "@/lib/craft/types";
 import type { MaterialMap } from "@/lib/inventory/stock";
-import { buildSize, emptyBuild, recipeFromBuild, sizeFromCapacity, waxTypeOf, type ExtraLine, type ProductBuild } from "@/lib/products/build";
-import type { AromaLevel, Product, RecipeLine } from "@/lib/products/types";
+import { buildCapacity, buildSize, emptyBuild, recipeFromBuild, sizeFromCapacity, waxTypeOf, type ExtraLine, type ProductBuild } from "@/lib/products/build";
+import type { AromaLevel, Product, ProductSize, RecipeLine } from "@/lib/products/types";
 
 // Trong form: dòng phụ kiện có thể đang trống
 export type BuildValues = {
@@ -22,6 +22,8 @@ export type ProductFormValues = {
   categoryId?: string;
   conceptIds: string[];
   aromaLevel: AromaLevel;
+  // Cỡ trên web (Nhỏ / Vừa / Lớn): chủ shop tự chọn, form gợi ý theo dung tích hũ. Sản phẩm mới để trống tới khi chọn
+  size?: ProductSize;
   scent?: string;
   burnTime?: number | null;
   // Chọn theo các bước Thủ công + phụ kiện khác — công thức suy ra từ đây
@@ -52,6 +54,7 @@ export function toFormValues(p: Product | undefined, config: CraftConfig): Produ
     categoryId: p?.categoryId,
     conceptIds: p?.conceptIds ?? [],
     aromaLevel: p?.aromaLevel ?? "medium",
+    size: p?.size,
     scent: p?.scent,
     burnTime: p?.burnTime ?? null,
     build: buildOf(p, config),
@@ -92,14 +95,13 @@ export const cleanBuild = (b: BuildValues): ProductBuild => ({
     })),
 });
 
-// config, map: để tính công thức, cỡ trên web (dung tích hũ), loại sáp, giờ cháy theo cỡ
+// config, map: để tính công thức, loại sáp, giờ cháy theo cỡ hũ (cỡ trên web do chủ shop chọn; thiếu thì theo dung tích hũ)
 export function fromFormValues(v: ProductFormValues, previous: Product | undefined, config: CraftConfig, map: MaterialMap): Product {
   const slug = slugify(v.slug || v.name);
   const build = cleanBuild(v.build);
   const recipe = recipeFromBuild(build, config, map);
   const size = buildSize(build, config);
-  // Chưa chọn hũ theo bước (công thức cũ ở phụ kiện khác): lấy dung tích của mã hũ trong công thức
-  const capacity = size?.ml ?? build.extras.map((e) => map.get(e.materialId)).find((m) => m?.jarType)?.capacity;
+  const capacity = buildCapacity(build, config, map);
   return {
     // Sản phẩm mới lấy slug làm id; sửa thì giữ id cũ dù đổi slug
     id: previous?.id ?? slug,
@@ -112,7 +114,7 @@ export function fromFormValues(v: ProductFormValues, previous: Product | undefin
     categoryId: v.categoryId ?? "",
     conceptIds: v.conceptIds ?? [],
     aromaLevel: v.aromaLevel,
-    size: capacity ? sizeFromCapacity(capacity) : (previous?.size ?? "medium"),
+    size: v.size ?? (capacity ? sizeFromCapacity(capacity) : (previous?.size ?? "medium")),
     scent: clean(v.scent),
     waxType: waxTypeOf(build, config) ?? previous?.waxType,
     // Để trống thì theo giờ cháy đã đo của cỡ hũ

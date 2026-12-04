@@ -10,7 +10,7 @@ import { ProductCard } from "@/components/products/product-card";
 import { ProductGallery } from "@/components/products/product-gallery";
 import { productJsonLd, productMetadata } from "@/lib/product-seo";
 import { care, productDetail as t, productsPage } from "@/content/home";
-import { aromaLabels, formatDay, formatPrice, withoutDataImages, saleEndsOn, getShopContact, getShopProducts, productAlt, sizeLabels, suggestProducts, zaloUrl } from "@/lib/shop";
+import { aromaLabels, categoryPath, formatDay, formatPrice, withoutDataImages, saleEndsOn, getShopContact, getShopProducts, productAlt, sizeLabels, suggestProducts, zaloUrl } from "@/lib/shop";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -29,7 +29,8 @@ export default async function ProductDetailPage({ params }: Props) {
   const [{ data, product: p }, contact] = await Promise.all([load((await params).slug), getShopContact()]);
   if (!data || !p) notFound();
 
-  const category = data.categories.find((c) => c.id === p.categoryId);
+  // Danh mục con: kèm danh mục cha (breadcrumb Cha / Con, chữ nhỏ trên tên "Cha · Con")
+  const { category, parent } = categoryPath(data.categories, p.categoryId);
   const concepts = data.concepts.filter((c) => p.conceptIds.includes(c.id));
   const until = saleEndsOn(p, data.concepts);
   const names = new Map(data.categories.map((c) => [c.id, c.name]));
@@ -44,7 +45,7 @@ export default async function ProductDetailPage({ params }: Props) {
     [t.specs.burn, p.burnTime && t.burn(p.burnTime)],
   ].filter((r): r is [string, string] => !!r[1]);
   // Dữ liệu có cấu trúc cho máy tìm kiếm (Google hiện giá, ảnh, breadcrumb) — lib/product-seo.ts
-  const ld = productJsonLd(p, category);
+  const ld = productJsonLd(p, category, parent);
 
   return (
     <SiteShell>
@@ -53,7 +54,11 @@ export default async function ProductDetailPage({ params }: Props) {
         <Container>
           <nav aria-label="Breadcrumb" data-reveal="fade">
             <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] tracking-[0.12em] text-muted uppercase">
-              {[{ label: t.home, href: "/" }, { label: t.products, href: "/products" }, ...(category ? [{ label: category.name, href: `/products?category=${category.id}` }] : [])].map((c) => (
+              {[
+                { label: t.home, href: "/" },
+                { label: t.products, href: "/products" },
+                ...[parent, category].filter((c) => !!c).map((c) => ({ label: c.name, href: `/products?category=${c.id}` })),
+              ].map((c) => (
                 <li key={c.href} className="flex items-center gap-2">
                   <Link href={c.href} className="py-2 transition-colors hover:text-wine">
                     {c.label}
@@ -86,7 +91,7 @@ export default async function ProductDetailPage({ params }: Props) {
             <div className="md:sticky md:top-28 md:self-start">
               {category && (
                 <p data-reveal="fade" className="eyebrow">
-                  {category.name}
+                  {parent ? `${parent.name} · ${category.name}` : category.name}
                 </p>
               )}
               <h1 id="product-title" data-reveal="lines" className="display mt-3 text-[clamp(40px,4.4vw,64px)] leading-[1.05] text-wine">

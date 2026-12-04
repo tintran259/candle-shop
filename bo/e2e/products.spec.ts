@@ -164,7 +164,16 @@ test("Thêm sản phẩm: slug theo tên, nguyên liệu chọn giống nến t�
   await pickBasics(d);
   const summary = d.getByRole("group", { name: "Tóm tắt nguyên liệu" });
   await expect(summary).toContainText("Thủy tinh trong 150ml");
-  await expect(summary).toContainText("Cỡ trên web: Nhỏ (150ml, 120 g sáp");
+  await expect(summary).toContainText("Hũ 150ml, 120 g sáp");
+  // Kích cỡ trên web do chủ shop chọn: chưa chọn thì báo lỗi, có gợi ý theo dung tích hũ
+  const sizeItem = d.locator(".ant-form-item").filter({ hasText: "Kích cỡ trên web" });
+  await expect(sizeItem).toContainText("Chọn kích cỡ.");
+  await expect(sizeItem).toContainText("Gợi ý theo hũ 150ml: Nhỏ");
+  await sizeItem.getByText("Vừa", { exact: true }).click();
+  await expect(d.getByRole("region", { name: "Xem trước" })).toContainText("150ml · cỡ vừa");
+  await sizeItem.getByRole("button", { name: "Dùng gợi ý" }).click();
+  await expect(d.getByRole("region", { name: "Xem trước" })).toContainText("150ml · cỡ nhỏ");
+  await expect(sizeItem.getByRole("button", { name: "Dùng gợi ý" })).toHaveCount(0);
   await expect(summary.getByRole("list", { name: "Công thức 1 cây" })).toContainText("Sáp đậu nành");
   await expect(summary.getByRole("status")).toContainText("Kho đủ làm");
   await expect(d.getByRole("group", { name: "Giá vốn 1 cây" })).toContainText("Vốn");
@@ -183,7 +192,7 @@ test("Thêm sản phẩm: slug theo tên, nguyên liệu chọn giống nến t�
     price: 500_000,
     salePrice: 400_000,
     categoryId: "nature",
-    // Công thức suy ra từ lựa chọn; cỡ trên web theo dung tích, loại sáp theo tên sáp, giờ cháy theo cỡ
+    // Công thức suy ra từ lựa chọn; cỡ trên web theo lựa chọn ở trên, loại sáp theo tên sáp, giờ cháy theo cỡ
     recipe: [
       { materialId: "jar-clear-glass-150", quantity: 1 },
       { materialId: "wax-soy", quantity: 120 },
@@ -196,6 +205,9 @@ test("Thêm sản phẩm: slug theo tên, nguyên liệu chọn giống nến t�
     isNew: true,
   });
   await expect(stat(page, "Sản phẩm")).toHaveText("9");
+  // Thêm xong thì xóa nháp
+  await expect(page.getByRole("button", { name: "plus Thêm sản phẩm" })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("bo-product-draft-v1"))).toBeNull();
 });
 
 test("Slug trùng sản phẩm khác bị chặn", async ({ page }) => {
@@ -205,6 +217,7 @@ test("Slug trùng sản phẩm khác bị chặn", async ({ page }) => {
   await d.locator(".ant-drawer-footer").getByRole("button", { name: "Thêm sản phẩm" }).click();
   // Thiếu ảnh và công thức báo trước; slug trùng báo khi các ô khác hợp lệ
   await pickBasics(d, "Hũ thiếc", "Sáp dừa");
+  await d.locator(".ant-form-item").filter({ hasText: "Kích cỡ trên web" }).getByText("Lớn", { exact: true }).click();
   await d.locator("#price").fill("300000");
   await d.locator("input[type=file]").setInputFiles({ name: "nen.png", mimeType: "image/png", buffer: PNG });
   await d.locator(".ant-drawer-footer").getByRole("button", { name: "Thêm sản phẩm" }).click();
@@ -288,6 +301,14 @@ test("Drawer sản phẩm: máy tính rộng hai cột (giá đứng yên bên p
   const side = d.getByRole("complementary", { name: "Giá sản phẩm" });
   await expect(side.getByLabel("Giá bán")).toBeVisible();
   await expect(side.getByRole("group", { name: "Tóm tắt nguyên liệu" })).toBeVisible();
+  // Chờ drawer trượt vào xong (đo lúc đang trượt thì hai lần đo lệch nhau)
+  await expect
+    .poll(async () => {
+      const x = (await side.boundingBox())!.x;
+      await page.waitForTimeout(150);
+      return (await side.boundingBox())!.x === x;
+    })
+    .toBe(true);
   // Cột phải nằm bên phải tên sản phẩm, cuộn xuống vẫn ở chỗ cũ
   const name = await d.getByLabel("Tên sản phẩm").boundingBox();
   const before = await side.boundingBox();

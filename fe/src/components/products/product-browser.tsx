@@ -1,15 +1,17 @@
 "use client";
-// Duyệt sản phẩm: hàng Concept (dịp lễ, nút viền — chỉ khi có concept) phía trên hàng Danh mục (tab gạch chân), kèm số mẫu; sắp xếp (Nổi bật / giá),
+// Duyệt sản phẩm: hàng Concept (dịp lễ, nút viền — chỉ khi có concept) phía trên hàng Danh mục (tab gạch chân, chỉ danh mục cấp trên cùng), kèm số mẫu;
+// chọn danh mục có danh mục con thì hiện thêm hàng danh mục con (lọc theo cha gồm cả sản phẩm của các con); sắp xếp (Nổi bật / giá),
 // lưới thẻ, phân trang (tối đa 9 mẫu / trang). Đổi concept thì danh mục về Tất cả (số đếm danh mục tính trong concept đang chọn).
 // Đổi bộ lọc / cách sắp xếp thì về trang 1; chuyển trang thì cuộn lên đầu danh sách. Thẻ hiện lại so le mỗi lần đổi (GSAP; giảm chuyển động thì hiện ngay).
 // Bộ lọc, sắp xếp, trang nằm trên URL (use-list-params.ts). Không tải được dữ liệu thì hiện thông báo + nút tải lại
 import { useMemo, useRef } from "react";
 import { productsPage as t } from "@/content/home";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
-import { isUpcoming, type ShopData } from "@/lib/shop";
+import { inCategory, isUpcoming, type ShopData } from "@/lib/shop";
 import { cx } from "@/components/ui/primitives";
 import { ProductCard } from "@/components/products/product-card";
 import { Pagination } from "@/components/products/pagination";
+import { SubcategoryNav } from "./subcategory-nav";
 import { SortSelect } from "@/components/products/sort-select";
 import { ConceptEmpty } from "@/components/products/concept-empty";
 import { ShopEmpty } from "@/components/products/shop-empty";
@@ -28,11 +30,11 @@ export function ProductBrowser({ data, contactUrl }: { data: ShopData | null; co
   const found = useMemo(() => (query ? searchProducts(data?.products ?? [], data?.categories ?? [], query, data?.concepts) : (data?.products ?? [])), [data, query]);
   const inConcept = useMemo(() => found.filter((p) => concept === "all" || p.conceptIds.includes(concept)), [found, concept]);
   const list = useMemo(() => {
-    const items = inConcept.filter((p) => category === "all" || p.categoryId === category);
+    const items = inConcept.filter((p) => category === "all" || inCategory(data?.categories ?? [], p.categoryId, category));
     if (sort === "priceAsc") return [...items].sort((a, b) => price(a) - price(b));
     if (sort === "priceDesc") return [...items].sort((a, b) => price(b) - price(a));
     return items;
-  }, [inConcept, category, sort]);
+  }, [inConcept, category, sort, data]);
 
   const size = t.pageSize;
   const pages = Math.max(1, Math.ceil(list.length / size));
@@ -69,7 +71,22 @@ export function ProductBrowser({ data, contactUrl }: { data: ShopData | null; co
   const names = new Map(data.categories.map((c) => [c.id, c.name]));
   const withCount = <T extends { id: string }>(all: T[], items: typeof found, match: (p: (typeof found)[number], id: string) => boolean) =>
     [{ id: "all", name: t.all, count: items.length }, ...all.map((c) => ({ ...c, count: items.filter((p) => match(p, c.id)).length }))].filter((c) => c.id === "all" || c.count > 0);
-  const tabs = withCount(data.categories, inConcept, (p, id) => p.categoryId === id);
+  const match = (p: (typeof found)[number], id: string) => inCategory(data.categories, p.categoryId, id);
+  const tabs = withCount(
+    data.categories.filter((c) => !c.parentId),
+    inConcept,
+    match,
+  );
+  // Danh mục cấp trên cùng đang chọn (chọn danh mục con thì tab cha sáng) và các danh mục con có mẫu của nó
+  const top = category === "all" ? "all" : (data.categories.find((c) => c.id === category)?.parentId ?? category);
+  const subs =
+    top === "all"
+      ? []
+      : withCount(
+          data.categories.filter((c) => c.parentId === top),
+          inConcept,
+          match,
+        ).slice(1);
   // Hàng concept giữ cả concept chưa có mẫu (sắp mở / chưa có mẫu) — chọn vào thì hiện đếm ngược / thông báo
   const concepts = [{ id: "all", name: t.all, count: found.length }, ...data.concepts.map((c) => ({ ...c, count: found.filter((p) => p.conceptIds.includes(c.id)).length }))];
   const emptyConcept = concept !== "all" && !inConcept.length && !query ? data.concepts.find((c) => c.id === concept) : undefined;
@@ -101,26 +118,38 @@ export function ProductBrowser({ data, contactUrl }: { data: ShopData | null; co
             </ul>
           </div>
         )}
-        <div className={cx("flex flex-col gap-4 border-rule md:flex-row md:items-end md:justify-between md:border-b", concepts.length > 1 ? "mt-8" : "mt-12 md:mt-16", emptyConcept && "hidden")}>
-          {/* Danh mục: vuốt ngang trên màn hẹp */}
-          <div className="-mx-5 overflow-x-auto border-b border-rule px-5 [scrollbar-width:none] md:mx-0 md:border-0 md:px-0">
+        {/* Lưới: điện thoại tab → danh mục con → sắp xếp; máy tính hàng 1 tab | sắp xếp (chung đường kẻ), hàng 2 danh mục con */}
+        <div className={cx("grid md:grid-cols-[minmax(0,1fr)_auto]", concepts.length > 1 ? "mt-8" : "mt-12 md:mt-16", emptyConcept && "hidden")}>
+          {/* Danh mục: vuốt ngang trên màn hẹp. Đường kẻ vẽ bằng bóng đổ bên trong (viền thật nằm ngoài vùng cuộn nên gạch chân tab đang chọn bị cắt mất) */}
+          <div className="-mx-5 overflow-x-auto px-5 shadow-[inset_0_-1px_0_var(--color-rule)] [scrollbar-width:none] md:mx-0 md:px-0">
             <ul className="flex gap-7 whitespace-nowrap">
               {tabs.map((c) => (
                 <li key={c.id}>
                   <button
                     type="button"
-                    aria-pressed={category === c.id}
+                    aria-pressed={top === c.id}
                     onClick={() => update({ category: c.id, page: undefined })}
-                    className={cx("group relative py-4 text-[11px] tracking-[0.12em] uppercase transition-colors duration-300", category === c.id ? "text-wine" : "text-muted hover:text-ink")}
+                    className={cx("group relative py-4 text-[11px] tracking-[0.12em] uppercase transition-colors duration-300", top === c.id ? "text-wine" : "text-muted hover:text-ink")}
                   >
                     {c.name} <span className="tabular-nums">({c.count})</span>
-                    <span className={cx("absolute inset-x-0 -bottom-px h-px origin-left bg-wine transition-transform duration-500", category === c.id ? "scale-x-100" : "scale-x-0")} />
+                    <span className={cx("absolute inset-x-0 bottom-0 h-px origin-left bg-wine transition-transform duration-500", top === c.id ? "scale-x-100" : "scale-x-0")} />
                   </button>
                 </li>
               ))}
             </ul>
           </div>
-          <div className="flex items-center justify-between gap-6 pb-4 md:justify-end">
+          {subs.length > 0 && (
+            <div className="border-b border-rule/60 md:order-last md:col-span-2 md:border-0">
+              <SubcategoryNav
+                label={t.subcategories}
+                parent={tabs.find((c) => c.id === top)?.name ?? ""}
+                items={[{ id: top, name: t.all, count: inConcept.filter((p) => match(p, top)).length }, ...subs]}
+                active={category}
+                onSelect={(id) => update({ category: id, page: undefined })}
+              />
+            </div>
+          )}
+          <div className="flex items-center justify-between gap-6 py-4 md:items-end md:justify-end md:border-b md:border-rule md:pt-0">
             <p className="text-[11px] text-muted tabular-nums" aria-live="polite">
               {pages > 1 ? t.range((current - 1) * size + 1, (current - 1) * size + shown.length, list.length) : t.count(list.length)}
             </p>

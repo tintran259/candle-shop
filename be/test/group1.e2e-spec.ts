@@ -56,7 +56,15 @@ describe('Cài đặt', () => {
   it('chặn: tắt hết phương thức, tên trùng, link thiếu {code}, mức cọc ngoài 1–99', async () => {
     await t.put('/api/admin/settings', settings({ shippingOptions: [{ id: 'a', name: 'A', fee: 0, days: 1, enabled: false }] })).expect(400);
     await t
-      .put('/api/admin/settings', settings({ shippingOptions: [{ id: 'a', name: 'Nhanh', fee: 0, days: 1, enabled: true }, { id: 'b', name: ' nhanh ', fee: 0, days: 1, enabled: true }] }))
+      .put(
+        '/api/admin/settings',
+        settings({
+          shippingOptions: [
+            { id: 'a', name: 'Nhanh', fee: 0, days: 1, enabled: true },
+            { id: 'b', name: ' nhanh ', fee: 0, days: 1, enabled: true },
+          ],
+        }),
+      )
       .expect(400);
     await t.put('/api/admin/settings', settings({ carriers: [{ id: 'x', name: 'X', trackingUrl: 'https://x.vn/track', requireCode: true, enabled: true }] })).expect(400);
     await t.put('/api/admin/settings', settings({ depositPercent: 100 })).expect(400);
@@ -66,7 +74,7 @@ describe('Cài đặt', () => {
 describe('Danh mục', () => {
   it('tạo mã từ tên, chặn tên trùng (không dấu), sửa, sắp xếp', async () => {
     const a = await t.post('/api/admin/categories', { name: { vi: 'Nước hoa', en: 'Perfume' }, color: 'purple' }).expect(201);
-    expect(a.body).toEqual({ id: 'nuoc-hoa', name: { vi: 'Nước hoa', en: 'Perfume' }, color: 'purple', hidden: false });
+    expect(a.body).toEqual({ id: 'nuoc-hoa', name: { vi: 'Nước hoa', en: 'Perfume' }, color: 'purple', hidden: false, parentId: null });
     await t.post('/api/admin/categories', { name: { vi: 'nuoc HOA', en: '' } }).expect(409);
     const b = await t.post('/api/admin/categories', { name: { vi: 'Trái cây', en: '' } }).expect(201);
     expect(b.body.name.en).toBe('Trái cây');
@@ -88,6 +96,29 @@ describe('Danh mục', () => {
     await t.prisma.product.delete({ where: { id: 'p1' } });
     await t.del('/api/admin/categories/nuoc-hoa').expect(204);
     await t.del('/api/admin/categories/nuoc-hoa').expect(404);
+  });
+});
+
+describe('Danh mục con', () => {
+  it('hai cấp: cha phải là cấp trên cùng, cha có con thì không làm con được, chuyển về cấp trên cùng, không xóa cha còn con', async () => {
+    await t.post('/api/admin/categories', { name: { vi: 'Nến thơm', en: '' } }).expect(201);
+    const child = await t.post('/api/admin/categories', { name: { vi: 'Nến hũ', en: '' }, parentId: 'nen-thom' }).expect(201);
+    expect(child.body.parentId).toBe('nen-thom');
+    // Cha không tồn tại / cha là danh mục con / tự làm cha của chính nó
+    await t.post('/api/admin/categories', { name: { vi: 'Lạ', en: '' }, parentId: 'khong-co' }).expect(404);
+    const deep = await t.post('/api/admin/categories', { name: { vi: 'Cháu', en: '' }, parentId: 'nen-hu' }).expect(409);
+    expect(deep.body.message).toContain('tối đa hai cấp');
+    await t.patch('/api/admin/categories/nen-thom', { parentId: 'nen-thom' }).expect(409);
+    // Cha đang có con thì không làm con của danh mục khác
+    await t.post('/api/admin/categories', { name: { vi: 'Quà tặng', en: '' } }).expect(201);
+    await t.patch('/api/admin/categories/nen-thom', { parentId: 'qua-tang' }).expect(409);
+    // Không xóa được cha còn con; chuyển con về cấp trên cùng (null) thì xóa được
+    const r = await t.del('/api/admin/categories/nen-thom').expect(409);
+    expect(r.body.message).toContain('còn 1 danh mục con');
+    expect((await t.patch('/api/admin/categories/nen-hu', { parentId: null }).expect(200)).body.parentId).toBeNull();
+    await t.del('/api/admin/categories/nen-thom').expect(204);
+    // Đổi cha sang danh mục khác
+    expect((await t.patch('/api/admin/categories/nen-hu', { parentId: 'qua-tang' }).expect(200)).body.parentId).toBe('qua-tang');
   });
 });
 

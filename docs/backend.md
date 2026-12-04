@@ -83,7 +83,7 @@ Tất cả dưới `/api/admin/…`, cần đăng nhập. Dữ liệu trả về
 
 | Đơn hàng | `GET`, `GET /:id`, `POST`, `PUT /:id`, `POST /:id/advance`, `/ship`, `PUT /:id/shipment`, `/delivery-failed`, `/redeliver`, `/return`, `/receive-return`, `/resend`, `PATCH /:id/ready-date`, `/internal-note`, `POST /:id/cancel`, `/refund`, `/refund-overpaid`, `/complaints`; `GET /stock-holds` | Tiền tính lại ở BE (tạm tính theo giá dòng, giảm giá theo mã, cọc trên tiền hàng). Một giao dịch cho đơn + Kho + mã + hồ sơ khách + sản phẩm hủy đơn. Đã thanh toán giữ nguyên liệu, Bắt đầu làm trừ Kho và chốt giá vốn, hủy chưa làm hoàn đúng lượng đã trừ, nến tự phối đã làm sang Sản phẩm hủy đơn, trả lượt mã. Giao không thành đủ số lần thì tự hoàn về; gửi lại cộng phí vào đơn |
 | Xóa toàn bộ dữ liệu | `POST /reset` `{ confirm: "XÓA HẾT" }` | Xóa mọi dữ liệu BO trong một giao dịch, giữ đăng nhập (PIN, `LoginGuard`). Dùng chung hàm xóa với `pnpm db:import` |
-| Đơn nháp, thông báo | `GET`, `PUT`, `DELETE /order-draft`; `GET`, `POST /notifications/read` | Lưu theo máy chủ thay vì từng trình duyệt |
+| Đơn nháp, sản phẩm nháp, thông báo | `GET`, `PUT`, `DELETE /order-draft`, `/product-draft`; `GET`, `POST /notifications/read` | Lưu theo máy chủ thay vì từng trình duyệt |
 
 Request JSON tối đa 10 MB (ảnh đang gửi dạng data URL).
 

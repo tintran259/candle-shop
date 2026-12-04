@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { api } from "@/lib/api";
 import { createLocalStore, upsert, useLocalStore } from "@/lib/local-store";
-import type { Taxonomy } from "@/lib/products/taxonomy";
+import { familyIds, taxonomyTree, type Taxonomy } from "@/lib/products/taxonomy";
 
 // Kho cho một cách phân loại (Danh mục /admin/categories, Concept /admin/concepts — docs/api.md): thêm, sửa, bật tắt, kéo thả, xóa.
 // Thao tác chỉ đụng tới store nên để ngoài hook — giữ nguyên tham chiếu, bảng memo không phải render lại
@@ -52,7 +52,16 @@ export function createTaxonomy(key: string, path: string, fallback: Taxonomy[], 
       const byId = new Map(items.map((c) => [c.id, c]));
       // Tên hiển thị; id đã bị xóa (dữ liệu cũ) thì trả chữ mặc định
       const label = (id?: string) => (id && byId.get(id)?.name.vi) || unnamed;
-      return { items, loading, byId, label, save, patch, move, remove, reset };
+      // Tên kèm cha cho danh mục con: "Nến thơm › Nến hũ"
+      const path = (id?: string) => {
+        const c = id ? byId.get(id) : undefined;
+        const parent = c?.parentId ? byId.get(c.parentId) : undefined;
+        return parent ? `${parent.name.vi} › ${c!.name.vi}` : label(id);
+      };
+      // Cha trước, con ngay dưới cha
+      const tree = taxonomyTree(items);
+      const family = (id: string) => familyIds(items, id);
+      return { items, tree, loading, byId, label, path, family, save, patch, move, remove, reset };
     }, [items, loading]);
   };
 }

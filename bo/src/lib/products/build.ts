@@ -39,13 +39,16 @@ export function recipeFromBuild(b: ProductBuild, config: CraftConfig, map: Mater
   return [...out].map(([materialId, quantity]) => ({ materialId, quantity }));
 }
 
-// Cỡ trên web (bộ lọc Nhỏ / Vừa / Lớn) suy ra từ dung tích hũ
+// Gợi ý cỡ trên web (Nhỏ / Vừa / Lớn) theo dung tích hũ — chủ shop tự chọn cỡ, đây chỉ là gợi ý
 export function sizeFromCapacity(capacity?: number): ProductSize {
   if (!capacity || capacity <= 150) return "small";
   return capacity <= 220 ? "medium" : "big";
 }
 
 export const buildSize = (b: ProductBuild, config: CraftConfig) => selectedSize(config, b.selection);
+
+// Dung tích hũ của sản phẩm: cỡ hũ đã chọn theo bước, chưa có thì mã hũ trong phụ kiện khác (công thức cũ)
+export const buildCapacity = (b: ProductBuild, config: CraftConfig, map: MaterialMap) => buildSize(b, config)?.ml ?? b.extras.map((e) => map.get(e.materialId)).find((m) => m?.jarType)?.capacity;
 
 // Loại sáp hiện trên web: tên các loại sáp đã chọn (bước tính theo gram), nhiều loại thì nối "+"
 export function waxTypeOf(b: ProductBuild, config: CraftConfig) {

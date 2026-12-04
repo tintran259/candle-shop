@@ -1,6 +1,7 @@
 // Dữ liệu cửa hàng từ BE (API công khai GET /api/shop/products, docs/api.md#web-bán-hàng).
 // Gọi ở máy chủ Next (không qua trình duyệt) nên không cần CORS; lưu đệm 60 giây (ISR) — BO sửa sản phẩm thì web cập nhật sau tối đa 1 phút
-export type ShopCategory = { id: string; name: string; nameEn: string };
+// parentId: danh mục cha (danh mục con, hai cấp) — lọc theo cha gồm cả sản phẩm của các con
+export type ShopCategory = { id: string; name: string; nameEn: string; parentId?: string };
 export type ShopProduct = {
   id: string;
   name: string;
@@ -46,6 +47,16 @@ export async function getShopProducts(): Promise<ShopData | null> {
     return null;
   }
 }
+
+// Danh mục của sản phẩm kèm danh mục cha (nếu là danh mục con)
+export function categoryPath(categories: ShopCategory[], id: string) {
+  const category = categories.find((c) => c.id === id);
+  const parent = category?.parentId ? categories.find((c) => c.id === category.parentId) : undefined;
+  return { category, parent };
+}
+
+// Sản phẩm thuộc danh mục id: đúng danh mục, hoặc thuộc một danh mục con của id
+export const inCategory = (categories: ShopCategory[], categoryId: string, id: string) => categoryId === id || categories.find((c) => c.id === categoryId)?.parentId === id;
 
 export const productUrl = (p: Pick<ShopProduct, "slug">) => `/products/${encodeURIComponent(p.slug)}`;
 

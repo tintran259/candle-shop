@@ -8,6 +8,8 @@ export type Taxonomy = {
   // Màu tag preset của antd — luôn kèm chữ
   color: string;
   hidden: boolean;
+  // Chỉ danh mục: danh mục cha (hai cấp — cha là danh mục cấp trên cùng). null / thiếu = cấp trên cùng
+  parentId?: string | null;
   // Chỉ concept: thời gian bán (YYYY-MM-DD, giờ VN), null / thiếu = mọi ngày
   startsOn?: string | null;
   endsOn?: string | null;
@@ -25,7 +27,20 @@ export type TaxonomyKind = {
   removeWhenUsed: boolean;
   // Có thời gian bán (concept): modal có ô chọn khoảng ngày, bảng có cột Thời gian
   dates?: boolean;
+  // Có danh mục con (danh mục): modal có ô Thuộc danh mục, bảng xếp con ngay dưới cha, kéo thả chỉ trong cùng cấp
+  nested?: boolean;
 };
+
+// Danh mục con (hai cấp): xếp mỗi mục cấp trên cùng rồi tới các con của nó, giữ thứ tự trong danh sách.
+// Con có cha không còn (dữ liệu cũ) thì coi như cấp trên cùng
+export function taxonomyTree<T extends Taxonomy>(items: T[]): T[] {
+  const ids = new Set(items.map((c) => c.id));
+  const top = (c: T) => !c.parentId || !ids.has(c.parentId);
+  return items.filter(top).flatMap((p) => [p, ...items.filter((c) => !top(c) && c.parentId === p.id)]);
+}
+
+// Id của mục và các con của nó — lọc theo cha gồm cả sản phẩm của các con
+export const familyIds = (items: Taxonomy[], id: string) => [id, ...items.filter((c) => c.parentId === id).map((c) => c.id)];
 
 export const taxonomyColors = [
   { value: "default", label: "Xám" },

@@ -31,13 +31,14 @@ export function productMetadata(p: ShopProduct): Metadata {
   };
 }
 
-export function productJsonLd(p: ShopProduct, category?: { id: string; name: string }) {
+// parent: danh mục cha khi sản phẩm thuộc danh mục con — breadcrumb Trang chủ › Sản phẩm › Cha › Con › Sản phẩm
+export function productJsonLd(p: ShopProduct, category?: { id: string; name: string }, parent?: { id: string; name: string }) {
   const url = abs(productUrl(p));
   const images = httpsImages(p).map((s) => cloudinaryFit(s, 1200));
   const crumbs = [
     { name: "Trang chủ", url: SITE_URL },
     { name: "Sản phẩm", url: `${SITE_URL}/products` },
-    ...(category ? [{ name: category.name, url: `${SITE_URL}/products?category=${encodeURIComponent(category.id)}` }] : []),
+    ...[parent, category].filter((c) => !!c).map((c) => ({ name: c.name, url: `${SITE_URL}/products?category=${encodeURIComponent(c.id)}` })),
     { name: p.name, url },
   ];
   return {
@@ -52,7 +53,7 @@ export function productJsonLd(p: ShopProduct, category?: { id: string; name: str
         description: p.description || p.scent || undefined,
         image: images.length ? images : [abs(OG_IMAGE.url)],
         brand: { "@type": "Brand", name: BRAND },
-        category: category?.name,
+        category: category && (parent ? `${parent.name} > ${category.name}` : category.name),
         offers: {
           "@type": "Offer",
           url,

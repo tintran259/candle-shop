@@ -42,23 +42,26 @@ const toConcept = (c: Concept) => ({
   endsOn: dayOf(c.endsOn),
 });
 
+// parentId: danh mục cha (web lọc theo cha gồm cả sản phẩm của các con)
 const toCategory = (c: Category) => ({
   id: c.id,
   name: c.nameVi,
   nameEn: c.nameEn,
+  ...(c.parentId && { parentId: c.parentId }),
 });
 
 @Injectable()
 export class ShopService {
   constructor(private readonly prisma: PrismaService) {}
 
-  // Danh sách sản phẩm cho trang Sản phẩm: nổi bật trước, rồi mới tạo trước. Danh mục: theo thứ tự ở BO, chỉ danh mục đang có sản phẩm.
+  // Danh sách sản phẩm cho trang Sản phẩm: nổi bật trước, rồi mới tạo trước. Danh mục: theo thứ tự ở BO, chỉ danh mục đang có sản phẩm
+  // (kèm danh mục cha của chúng). Danh mục con có cha đang ẩn thì cũng coi như ẩn.
   // Mùa (season.ts): sản phẩm có concept hiện nhưng không concept nào đang trong mùa thì không trả (đóng bán).
   // conceptIds chỉ gồm concept hiện đang trong mùa; concept ẩn không trả
   async products() {
     const today = todayVN();
     const all = await this.prisma.product.findMany({
-      where: { status: 'active', category: { hidden: false } },
+      where: { status: 'active', category: { hidden: false, OR: [{ parentId: null }, { parent: { hidden: false } }] } },
       orderBy: [{ isFeatured: 'desc' }, { createdAt: 'desc' }],
       include: {
         concepts: {
@@ -75,7 +78,7 @@ export class ShopService {
       }));
     const used = new Set(rows.map((p) => p.categoryId));
     const categories = await this.prisma.category.findMany({
-      where: { id: { in: [...used] } },
+      where: { OR: [{ id: { in: [...used] } }, { children: { some: { id: { in: [...used] } } } }] },
       orderBy: [{ sortOrder: 'asc' }, { nameVi: 'asc' }],
     });
     // Concept cho hàng lọc: mọi concept hiện chưa kết thúc — kể cả chưa có mẫu / chưa tới mùa (web báo "chưa có mẫu" hoặc đếm ngược tới ngày mở bán)

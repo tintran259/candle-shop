@@ -69,7 +69,12 @@ export function ProductBuildFields({ required }: { required: boolean }) {
                     materialId?: string;
                   }[]
                 ).filter((e) => e?.materialId);
-                if (!required || extras.length) return Promise.resolve();
+                if (!required) return Promise.resolve();
+                // Có phụ kiện khác (công thức cũ) thì không bắt chọn đủ bước, nhưng đã chọn hũ thì phải chọn cỡ — cỡ trên web, lượng sáp và trừ Kho hũ đều theo cỡ
+                if (extras.length) {
+                  const noSize = Object.values(selection ?? {}).some((s) => s?.kind === "vessel" && s.optionId && !s.sizeId);
+                  return noSize ? Promise.reject(new Error("Đã chọn hũ nhưng chưa chọn kích thước.")) : Promise.resolve();
+                }
                 const issues = buildIssues({ selection: selection ?? {}, extras: [] }, config, map);
                 return issues.length ? Promise.reject(new Error(`Còn ${issues.length} bước cần chọn lại.`)) : Promise.resolve();
               },

@@ -1,14 +1,16 @@
 import { DeleteOutlined } from "@ant-design/icons";
 import { Alert, App, Button, Descriptions, Drawer, Flex, Form, Grid, Input, Popconfirm, Typography } from "antd";
+import dayjs from "dayjs";
 import { useDeferredValue, useState } from "react";
 import { FormSection, SwitchField } from "@/components/form/form-section";
 import { ImageUpload } from "@/components/form/image-upload";
-import { fromFormValues, toFormValues, type ProductFormValues } from "@/components/products/product-form";
+import { cleanBuild, fromFormValues, toFormValues, type ProductFormValues } from "@/components/products/product-form";
 import { ProductPreview } from "@/components/products/product-preview";
 import { ProductBuildFields } from "@/components/products/product-build";
 import { BuildSummary } from "@/components/products/product-price";
 import { ProductClassifySection, ProductPriceSection } from "@/components/products/product-sections";
 import { RatingText } from "@/components/products/product-view";
+import { useProductFormDraft } from "@/components/products/use-product-form-draft";
 import { DrawerFormSkeleton } from "@/components/skeletons";
 import { useCategories } from "@/hooks/use-categories";
 import { useConcepts } from "@/hooks/use-concepts";
@@ -19,6 +21,7 @@ import { slugify } from "@/lib/craft/groups";
 import { formatNumber } from "@/lib/format";
 import { toMap } from "@/lib/inventory/stock";
 import { MAX_FILE_MB, MAX_IMAGES, uploadError, uploadImages } from "@/lib/craft/image";
+import { buildCapacity, sizeFromCapacity } from "@/lib/products/build";
 import type { Product } from "@/lib/products/types";
 
 // prefill: giá trị điền sẵn khi tạo mới (từ nến hủy đơn); onCreated chạy sau khi tạo mới thành công
@@ -46,12 +49,20 @@ export function ProductDrawer({ open, product, prefill, source, api, onCreated, 
   const ready = useDeferredValue(true, false);
   const [form] = Form.useForm<ProductFormValues>();
   const [dirty, setDirty] = useState(false);
+  // Thêm sản phẩm (không phải sửa / tạo từ nến hủy đơn): tự lưu nháp, mở lại điền tiếp
+  const drafting = !product && !prefill;
+  const draft = useProductFormDraft(form, drafting);
   // Đang tải ảnh mới lên kho ảnh khi bấm Lưu
   const [saving, setSaving] = useState(false);
   // Slug tự đi theo tên cho tới khi người dùng tự sửa slug (sản phẩm đã có thì giữ nguyên)
-  const [slugLocked, setSlugLocked] = useState(!!product);
+  const [slugLocked, setSlugLocked] = useState(() => !!product || (!!draft.restored?.values.slug && draft.restored.values.slug !== slugify(draft.restored.values.name ?? "")));
 
   const requestClose = () => {
+    // Đang thêm sản phẩm: đóng là giữ nháp, không hỏi
+    if (drafting) {
+      draft.flush();
+      return onClose();
+    }
     if (!dirty) return onClose();
     modal.confirm({
       title: "Bỏ các thay đổi chưa lưu?",
@@ -79,10 +90,30 @@ export function ProductDrawer({ open, product, prefill, source, api, onCreated, 
       setSaving(false);
     }
     if (!api.save(next)) return message.error("Bộ nhớ trình duyệt đã đầy — bớt ảnh rồi lưu lại.");
+    if (drafting) draft.clear();
     message.success(product ? `Đã lưu ${next.name}` : `Đã thêm ${next.name}`);
     if (!product) onCreated?.(next);
     onClose();
   };
+
+  const discardDraft = () =>
+    modal.confirm({
+      title: "Bỏ sản phẩm nháp?",
+      content: "Những gì đã nhập sẽ bị xóa, không mở lại được.",
+      okText: "Bỏ nháp",
+      okButtonProps: { danger: true },
+      cancelText: "Giữ lại",
+      onOk: () => {
+        draft.clear();
+        onClose();
+      },
+    });
+
+  // Tạo từ nến hủy đơn: điền sẵn cỡ gợi ý theo hũ trong công thức (vẫn đổi được). Thêm sản phẩm: điền tiếp nháp nếu có
+  const initial = (): ProductFormValues =>
+    prefill
+      ? { ...prefill, size: prefill.size ?? sizeFromCapacity(buildCapacity(cleanBuild(prefill.build), config, toMap(materials))) }
+      : { ...toFormValues(product, config), ...draft.restored?.values };
 
   const remove = () => {
     if (!product) return;
@@ -95,6 +126,14 @@ export function ProductDrawer({ open, product, prefill, source, api, onCreated, 
   const head = (
     <>
       {source && <Alert type="info" showIcon title={source} />}
+      {draft.restored && (
+        <Alert
+          type="info"
+          showIcon
+          title={`Đang tiếp tục sản phẩm nháp lưu lúc ${dayjs(draft.restored.savedAt).format("HH:mm DD/MM")}`}
+          description="Form tự lưu nháp khi bạn nhập, đóng form vẫn giữ. Sản phẩm chỉ lên web sau khi bấm Thêm sản phẩm."
+        />
+      )}
       <ProductPreview />
     </>
   );
@@ -173,9 +212,14 @@ export function ProductDrawer({ open, product, prefill, source, api, onCreated, 
               </Button>
             </Popconfirm>
           )}
-          {dirty && (
+          {drafting && (dirty || draft.restored) && (
+            <Button danger type="text" icon={<DeleteOutlined />} onClick={discardDraft}>
+              Bỏ nháp
+            </Button>
+          )}
+          {(dirty || draft.restored) && (
             <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-              Có thay đổi chưa lưu
+              {drafting ? "Đã lưu nháp" : "Có thay đổi chưa lưu"}
             </Typography.Text>
           )}
           <Button onClick={requestClose} style={{ marginLeft: "auto" }}>
@@ -191,10 +235,11 @@ export function ProductDrawer({ open, product, prefill, source, api, onCreated, 
         <Form
           form={form}
           layout="vertical"
-          initialValues={withCategory(prefill ?? toFormValues(product, config), categories.find((c) => !c.hidden)?.id, new Set(concepts.byId.keys()))}
+          initialValues={withCategory(initial(), categories.find((c) => !c.hidden)?.id, new Set(concepts.byId.keys()))}
           onFinish={finish}
           onValuesChange={(changed: Partial<ProductFormValues>) => {
             setDirty(true);
+            draft.touch();
             if ("slug" in changed) setSlugLocked(true);
             else if ("name" in changed && !slugLocked) form.setFieldValue("slug", slugify(changed.name ?? ""));
           }}

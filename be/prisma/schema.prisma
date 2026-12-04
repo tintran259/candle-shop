@@ -63,14 +63,21 @@ model Carrier {
 
 // ---------- Sản phẩm ----------
 
+// Danh mục hai cấp: parentId = danh mục cha (chỉ cha cấp trên cùng, không có cháu). Lọc theo cha trên web gồm cả sản phẩm của các con;
+// ẩn cha thì các con cũng ẩn trên web. Còn danh mục con thì không xóa được cha (docs/pages/categories.md#danh-mục-con)
 model Category {
-  id        String    @id
+  id        String     @id
   nameVi    String
   nameEn    String
-  color     String    @default("default")
-  hidden    Boolean   @default(false)
-  sortOrder Int       @default(0)
+  color     String     @default("default")
+  hidden    Boolean    @default(false)
+  sortOrder Int        @default(0)
+  parentId  String?
+  parent    Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children  Category[] @relation("CategoryTree")
   products  Product[]
+
+  @@index([parentId])
 }
 
 // Concept: phân loại thứ hai bên cạnh danh mục, theo dịp lễ / bộ sưu tập (Noel, Tết…). Admin tự thêm ở trang Concept.

@@ -10,6 +10,7 @@ import "@/hooks/use-inventory";
 import "@/hooks/use-notifications";
 import "@/hooks/use-order-draft";
 import "@/hooks/use-orders";
+import "@/hooks/use-product-draft";
 import "@/hooks/use-products";
 import "@/hooks/use-settings";
 import "@/hooks/use-site-themes";

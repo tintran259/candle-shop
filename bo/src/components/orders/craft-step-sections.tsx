@@ -80,9 +80,10 @@ function StepBody({ step, config, selection, map, onChange }: BodyProps) {
               block={block(o)}
               onClick={() => {
                 const v = o as VesselOption;
-                // Cỡ thuộc từng hũ: đổi hũ thì giữ cỡ cùng dung tích nếu hũ mới có và còn hàng
+                // Cỡ thuộc từng hũ: đổi hũ thì giữ cỡ cùng dung tích nếu hũ mới có và còn hàng; hũ chỉ có một cỡ còn hàng thì chọn sẵn cỡ đó
                 const ml = vessel?.sizes.find((s) => s.id === sel.sizeId)?.ml;
-                const same = v.sizes.find((s) => s.available && s.ml === ml && vesselSizeLevel(v, s.id, map) !== "out");
+                const sellable = v.sizes.filter((s) => s.available && vesselSizeLevel(v, s.id, map) !== "out");
+                const same = sellable.find((s) => s.ml === ml) ?? (sellable.length === 1 ? sellable[0] : undefined);
                 onChange({ ...sel, optionId: o.id, sizeId: same?.id, withLid: !!v.lid && sel.withLid });
               }}
             />

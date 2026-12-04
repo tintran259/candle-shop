@@ -122,7 +122,18 @@ export function mapBackup(file: BackupFile) {
 
   // ---- Danh mục, sản phẩm
   const categoryList: J[] = read(file, KEYS.categories) ?? [];
-  const categories = categoryList.map((c, i) => ({ id: c.id, nameVi: c.name?.vi ?? c.id, nameEn: c.name?.en ?? c.name?.vi ?? c.id, color: c.color ?? 'default', hidden: !!c.hidden, sortOrder: i }));
+  const listed = new Set(categoryList.map((c) => c.id));
+  // Danh mục con: chỉ giữ cha khi cha có trong bản sao lưu và là cấp trên cùng (hai cấp)
+  const topLevel = new Set(categoryList.filter((c) => !c.parentId).map((c) => c.id));
+  const categories: { id: string; nameVi: string; nameEn: string; color: string; hidden: boolean; sortOrder: number; parentId?: string | null }[] = categoryList.map((c, i) => ({
+    id: c.id,
+    nameVi: c.name?.vi ?? c.id,
+    nameEn: c.name?.en ?? c.name?.vi ?? c.id,
+    color: c.color ?? 'default',
+    hidden: !!c.hidden,
+    sortOrder: i,
+    parentId: c.parentId && listed.has(c.parentId) && topLevel.has(c.parentId) && c.parentId !== c.id ? c.parentId : null,
+  }));
   const categoryIds = new Set(categories.map((c) => c.id));
   const productList: J[] = read(file, KEYS.products) ?? [];
   for (const p of productList)

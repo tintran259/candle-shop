@@ -1,15 +1,19 @@
 // Trạng thái phụ của BO, lưu theo tài khoản thay vì từng trình duyệt:
-// đơn đang tạo dở (docs/pages/orders.md#đơn-nháp) và id các thông báo đã đọc
+// đơn đang tạo dở (docs/pages/orders.md#đơn-nháp), sản phẩm đang thêm dở (docs/pages/products.md#sản-phẩm-nháp) và id các thông báo đã đọc.
+// Hai bản nháp chung bảng OrderDraft, phân biệt theo id: 'current' (đơn), 'product' (sản phẩm)
 import { Body, Controller, Delete, Get, HttpCode, Injectable, Module, Post, Put } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { ArrayMaxSize, IsObject, IsString } from 'class-validator';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
-class OrderDraftDto {
-  // Giá trị form Tạo đơn (ngày làm xong dạng YYYY-MM-DD). Không giữ nguyên liệu, không tính lượt mã giảm giá
+class DraftDto {
+  // Giá trị form (Tạo đơn: ngày làm xong dạng YYYY-MM-DD; không giữ nguyên liệu, không tính lượt mã giảm giá)
   @IsObject() values: Record<string, unknown>;
 }
+
+const ORDER = 'current';
+const PRODUCT = 'product';
 
 class ReadDto {
   @ArrayMaxSize(1000) @IsString({ each: true }) ids: string[];
@@ -19,19 +23,19 @@ class ReadDto {
 export class DraftsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async orderDraft() {
-    const row = await this.prisma.orderDraft.findUnique({ where: { id: 'current' } });
+  async draft(id: string) {
+    const row = await this.prisma.orderDraft.findUnique({ where: { id } });
     return row ? { values: row.values, savedAt: row.savedAt.toISOString() } : null;
   }
 
-  async saveOrderDraft(values: Record<string, unknown>) {
+  async saveDraft(id: string, values: Record<string, unknown>) {
     const data = { values: values as Prisma.InputJsonValue, savedAt: new Date() };
-    await this.prisma.orderDraft.upsert({ where: { id: 'current' }, create: { id: 'current', ...data }, update: data });
-    return this.orderDraft();
+    await this.prisma.orderDraft.upsert({ where: { id }, create: { id, ...data }, update: data });
+    return this.draft(id);
   }
 
-  async clearOrderDraft() {
-    await this.prisma.orderDraft.deleteMany();
+  async clearDraft(id: string) {
+    await this.prisma.orderDraft.deleteMany({ where: { id } });
   }
 
   async readIds() {
@@ -52,18 +56,35 @@ export class DraftsController {
 
   @Get('order-draft')
   orderDraft() {
-    return this.drafts.orderDraft();
+    return this.drafts.draft(ORDER);
   }
 
   @Put('order-draft')
-  saveOrderDraft(@Body() body: OrderDraftDto) {
-    return this.drafts.saveOrderDraft(body.values);
+  saveOrderDraft(@Body() body: DraftDto) {
+    return this.drafts.saveDraft(ORDER, body.values);
   }
 
   @Delete('order-draft')
   @HttpCode(204)
   clearOrderDraft() {
-    return this.drafts.clearOrderDraft();
+    return this.drafts.clearDraft(ORDER);
+  }
+
+  // Sản phẩm đang thêm dở (form Thêm sản phẩm), một bản cho cả BO
+  @Get('product-draft')
+  productDraft() {
+    return this.drafts.draft(PRODUCT);
+  }
+
+  @Put('product-draft')
+  saveProductDraft(@Body() body: DraftDto) {
+    return this.drafts.saveDraft(PRODUCT, body.values);
+  }
+
+  @Delete('product-draft')
+  @HttpCode(204)
+  clearProductDraft() {
+    return this.drafts.clearDraft(PRODUCT);
   }
 
   @Get('notifications/read')

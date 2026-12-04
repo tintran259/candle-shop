@@ -65,6 +65,20 @@ export function createLocalStore<T>(key: string, fallback: T, migrate?: (saved: 
     }
   };
 
+  // Tải lại sau một thao tác ghi. Còn thao tác khác đang chờ gửi (vd tạo nguyên liệu rồi sản xuất mẻ đầu) thì đợi chạy hết mới tải một lần —
+  // tải giữa chừng sẽ lấy bản BE chưa có các thao tác sau, giao diện nháy sai (nguyên liệu vừa tạo báo "Hết hàng" rồi mới hết)
+  let reloadQueued = false;
+  const reloadWhenIdle = () => {
+    // pendingWrites() gồm cả thao tác đang chạy
+    if (pendingWrites() <= 1) return load();
+    if (reloadQueued) return;
+    reloadQueued = true;
+    void flushWrites().then(() => {
+      reloadQueued = false;
+      return load();
+    });
+  };
+
   // Bắt đầu tải một lần duy nhất
   const ensureLoaded = () => {
     if (state !== undefined || loading) return;
@@ -105,7 +119,7 @@ export function createLocalStore<T>(key: string, fallback: T, migrate?: (saved: 
     // Mất mạng thì write-queue giữ thao tác và tự gửi lại; BE từ chối thì báo lỗi, tải lại
     if (online && request)
       void enqueue(
-        () => request().then((apply) => (apply === "reload" ? load() : apply && set(apply(get())))),
+        () => request().then((apply) => (apply === "reload" ? reloadWhenIdle() : apply && set(apply(get())))),
         (e) => {
           if (!(e instanceof ApiError && e.status === 401)) notifyError(e instanceof Error ? e.message : "Không lưu được, thử lại.");
           return load();

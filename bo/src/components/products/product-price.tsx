@@ -14,8 +14,7 @@ import { describeSelection, maxJars } from "@/lib/craft/selection";
 import { unitLabel } from "@/lib/craft/groups";
 import { formatMoney, formatNumber } from "@/lib/format";
 import { toMap } from "@/lib/inventory/stock";
-import { buildSize, craftPrice, extrasPrice, productSteps, recipeFromBuild, sizeFromCapacity } from "@/lib/products/build";
-import { sizeLabels } from "@/lib/products/labels";
+import { buildSize, craftPrice, extrasPrice, productSteps, recipeFromBuild } from "@/lib/products/build";
 import { defaultShippingFee } from "@/lib/settings/types";
 
 // Tóm tắt nguyên liệu và kiểm tra giá bán trong form sản phẩm
@@ -47,8 +46,8 @@ export function BuildSummary() {
         <Typography.Text style={{ fontSize: 13 }}>{description || "Chưa chọn gì."}</Typography.Text>
         {size && (
           <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-            Cỡ trên web: {sizeLabels[sizeFromCapacity(size.ml)]} ({size.ml}ml, {size.grams} g sáp
-            {size.burnHours ? `, cháy ~${size.burnHours} giờ` : ""})
+            Hũ {size.ml}ml, {size.grams} g sáp
+            {size.burnHours ? `, cháy ~${size.burnHours} giờ` : ""}
           </Typography.Text>
         )}
         {extra > 0 && (

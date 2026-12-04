@@ -1,4 +1,5 @@
-// Danh mục sản phẩm (loại hương): admin tự thêm, sửa, sắp xếp ở trang Danh mục. Mỗi sản phẩm thuộc đúng 1 danh mục.
+// Danh mục sản phẩm (loại hương): admin tự thêm, sửa, sắp xếp ở trang Danh mục. Mỗi sản phẩm thuộc đúng 1 danh mục (cha hoặc con).
+// Hai cấp: danh mục con có parentId (docs/pages/categories.md#danh-mục-con).
 // Web dùng làm bộ lọc chính; danh mục ẩn không hiện trong bộ lọc của web.
 import type { Taxonomy, TaxonomyKind } from "@/lib/products/taxonomy";
 
@@ -19,4 +20,5 @@ export const categoryKind: TaxonomyKind = {
   fallbackId: "danh-muc",
   productsHref: (id) => `/products?category=${encodeURIComponent(id)}`,
   removeWhenUsed: false,
+  nested: true,
 };

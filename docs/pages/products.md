@@ -40,7 +40,7 @@ Giá bán (hoặc giá giảm nếu có) so với giá vốn công thức 1 cây
 | Nguyên liệu | Các bước Thủ công giống popup Tự phối nến | Xem mục Công thức theo Thủ công |
 | Phụ kiện khác | Nguyên liệu từ Kho, lượng và giá bán cho 1 cây | Không trùng; giá bán không bắt buộc |
 | Tóm tắt nguyên liệu | Mô tả, cỡ, giá theo Thủ công, giá vốn, công thức, số cây Kho đủ làm | Chỉ xem, có nút Dùng giá này. Công thức ghi "cần / **dùng được**" (tồn − phần đơn Đã thanh toán đang giữ, kèm "(giữ N)"; rê chuột xem tồn thực tế) và số cây Kho đủ làm tính theo phần dùng được — như khi tạo đơn. Tạo / sửa sản phẩm không giữ, không trừ Kho |
-| Phân loại & đặc tính | Danh mục, concept, độ thơm, nốt hương, thời gian cháy | Danh mục bắt buộc, lấy từ trang [Danh mục](./categories.md), sản phẩm mới chọn sẵn danh mục đầu tiên đang hiện. Concept (dịp lễ) không bắt buộc, chọn nhiều, lấy từ trang [Concept](./concepts.md). Cỡ trên web và loại sáp tự suy ra, không chọn tay |
+| Phân loại & đặc tính | Danh mục, concept, kích cỡ trên web, độ thơm, nốt hương, thời gian cháy | Danh mục bắt buộc, lấy từ trang [Danh mục](./categories.md), sản phẩm mới chọn sẵn danh mục đầu tiên đang hiện. Concept (dịp lễ) không bắt buộc, chọn nhiều, lấy từ trang [Concept](./concepts.md). **Kích cỡ trên web** (Nhỏ / Vừa / Lớn) bắt buộc, chủ shop tự chọn — xem mục Kích cỡ trên web. Loại sáp tự suy ra |
 | Hình ảnh | Nhiều ảnh, ảnh đầu là ảnh chính | Bắt buộc ít nhất 1 ảnh |
 | Hiển thị | Đang bán, nhãn Mới, Nổi bật | Tắt Đang bán thì ẩn khỏi web |
 | Số liệu | Đánh giá, số đã bán | Chỉ xem khi sửa |
@@ -51,15 +51,34 @@ Phần nguyên liệu của form **giống popup Tự phối nến** ở Đơn h
 
 - **Các bước:** thẻ hũ kèm nút cỡ và ô thêm nắp, thẻ sáp (chọn nhiều), mùi hương kèm độ đậm và ô **Lượng cho 1 hũ**, bấc, màu, trang trí. Lựa chọn hết nguyên liệu bị khóa kèm lý do. Thẻ ghi giá theo Thủ công (hũ "từ X ₫", sáp "18.000 ₫/100 g"…).
 - **Bắt buộc** với sản phẩm mới: chọn đủ các bước bắt buộc. Thiếu thì báo "Còn N bước cần chọn lại." và ghi lỗi ngay dưới từng bước.
-- **Phụ kiện khác:** nguyên liệu không có ở các bước Thủ công (bao bì, phụ kiện…), chọn thẳng từ Kho kèm lượng cho 1 cây, không trùng. Mỗi dòng có **Giá bán** riêng (giá của lượng đó trên 1 cây); dưới dòng hiện vốn của lượng đó theo giá nhập bình quân, trạng thái (thấp hơn vốn / lãi %) và nút gợi ý giá theo hệ số và lãi tối thiểu ở Cài đặt. Để trống giá thì coi như tặng kèm ("Chưa tính tiền khách"). Tóm tắt nguyên liệu tách **Giá theo Thủ công** + **Phụ kiện khác** = **Giá tham khảo**, nút Dùng giá này điền tổng. Nến hủy đơn và sản phẩm cũ chỉ có công thức thì công thức đó nằm ở đây, không bắt buộc chọn các bước.
-- **Tóm tắt nguyên liệu** (giống cột phải của popup): mô tả cấu hình, cỡ trên web theo dung tích hũ (vd "Nhỏ (150ml, 120 g sáp, cháy ~25 giờ)"), **Giá theo Thủ công** kèm nút **Dùng giá này**, giá vốn nguyên liệu, nguyên liệu cho 1 cây (trừ Kho) kèm số tồn, **Kho đủ làm N cây**.
+- **Phụ kiện khác:** nguyên liệu không có ở các bước Thủ công (bao bì, phụ kiện…), chọn thẳng từ Kho kèm lượng cho 1 cây, không trùng. Mỗi dòng có **Giá bán** riêng (giá của lượng đó trên 1 cây); dưới dòng hiện vốn của lượng đó theo giá nhập bình quân, trạng thái (thấp hơn vốn / lãi %) và nút gợi ý giá theo hệ số và lãi tối thiểu ở Cài đặt. Để trống giá thì coi như tặng kèm ("Chưa tính tiền khách"). Tóm tắt nguyên liệu tách **Giá theo Thủ công** + **Phụ kiện khác** = **Giá tham khảo**, nút Dùng giá này điền tổng. Nến hủy đơn và sản phẩm cũ chỉ có công thức thì công thức đó nằm ở đây, không bắt buộc chọn các bước — nhưng đã chọn hũ thì phải chọn kích thước ("Đã chọn hũ nhưng chưa chọn kích thước."), vì cỡ trên web, lượng sáp và trừ Kho hũ đều theo cỡ.
+- **Tóm tắt nguyên liệu** (giống cột phải của popup): mô tả cấu hình, cỡ hũ (vd "Hũ 150ml, 120 g sáp, cháy ~25 giờ"), **Giá theo Thủ công** kèm nút **Dùng giá này**, giá vốn nguyên liệu, nguyên liệu cho 1 cây (trừ Kho) kèm số tồn, **Kho đủ làm N cây**.
 - **Giá bán, Giá giảm** nằm **dưới** phần nguyên liệu. Ngay dưới ô giá: "Vốn X · lãi Y%" so với giá thực bán (giá giảm nếu có), thấp hơn vốn báo đỏ, lãi dưới mức tối thiểu ở [Cài đặt](./settings.md) báo cam, kèm nút **Gợi ý giá bán** (giá vốn × hệ số, làm tròn lên 5.000 ₫, điền Giá bán và bỏ giá giảm).
 - **Tự suy ra, không chọn tay:**
   - công thức trừ Kho = nguyên liệu theo lựa chọn (như nến tự phối) + phụ kiện khác, cùng nguyên liệu thì cộng;
-  - cỡ trên web (Nhỏ / Vừa / Lớn) theo dung tích hũ: ≤ 150ml Nhỏ, ≤ 220ml Vừa, lớn hơn là Lớn;
   - loại sáp: tên các loại sáp đã chọn, vd "Sáp đậu nành + Sáp dừa";
   - thời gian cháy để trống thì lấy giờ cháy đã đo của cỡ hũ.
+- Chọn hũ chỉ có một cỡ còn hàng thì cỡ đó được chọn sẵn (cả popup tự phối ở Đơn hàng).
 - Lưu cả lựa chọn (`build.selection`) và phụ kiện (`build.extras`) để mở lại đúng như lúc tạo.
+
+## Kích cỡ trên web
+
+Ô **Kích cỡ trên web** (Nhỏ / Vừa / Lớn) ở khối Phân loại & đặc tính: khách lọc theo cỡ này trên web, thẻ và trang chi tiết ghi "Cỡ nhỏ / vừa / lớn".
+
+- **Chủ shop tự chọn**, bắt buộc ("Chọn kích cỡ."). Sản phẩm mới để trống tới khi chọn; sửa sản phẩm giữ cỡ đã lưu, đổi hũ không tự đổi cỡ.
+- **Gợi ý** dưới ô theo dung tích hũ (cỡ hũ đã chọn, chưa có thì mã hũ trong phụ kiện khác): ≤ 150ml Nhỏ, ≤ 220ml Vừa, lớn hơn là Lớn — "Gợi ý theo hũ 80ml: Nhỏ" kèm nút **Dùng gợi ý** khi khác cỡ đang chọn.
+- Tạo từ nến hủy đơn thì điền sẵn cỡ gợi ý (vẫn đổi được).
+- Xem trước đầu drawer ghi "150ml · cỡ nhỏ".
+
+## Sản phẩm nháp
+
+Giống [đơn nháp](./orders.md#đơn-nháp): form **Thêm sản phẩm** tự lưu nháp khi nhập (chờ ngừng gõ 0,4 giây), một bản cho cả BO.
+
+- **Đóng form không hỏi, nháp vẫn giữ.** Nút đầu trang đổi thành **Tiếp tục sản phẩm nháp**; mở lại thì điền tiếp và báo "Đang tiếp tục sản phẩm nháp lưu lúc HH:mm DD/MM". Chân drawer ghi "Đã lưu nháp".
+- **Bỏ nháp** (chân drawer, hỏi lại) xóa hẳn. **Thêm sản phẩm** thành công thì xóa nháp.
+- Nháp **không lên web**, không giữ / trừ Kho — chỉ là giá trị form. Ảnh chưa lưu (data URL) nằm trong nháp, bấm Thêm sản phẩm mới tải lên kho ảnh.
+- Chỉ khi thêm mới: sửa sản phẩm và tạo từ nến hủy đơn không dùng nháp (sửa vẫn hỏi "Bỏ các thay đổi chưa lưu?").
+- Chế độ BE lưu ở `GET` / `PUT` / `DELETE /api/admin/product-draft` (chung bảng `OrderDraft`, id `product`); chế độ local ở `localStorage` `bo-product-draft-v1`.
 
 ## Công thức và Kho
 

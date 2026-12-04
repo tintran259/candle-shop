@@ -161,7 +161,9 @@ Lưu **toàn bộ** cài đặt, thay hết phương thức giao và đơn vị 
 
 ## Danh mục
 
-**`Category`:** `{ id: string, name: { vi: string, en: string }, color: string, hidden: boolean }`
+**`Category`:** `{ id: string, name: { vi: string, en: string }, color: string, hidden: boolean, parentId: string | null }`
+
+`parentId`: mã danh mục cha (`null` = danh mục cấp trên cùng). **Tối đa hai cấp** — quy tắc ở [pages/categories.md](./pages/categories.md#danh-mục-con).
 
 `color` là màu tag: `default`, `magenta`, `red`, `volcano`, `orange`, `gold`, `lime`, `green`, `cyan`, `blue`, `geekblue`, `purple`.
 
@@ -178,6 +180,7 @@ Lưu **toàn bộ** cài đặt, thay hết phương thức giao và đơn vị 
 | `name.en` | string | ✔ | ≤ 40; để `""` thì dùng tên tiếng Việt |
 | `color` | string | | Mặc định `default` |
 | `hidden` | boolean | | Mặc định `false` |
+| `parentId` | string \| null | | Mã danh mục cha (phải là danh mục cấp trên cùng). Bỏ trống / `null` = danh mục cha |
 
 ```json
 { "name": { "vi": "Nước hoa", "en": "Perfume" }, "color": "purple" }
@@ -185,13 +188,13 @@ Lưu **toàn bộ** cài đặt, thay hết phương thức giao và đơn vị 
 
 **Trả về 201:** `Category` vừa tạo (thêm vào cuối danh sách).
 
-**Lỗi 409:** `"Đã có danh mục tên này."` (so không dấu, không phân biệt hoa thường), `"Mã danh mục đã tồn tại."`
+**Lỗi 409:** `"Đã có danh mục tên này."` (so không dấu, không phân biệt hoa thường), `"Mã danh mục đã tồn tại."`, `"Chỉ chọn được danh mục cấp trên cùng làm danh mục cha (tối đa hai cấp)."`. **Lỗi 404:** `"Không tìm thấy danh mục cha."`
 
 ### `PATCH /admin/categories/:id`
 
-Gửi trường cần đổi: `name?`, `color?`, `hidden?` (cùng quy tắc như trên).
+Gửi trường cần đổi: `name?`, `color?`, `hidden?`, `parentId?` (`null` = thành danh mục cha; cùng quy tắc như trên).
 
-**Trả về 200:** `Category` sau khi sửa. **Lỗi:** 404 không có danh mục; 409 tên trùng.
+**Trả về 200:** `Category` sau khi sửa. **Lỗi:** 404 không có danh mục / không có danh mục cha; 409 tên trùng, `"Danh mục không thể là con của chính nó."`, cha không phải cấp trên cùng, `"Danh mục đang có danh mục con nên không thể làm con của danh mục khác."`
 
 ### `PUT /admin/categories/order`
 
@@ -203,7 +206,7 @@ Sắp xếp lại (kéo thả trên BO).
 
 ### `DELETE /admin/categories/:id`
 
-**Trả về 204** (không có nội dung). **Lỗi:** 404; 409 khi còn sản phẩm dùng danh mục: `"Danh mục còn 3 sản phẩm — chuyển sản phẩm sang danh mục khác trước khi xóa."`
+**Trả về 204** (không có nội dung). **Lỗi:** 404; 409 khi còn danh mục con: `"Danh mục còn 2 danh mục con — chuyển hoặc xóa danh mục con trước."`; khi còn sản phẩm dùng danh mục: `"Danh mục còn 3 sản phẩm — chuyển sản phẩm sang danh mục khác trước khi xóa."`
 
 ---
 
@@ -1225,7 +1228,7 @@ Nguyên liệu đang giữ cho các đơn Đã thanh toán. Tồn dùng được
 
 ---
 
-## Đơn nháp, thông báo đã đọc
+## Đơn nháp, sản phẩm nháp, thông báo đã đọc
 
 Trạng thái phụ của BO, lưu trên máy chủ thay vì từng trình duyệt.
 
@@ -1242,6 +1245,10 @@ Trạng thái phụ của BO, lưu trên máy chủ thay vì từng trình duy�
 ### `DELETE /admin/order-draft`
 
 **Trả về 204.**
+
+### `GET` / `PUT` / `DELETE /admin/product-draft`
+
+Sản phẩm đang thêm dở trong form Thêm sản phẩm ([docs/pages/products.md#sản-phẩm-nháp](pages/products.md#sản-phẩm-nháp)), giống đơn nháp: `PUT` gửi `{ "values": { "name": "…", "size": "small", "build": { … }, … } }` (giá trị form, BE lưu nguyên, ảnh chưa lưu là data URL), `GET` trả `{ "values", "savedAt" }` hoặc rỗng, `DELETE` trả 204. Chung bảng `OrderDraft` với đơn nháp nhưng riêng bản (id `product`): xóa đơn nháp không xóa sản phẩm nháp. Nháp không lên web.
 
 ### `GET /admin/notifications/read`
 
@@ -1419,7 +1426,7 @@ Một bài đã đăng: như trên + `content`, `productIds`, `seoTitle`, `seoDe
 
 ### `GET /shop/products`
 
-Sản phẩm **Đang bán** (`status: "active"`) thuộc danh mục **không ẩn**; nổi bật trước, rồi mới tạo trước. `categories`, `concepts`: chỉ danh mục / concept đang có sản phẩm trong danh sách, theo thứ tự ở BO. Concept **ẩn** không trả, và bị bỏ khỏi `conceptIds` của sản phẩm.
+Sản phẩm **Đang bán** (`status: "active"`) thuộc danh mục **không ẩn** (danh mục con thì cha cũng không ẩn); nổi bật trước, rồi mới tạo trước. `categories`, `concepts`: chỉ danh mục / concept đang có sản phẩm trong danh sách, theo thứ tự ở BO; `categories` có thêm danh mục cha của các danh mục con đó, danh mục con có `parentId`. Concept **ẩn** không trả, và bị bỏ khỏi `conceptIds` của sản phẩm.
 
 **Mùa:** sản phẩm có concept (không ẩn) mà không concept nào đang trong thời gian bán (giờ VN) thì **không trả** (đóng bán); `conceptIds` chỉ gồm concept đang trong mùa. `concepts` (hàng lọc) gồm **mọi concept không ẩn chưa kết thúc** — kể cả chưa có mẫu / chưa tới ngày bắt đầu (web đếm ngược hoặc báo chưa có mẫu), kèm `startsOn` / `endsOn`. Sản phẩm không thuộc concept nào luôn trả. Quy tắc: [pages/concepts.md#thời-gian](./pages/concepts.md#thời-gian).
 

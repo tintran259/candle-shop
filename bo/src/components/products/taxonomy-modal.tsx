@@ -5,7 +5,8 @@ import { slugify } from "@/lib/craft/groups";
 import { taxonomyColors, type Taxonomy, type TaxonomyKind } from "@/lib/products/taxonomy";
 
 // range: thời gian bán của concept — mỗi đầu để trống được
-type Values = { vi: string; en: string; color: string; range?: [Dayjs | null, Dayjs | null] | null };
+// parentId: danh mục cha (chỉ danh mục), trống = cấp trên cùng
+type Values = { vi: string; en: string; color: string; range?: [Dayjs | null, Dayjs | null] | null; parentId?: string | null };
 const ymd = (d?: Dayjs | null) => (d ? d.format("YYYY-MM-DD") : null);
 type Props = { open: boolean; item?: Taxonomy; api: TaxonomyApi; kind: TaxonomyKind; onClose: () => void };
 
@@ -14,12 +15,15 @@ export function TaxonomyModal({ open, item, api, kind, onClose }: Props) {
   const [form] = Form.useForm<Values>();
   const color = Form.useWatch("color", form) ?? "default";
   const vi = Form.useWatch("vi", form);
+  // Mục đang có con thì không làm con của mục khác được (hai cấp)
+  const hasChildren = !!item && api.items.some((c) => c.parentId === item.id);
 
   const finish = (v: Values) => {
     let id = item?.id ?? (slugify(v.vi) || kind.fallbackId);
     if (!item) for (let i = 2; api.byId.has(id); i++) id = `${slugify(v.vi) || kind.fallbackId}-${i}`;
     const dates = kind.dates ? { startsOn: ymd(v.range?.[0]), endsOn: ymd(v.range?.[1]) } : {};
-    api.save({ id, name: { vi: v.vi.trim(), en: v.en?.trim() || v.vi.trim() }, color: v.color, hidden: item?.hidden ?? false, ...dates });
+    const parent = kind.nested ? { parentId: v.parentId || null } : {};
+    api.save({ id, name: { vi: v.vi.trim(), en: v.en?.trim() || v.vi.trim() }, color: v.color, hidden: item?.hidden ?? false, ...dates, ...parent });
     onClose();
   };
 
@@ -40,6 +44,7 @@ export function TaxonomyModal({ open, item, api, kind, onClose }: Props) {
           vi: item?.name.vi ?? "",
           en: item?.name.en ?? "",
           color: item?.color ?? "default",
+          parentId: item?.parentId ?? null,
           range: item?.startsOn || item?.endsOn ? [item.startsOn ? dayjs(item.startsOn) : null, item.endsOn ? dayjs(item.endsOn) : null] : null,
         }}
         onFinish={finish}
@@ -67,6 +72,26 @@ export function TaxonomyModal({ open, item, api, kind, onClose }: Props) {
             </Form.Item>
           </Col>
         </Row>
+        {kind.nested && (
+          <Form.Item
+            name="parentId"
+            label={`Thuộc ${kind.noun}`}
+            extra={
+              hasChildren
+                ? `Đang có ${kind.noun} con nên chỉ ở cấp trên cùng (tối đa hai cấp).`
+                : `Để trống nếu là ${kind.noun} cấp trên cùng. Trên web, chọn ${kind.noun} cha thì thấy cả sản phẩm của các ${kind.noun} con.`
+            }
+          >
+            <Select
+              allowClear
+              disabled={hasChildren}
+              placeholder={`Không — ${kind.noun} cấp trên cùng`}
+              aria-label={`Thuộc ${kind.noun}`}
+              // Chỉ chọn được mục cấp trên cùng, trừ chính nó
+              options={api.items.filter((c) => !c.parentId && c.id !== item?.id).map((c) => ({ value: c.id, label: c.name.vi }))}
+            />
+          </Form.Item>
+        )}
         {kind.dates && (
           <Form.Item
             name="range"
