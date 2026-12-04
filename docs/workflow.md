@@ -78,7 +78,6 @@ Khách đang bị chặn thì hỏi lại, admin vẫn có thể tạo.
 | Phụ thu sáp, màu | Theo tỉ lệ lượng, làm tròn tới nghìn đồng. Ví dụ Sáp dừa +25.000 ₫ chiếm 60g trong 160g thì cộng 9.000 ₫ |
 | Phụ thu mùi | Theo tỉ lệ phối, hoặc theo ml nếu admin điền |
 | Phụ thu hương | Tới mức chuẩn tính số mặc định, vượt thì tăng theo ml. Ví dụ chuẩn 10% với 120g sáp là 12 ml, phụ thu 10.000 ₫: 18 ml thành 15.000 ₫. Không mùi thì không tính |
-| Phụ thu độ đậm | Cộng riêng theo cài đặt ở Thủ công |
 | Công thức | Lưu riêng cho cây nến đó trên đơn. Đổi Thủ công sau đó không ảnh hưởng đơn đã tạo |
 
 ### Bước 2. Xác nhận thanh toán

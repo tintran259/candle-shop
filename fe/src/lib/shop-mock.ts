@@ -53,29 +53,29 @@ const DATA_IMAGE =
   "data:image/svg+xml;base64," +
   Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#650f21"/><circle cx="5" cy="5" r="3" fill="#f5f2e9"/></svg>').toString("base64");
 
-// [tên, danh mục, giá, giá giảm, mức hương, cỡ, giờ cháy, nốt hương, ảnh, mới, nổi bật]
-type Row = [string, string, number, number | null, ShopProduct["aromaLevel"], ShopProduct["size"], number, string, string[], boolean, boolean];
+// [tên, danh mục, giá, giá giảm, cỡ, giờ cháy, nốt hương, ảnh, mới, nổi bật]
+type Row = [string, string, number, number | null, ShopProduct["size"], number, string, string[], boolean, boolean];
 const rows: Row[] = [
-  ["Sáng Chủ Nhật", "thu-gian", 320000, null, "soft", "medium", 45, "Cam bergamot, trà trắng, xạ hương nhẹ", ["sunday-morning", "story"], true, true],
-  ["Giờ Vàng", "go-am", 340000, 299000, "medium", "medium", 45, "Hổ phách, đàn hương, vani", ["golden-hour", "care"], false, true],
-  ["Vào Rừng", "go-am", 340000, null, "strong", "medium", 45, "Tuyết tùng, lá sung, đất ẩm", ["into-the-woods", "footer"], false, true],
-  ["Hồng Nhung", "hoa-co", 360000, null, "medium", "medium", 40, "Hoa hồng Damask, quả mọng", ["golden-hour"], true, false],
-  ["Trà Chiều", "thu-gian", 290000, 249000, "soft", "small", 25, "Trà đen, sữa, mật ong", ["sunday-morning"], false, false],
-  ["Hổ Phách Đêm", "go-am", 420000, null, "strong", "big", 60, "Hổ phách, khói gỗ, da thuộc", ["story", "into-the-woods"], false, false],
-  ["Cam Quế", "trai-cay", 280000, null, "medium", "small", 25, "Cam ngọt, quế, đinh hương", ["care"], false, false],
-  ["Nhài Trắng", "hoa-co", 330000, null, "soft", "medium", 40, "Hoa nhài, xạ hương trắng", ["newsletter", "sunday-morning"], true, false],
-  ["Biển Muối", "thu-gian", 350000, 315000, "medium", "medium", 45, "Muối biển, xô thơm, bergamot", ["footer"], false, false],
-  ["Gỗ Trầm", "go-am", 450000, null, "strong", "big", 60, "Trầm hương, gỗ tuyết tùng, vani", ["into-the-woods"], false, false],
-  ["Đào Mật", "trai-cay", 300000, 259000, "soft", "small", 25, "Đào, mật ong, hoa mộc lan", ["sunday-morning", "golden-hour"], false, false],
-  ["Oải Hương", "thu-gian", 310000, null, "soft", "medium", 40, "Oải hương, cỏ xạ hương, gỗ trắng", ["care", "newsletter"], true, false],
-  ["Lá Sung Xanh", "hoa-co", 340000, null, "medium", "medium", 40, "Lá sung, cam chanh, gỗ xanh", ["into-the-woods"], false, false],
-  ["Chanh Sả", "trai-cay", 270000, null, "medium", "small", 25, "Chanh vàng, sả, gừng", ["footer", "care"], false, false],
-  ["Mộc Lan", "hoa-co", 380000, 342000, "medium", "big", 55, "Mộc lan, phong lữ, xạ hương", ["golden-hour"], false, false],
-  ["Cà Phê Sữa", "go-am", 320000, null, "strong", "medium", 45, "Cà phê rang, sữa, hạt dẻ", ["story"], false, false],
-  ["Tuyết Tùng", "go-am", 360000, null, "medium", "medium", 45, "Tuyết tùng, cỏ hương bài, tiêu hồng", ["into-the-woods", "story"], false, false],
-  ["Dừa Vani", "trai-cay", 290000, null, "soft", "small", 25, "Dừa, vani, đường nâu", ["sunday-morning"], true, false],
-  ["Hoa Bưởi", "hoa-co", 320000, 279000, "soft", "medium", 40, "Hoa bưởi, vỏ bưởi, trà xanh", ["newsletter"], false, false],
-  ["Đêm Yên", "thu-gian", 400000, null, "medium", "big", 60, "Hoa cúc La Mã, gỗ đàn hương, vani", ["care", "golden-hour"], false, false],
+  ["Sáng Chủ Nhật", "thu-gian", 320000, null, "medium", 45, "Cam bergamot, trà trắng, xạ hương nhẹ", ["sunday-morning", "story"], true, true],
+  ["Giờ Vàng", "go-am", 340000, 299000, "medium", 45, "Hổ phách, đàn hương, vani", ["golden-hour", "care"], false, true],
+  ["Vào Rừng", "go-am", 340000, null, "medium", 45, "Tuyết tùng, lá sung, đất ẩm", ["into-the-woods", "footer"], false, true],
+  ["Hồng Nhung", "hoa-co", 360000, null, "medium", 40, "Hoa hồng Damask, quả mọng", ["golden-hour"], true, false],
+  ["Trà Chiều", "thu-gian", 290000, 249000, "small", 25, "Trà đen, sữa, mật ong", ["sunday-morning"], false, false],
+  ["Hổ Phách Đêm", "go-am", 420000, null, "big", 60, "Hổ phách, khói gỗ, da thuộc", ["story", "into-the-woods"], false, false],
+  ["Cam Quế", "trai-cay", 280000, null, "small", 25, "Cam ngọt, quế, đinh hương", ["care"], false, false],
+  ["Nhài Trắng", "hoa-co", 330000, null, "medium", 40, "Hoa nhài, xạ hương trắng", ["newsletter", "sunday-morning"], true, false],
+  ["Biển Muối", "thu-gian", 350000, 315000, "medium", 45, "Muối biển, xô thơm, bergamot", ["footer"], false, false],
+  ["Gỗ Trầm", "go-am", 450000, null, "big", 60, "Trầm hương, gỗ tuyết tùng, vani", ["into-the-woods"], false, false],
+  ["Đào Mật", "trai-cay", 300000, 259000, "small", 25, "Đào, mật ong, hoa mộc lan", ["sunday-morning", "golden-hour"], false, false],
+  ["Oải Hương", "thu-gian", 310000, null, "medium", 40, "Oải hương, cỏ xạ hương, gỗ trắng", ["care", "newsletter"], true, false],
+  ["Lá Sung Xanh", "hoa-co", 340000, null, "medium", 40, "Lá sung, cam chanh, gỗ xanh", ["into-the-woods"], false, false],
+  ["Chanh Sả", "trai-cay", 270000, null, "small", 25, "Chanh vàng, sả, gừng", ["footer", "care"], false, false],
+  ["Mộc Lan", "hoa-co", 380000, 342000, "big", 55, "Mộc lan, phong lữ, xạ hương", ["golden-hour"], false, false],
+  ["Cà Phê Sữa", "go-am", 320000, null, "medium", 45, "Cà phê rang, sữa, hạt dẻ", ["story"], false, false],
+  ["Tuyết Tùng", "go-am", 360000, null, "medium", 45, "Tuyết tùng, cỏ hương bài, tiêu hồng", ["into-the-woods", "story"], false, false],
+  ["Dừa Vani", "trai-cay", 290000, null, "small", 25, "Dừa, vani, đường nâu", ["sunday-morning"], true, false],
+  ["Hoa Bưởi", "hoa-co", 320000, 279000, "medium", 40, "Hoa bưởi, vỏ bưởi, trà xanh", ["newsletter"], false, false],
+  ["Đêm Yên", "thu-gian", 400000, null, "big", 60, "Hoa cúc La Mã, gỗ đàn hương, vani", ["care", "golden-hour"], false, false],
 ];
 
 const descriptions: Record<string, string> = {
@@ -94,7 +94,7 @@ const slug = (s: string) =>
     .replace(/[^a-z0-9]+/g, "-");
 
 const allProducts = rows
-  .map(([name, categoryId, price, sale, aromaLevel, size, burnTime, scent, images, isNew, isFeatured]) => ({
+  .map(([name, categoryId, price, sale, size, burnTime, scent, images, isNew, isFeatured]) => ({
     id: slug(name),
     name,
     slug: slug(name),
@@ -104,7 +104,6 @@ const allProducts = rows
     images: [...images.map(img), ...(name === "Đêm Yên" ? [DATA_IMAGE] : [])],
     categoryId,
     conceptIds: conceptOf[name] ?? [],
-    aromaLevel,
     size,
     scent,
     waxType: "Sáp đậu nành",

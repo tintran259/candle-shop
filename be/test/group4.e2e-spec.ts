@@ -39,7 +39,6 @@ beforeEach(async () => {
       price: 250000,
       images: ['cam.jpg'],
       categoryId: 'fruit',
-      aromaLevel: 'soft',
       size: 'small',
       status: 'active',
       isNew: false,

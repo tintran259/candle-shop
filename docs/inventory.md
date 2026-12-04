@@ -168,13 +168,13 @@ Ví dụ: hũ gốm còn 10 cái 150ml, 0 cái 200ml, 6 cái 250ml. Khách vẫn
 | `blend`, mỗi mục không `exclusive` | 1 | `grams × load × percent / 100` |
 
 - Đây là lượng mặc định. BO cho admin điền lượng khác theo từng lựa chọn (`amounts` trong lựa chọn của bước, [Trình dựng Thủ công, mục 6](./craft-builder.md#6-lựa-chọn-của-khách)), hũ và nắp thì không. Có `amounts` thì dùng số đó.
-- `load` = `step.intensity.load[level]`. Bước không có độ đậm thì dùng 0.08.
+- `load` = tỉ lệ tinh dầu của bước (`step.load`, mặc định 0.08).
 - `percent` là tỉ lệ phối đã quy ra phần trăm ([Trình dựng Thủ công, mục 7.1](./craft-builder.md#71-quy-weight-ra-phần-trăm-blend)).
 - Làm tròn lên (`ceil`) lượng cần của mỗi nguyên liệu cho một hũ.
 - Không trừ khi: không gắn nguyên liệu, nguyên liệu `tracked = false`, hoặc mục `exclusive` của `blend`.
 - **Nhiều lựa chọn dùng chung một nguyên liệu:** cộng dồn lượng cần trước khi so với tồn kho. Vd hai lựa chọn cùng trỏ `wax-soy` thì cộng cả hai.
 
-Ví dụ một hũ gốm 150ml (120g sáp), có nắp, sáp đậu nành, Vanilla 70% / Lavender 30% độ đậm Vừa:
+Ví dụ một hũ gốm 150ml (120g sáp), có nắp, sáp đậu nành, Vanilla 70% / Lavender 30%, tỉ lệ tinh dầu 8%:
 
 | Nguyên liệu | Lượng trừ |
 |---|---|

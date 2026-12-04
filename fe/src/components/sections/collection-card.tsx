@@ -22,7 +22,7 @@ export function CollectionCard({ card: p, parallax, sizes }: { card: FeaturedCar
           </h3>
           <span className="shrink-0 text-[13px] text-muted">{p.price}</span>
         </div>
-        <p className="mt-2 text-[12px] text-muted">{p.notes}</p>
+        {p.notes && <p className="mt-2 text-[12px] text-muted">{p.notes}</p>}
         <p className="mt-4 text-[10px] text-muted">{p.details}</p>
       </div>
     </a>

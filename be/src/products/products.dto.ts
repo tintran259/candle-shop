@@ -3,7 +3,6 @@ import { Type } from 'class-transformer';
 import { ArrayMaxSize, ArrayMinSize, IsBoolean, IsIn, IsInt, IsObject, IsOptional, IsString, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 import { RecipeLineDto } from '../materials/materials.dto.js';
 
-export const AROMA = ['soft', 'medium', 'strong'] as const;
 export const SIZES = ['small', 'medium', 'big'] as const;
 export const STATUS = ['active', 'hidden'] as const;
 
@@ -21,7 +20,6 @@ export class ProductDto {
   @IsString() @MinLength(1, { message: 'Chọn danh mục.' }) categoryId: string;
   // Concept (dịp lễ) — không bắt buộc, nhiều concept. Sửa toàn bộ (PUT) mà không gửi thì sản phẩm rời mọi concept
   @IsOptional() @ArrayMaxSize(20) @IsString({ each: true }) conceptIds?: string[];
-  @IsIn(AROMA) aromaLevel: (typeof AROMA)[number];
   // Cỡ trên web, BO suy ra từ dung tích hũ
   @IsIn(SIZES) size: (typeof SIZES)[number];
   @IsOptional() @IsString() @MaxLength(120) scent?: string;

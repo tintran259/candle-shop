@@ -111,7 +111,7 @@ Thành phẩm xưởng tự làm từ nguyên liệu khác trong Kho, vd hũ g�
 |---|---|
 | Hũ, nắp, phụ kiện | 1 cái |
 | Sáp, màu, trang trí theo khối lượng | Lượng sáp × hệ số của bước. Màu nhuộm tính theo ml, mặc định 1 ml cho 100 g sáp |
-| Tinh dầu | Lượng sáp × độ đậm × tỉ lệ phối, mặc định độ đậm 8% |
+| Tinh dầu | Lượng sáp × tỉ lệ tinh dầu × tỉ lệ phối, tỉ lệ tinh dầu mặc định 8% (Thủ công › Mùi hương › Cài đặt) |
 
 Làm tròn lên. Nhiều dòng dùng chung nguyên liệu thì cộng lại. Chọn nhiều loại sáp hoặc màu thì chia đều cho số loại.
 

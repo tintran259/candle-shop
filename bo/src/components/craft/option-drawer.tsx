@@ -89,10 +89,7 @@ export function OptionDrawer({ open, step, option, config, api, materials, prici
     const sizes = (vesselStep(config)?.options ?? []).filter((v) => v.available).flatMap((v) => v.sizes.filter((s) => s.available).map((s) => ({ v, s })));
     const first = sizes.sort((a, b) => a.s.grams - b.s.grams)[0];
     if (!first) return null;
-    const sel =
-      step.kind === "blend"
-        ? { kind: "blend" as const, items: [{ optionId: "x", weight: 1 }], intensity: step.intensity ? ("medium" as const) : null }
-        : { kind: step.kind as "cards", optionIds: ["x"] };
+    const sel = step.kind === "blend" ? { kind: "blend" as const, items: [{ optionId: "x", weight: 1 }] } : { kind: step.kind as "cards", optionIds: ["x"] };
     const amount = stepAmounts(step, sel, first.s.grams).get("x") ?? 0;
     return { jar: `${first.v.name.vi} ${first.s.ml}ml`, grams: first.s.grams, amount: Math.round(amount * 10) / 10 };
   }, [basis, config, step]);

@@ -7,7 +7,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { productsPage } from "@/content/home";
-import { aromaLabels, cloudinary, formatPrice, productAlt, productUrl, sizeLabels, type ShopProduct } from "@/lib/shop";
+import { cloudinary, formatPrice, productAlt, productUrl, sizeLabels, type ShopProduct } from "@/lib/shop";
 import { cx, Logo } from "@/components/ui/primitives";
 import { ContactButton } from "@/components/products/contact-button";
 
@@ -28,7 +28,7 @@ export function ProductCard({
   const [broken, setBroken] = useState<number[]>([]);
   const images = p.images.slice(0, 2).filter((_, i) => !broken.includes(i));
   const off = p.salePrice ? Math.round((1 - p.salePrice / p.price) * 100) : 0;
-  const meta = [aromaLabels[p.aromaLevel], sizeLabels[p.size], p.burnTime && productsPage.burn(p.burnTime)].filter(Boolean).join(" · ");
+  const meta = [sizeLabels[p.size], p.burnTime && productsPage.burn(p.burnTime)].filter(Boolean).join(" · ");
 
   return (
     <article className="group relative flex w-full flex-col">

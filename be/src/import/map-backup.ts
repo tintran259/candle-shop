@@ -151,7 +151,6 @@ export function mapBackup(file: BackupFile) {
     salePrice: int(p.salePrice) ?? null,
     images: p.images ?? [],
     categoryId: p.categoryId,
-    aromaLevel: p.aromaLevel ?? 'medium',
     size: p.size ?? 'medium',
     scent: str(p.scent) ?? null,
     waxType: str(p.waxType) ?? null,

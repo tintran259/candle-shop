@@ -20,7 +20,6 @@ const product = (id: string, over: object = {}) => ({
   slug: id,
   price: 250000,
   images: [`https://res.cloudinary.com/demo/image/upload/${id}.jpg`],
-  aromaLevel: 'medium' as const,
   size: 'small' as const,
   categoryId: 'thu-gian',
   ...over,
@@ -74,7 +73,6 @@ it('GET /api/shop/products: không cần token, lọc sản phẩm ẩn / danh m
   expect(cu).toMatchObject({
     name: 'cu',
     price: 250000,
-    aromaLevel: 'medium',
     size: 'small',
     categoryId: 'thu-gian',
     isNew: false,

@@ -1,10 +1,10 @@
-import { Checkbox, Flex, Input, InputNumber, Segmented, Tag, Typography } from "antd";
+import { Checkbox, Flex, Input, InputNumber, Tag, Typography } from "antd";
 import { StepIconView } from "@/components/craft/step-icon";
 import { formatDelta, sizeLabel } from "@/lib/craft/groups";
 import { amountLines } from "@/lib/craft/amount-lines";
 import { blendRatios, jarFrom, optionBlock, pickOption, selectedSize, type CraftSelection, type StepSelection } from "@/lib/craft/selection";
-import { intensityLabels, optionPriceText } from "@/lib/craft/steps";
-import type { CraftConfig, CraftStep, IntensityLevel, StepOption, VesselOption } from "@/lib/craft/types";
+import { optionPriceText } from "@/lib/craft/steps";
+import type { CraftConfig, CraftStep, StepOption, VesselOption } from "@/lib/craft/types";
 import { formatMoney } from "@/lib/format";
 import { lidLevel, optionLevel, vesselSizeLevel, type MaterialMap } from "@/lib/inventory/stock";
 import { brand } from "@/theme";
@@ -141,10 +141,10 @@ function StepBody({ step, config, selection, map, onChange }: BodyProps) {
       const has = sel.items.some((i) => i.optionId === o.id);
       if (has) return onChange({ ...sel, items: sel.items.filter((i) => i.optionId !== o.id) });
       // Mục "không phối thêm" đứng một mình; còn lại tối đa maxBlend mục
-      if (o.exclusive || step.maxBlend === 1) return onChange({ ...sel, items: [{ optionId: o.id, weight: 50 }], intensity: o.exclusive ? null : sel.intensity });
+      if (o.exclusive || step.maxBlend === 1) return onChange({ ...sel, items: [{ optionId: o.id, weight: 50 }] });
       const rest = sel.items.filter((i) => !options.find((x) => x.id === i.optionId)?.exclusive);
       const items = [...(rest.length >= step.maxBlend ? rest.slice(1) : rest), { optionId: o.id, weight: 50 }];
-      onChange({ ...sel, items, intensity: sel.intensity ?? (step.intensity ? "medium" : null) });
+      onChange({ ...sel, items });
     };
     const shares = blendRatios(step, sel, selectedSize(config, selection)?.grams ?? 0);
     const hasAmounts = amountLines(step, config, selection, map).length > 0;
@@ -182,19 +182,6 @@ function StepBody({ step, config, selection, map, onChange }: BodyProps) {
                 </Typography.Text>
               </Flex>
             ))}
-          </Flex>
-        )}
-        {step.intensity && !exclusive && sel.items.length > 0 && (
-          <Flex align="center" gap={12} wrap>
-            <Typography.Text style={{ fontSize: 13 }}>Độ đậm</Typography.Text>
-            <Segmented<IntensityLevel>
-              value={sel.intensity ?? "medium"}
-              onChange={(intensity) => onChange({ ...sel, intensity })}
-              options={(Object.keys(intensityLabels) as IntensityLevel[]).map((l) => ({
-                value: l,
-                label: intensityLabels[l],
-              }))}
-            />
           </Flex>
         )}
       </Flex>

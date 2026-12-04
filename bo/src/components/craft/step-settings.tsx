@@ -3,10 +3,8 @@ import { Button, Card, Col, Flex, Form, Input, InputNumber, Popconfirm, Radio, R
 import type { ReactNode } from "react";
 import { IconPicker } from "@/components/craft/step-icon";
 import type { CraftConfigApi } from "@/hooks/use-craft-config";
-import { DEFAULT_INTENSITY, intensityLabels, kindMeta, previewRoleMeta } from "@/lib/craft/steps";
-import type { BlendStep, CraftStep, IntensityLevel, Localized } from "@/lib/craft/types";
-
-const levels: IntensityLevel[] = ["light", "medium", "strong"];
+import { DEFAULT_LOAD, kindMeta, previewRoleMeta } from "@/lib/craft/steps";
+import type { BlendStep, CraftStep, Localized } from "@/lib/craft/types";
 
 // Hàng cài đặt: nhãn + mô tả bên trái, điều khiển bên phải
 function Setting({ label, description, children }: { label: string; description?: ReactNode; children: ReactNode }) {
@@ -169,7 +167,6 @@ export function StepSettings({ step, api, onRemoved }: { step: CraftStep; api: C
 }
 
 function BlendSettings({ step, set }: { step: BlendStep; set: (patch: Partial<BlendStep>) => void }) {
-  const { intensity } = step;
   return (
     <>
       <Setting label="Số mục phối tối đa mỗi hũ" description="1 = khách chỉ chọn một mục, không có thanh chỉnh tỉ lệ.">
@@ -180,31 +177,18 @@ function BlendSettings({ step, set }: { step: BlendStep; set: (patch: Partial<Bl
           options={[1, 2, 3, 4].map((n) => ({ value: n, label: n === 1 ? "1 mục" : `Tối đa ${n}` }))}
         />
       </Setting>
-      <Setting label="Cho chọn độ đậm" description="Nhẹ / Vừa / Đậm — tỉ lệ (ml tinh dầu / gram sáp) quyết định lượng trừ kho và giá: đậm hơn thì nhiều ml hơn.">
-        <Switch checked={!!intensity} onChange={(v) => set({ intensity: v ? DEFAULT_INTENSITY : null })} aria-label="Cho chọn độ đậm" />
+      <Setting label="Tỉ lệ tinh dầu" description="ml tinh dầu trên 100 g sáp, vd 8% = hũ 120 g sáp dùng 9,6 ml. Quyết định lượng trừ Kho và giá theo lượng.">
+        <InputNumber
+          min={1}
+          max={20}
+          step={0.5}
+          suffix="%"
+          style={{ width: 120 }}
+          value={Math.round((step.load ?? DEFAULT_LOAD) * 1000) / 10}
+          onChange={(n) => n !== null && set({ load: n / 100 })}
+          aria-label="Tỉ lệ tinh dầu"
+        />
       </Setting>
-      {intensity && (
-        <Row gutter={[12, 12]} style={{ padding: "12px 0" }}>
-          {levels.map((level) => (
-            <Col key={level} xs={24} sm={8}>
-              <Card size="small" title={intensityLabels[level]} className="inner-card">
-                <Form layout="vertical" component="div">
-                  <Form.Item label="Tỉ lệ hương" style={{ marginBottom: 0 }}>
-                    <InputNumber
-                      min={0}
-                      step={0.5}
-                      suffix="%"
-                      style={{ width: "100%" }}
-                      value={Math.round(intensity.load[level] * 1000) / 10}
-                      onChange={(n) => n !== null && set({ intensity: { ...intensity, load: { ...intensity.load, [level]: n / 100 } } })}
-                    />
-                  </Form.Item>
-                </Form>
-              </Card>
-            </Col>
-          ))}
-        </Row>
-      )}
     </>
   );
 }

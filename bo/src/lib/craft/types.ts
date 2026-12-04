@@ -144,14 +144,13 @@ export type SwatchesStep = StepBase & {
   gramsPerGram?: number;
 };
 
-export type IntensityLevel = "light" | "medium" | "strong";
 export type BlendStep = StepBase & {
   kind: "blend";
   options: StepOption[];
   // Số mục phối tối đa trong 1 hũ (1 = chọn một)
   maxBlend: number;
-  // null = không cho chọn độ đậm. load = tỉ lệ (ml tinh dầu / gram sáp) — đậm hơn thì nhiều ml hơn, giá theo lượng tự tăng
-  intensity: { load: Record<IntensityLevel, number> } | null;
+  // Tỉ lệ tinh dầu (ml tinh dầu / gram sáp), vd 0.08 = 8% — quyết định lượng trừ Kho và giá theo lượng. Không cho khách chọn độ đậm
+  load: number;
 };
 
 export type InputsStep = StepBase & { kind: "inputs"; fields: TextFieldDef[]; addons: AddonDef[] };

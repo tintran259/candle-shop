@@ -1,6 +1,6 @@
 // Sản phẩm trưng bày dựng giống nến tự phối: chọn theo các bước Thủ công (hũ + cỡ + nắp, sáp, hương, bấc, màu, trang trí),
 // cộng phụ kiện khác lấy thẳng từ Kho. Công thức trừ Kho, cỡ trên web, loại sáp, giờ cháy đều suy ra từ đây (docs/pages/products.md#công-thức-theo-thủ-công)
-import { activeSteps, emptySelection, materialNeeds, priceSelection, selectedSize, type CraftSelection } from "@/lib/craft/selection";
+import { activeSteps, blendRatios, emptySelection, materialNeeds, priceSelection, selectedSize, type CraftSelection } from "@/lib/craft/selection";
 import { validateSelection } from "@/lib/craft/validate";
 import { amountBasis } from "@/lib/craft/steps";
 import type { CraftConfig, StepOption } from "@/lib/craft/types";
@@ -60,6 +60,20 @@ export function waxTypeOf(b: ProductBuild, config: CraftConfig) {
       return ids.map((id) => (s.options as StepOption[]).find((o) => o.id === id)?.name.vi).filter(Boolean) as string[];
     });
   return names.join(" + ") || undefined;
+}
+
+// Mùi hương gợi ý cho ô Nốt hương: tên các tinh dầu đã chọn ở bước phối (nhiều nhất đứng trước), vd "Vanilla, Lavender". Không ghi %
+export function scentOf(b: ProductBuild, config: CraftConfig) {
+  const grams = buildSize(b, config)?.grams ?? 0;
+  const names = productSteps(config).flatMap((s) => {
+    const sel = b.selection[s.id];
+    if (s.kind !== "blend" || sel?.kind !== "blend") return [];
+    return blendRatios(s, sel, grams)
+      .sort((x, y) => y.percent - x.percent)
+      .map((i) => s.options.find((o) => o.id === i.optionId)?.name.vi)
+      .filter(Boolean) as string[];
+  });
+  return names.join(", ") || undefined;
 }
 
 // Giá theo Thủ công cho đúng cấu hình này

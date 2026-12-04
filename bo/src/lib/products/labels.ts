@@ -1,6 +1,5 @@
-import type { AromaLevel, Product, ProductSize } from "@/lib/products/types";
+import type { Product, ProductSize } from "@/lib/products/types";
 
-export const aromaLevelLabels: Record<AromaLevel, string> = { soft: "Nhẹ", medium: "Vừa", strong: "Đậm" };
 export const sizeLabels: Record<ProductSize, string> = { small: "Nhỏ", medium: "Vừa", big: "Lớn" };
 
 export const toOptions = <K extends string>(labels: Record<K, string>) => (Object.keys(labels) as K[]).map((value) => ({ value, label: labels[value] }));

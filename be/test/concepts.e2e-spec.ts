@@ -19,7 +19,6 @@ const product = (over: object = {}) => ({
   price: 250000,
   images: ['a.jpg'],
   categoryId: 'am',
-  aromaLevel: 'medium',
   size: 'small',
   status: 'active',
   isNew: false,

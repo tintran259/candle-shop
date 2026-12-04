@@ -95,12 +95,6 @@ model Concept {
   products  Product[]
 }
 
-enum AromaLevel {
-  soft
-  medium
-  strong
-}
-
 enum ProductSize {
   small
   medium
@@ -124,7 +118,6 @@ model Product {
   category    Category            @relation(fields: [categoryId], references: [id])
   // Concept (dịp lễ: Noel, Tết…) — không bắt buộc, một sản phẩm có thể thuộc nhiều concept
   concepts    Concept[]
-  aromaLevel  AromaLevel
   size        ProductSize
   scent       String?
   waxType     String?

@@ -1,7 +1,7 @@
 // So bản nháp với bản đã lưu → danh sách thay đổi đọc được cho admin (bước nào, mục nào, trường nào, cũ → mới)
 import { formatDelta, shapeLabels, sizeLabel } from "@/lib/craft/groups";
-import { intensityLabels, kindMeta, previewRoleMeta } from "@/lib/craft/steps";
-import type { AddonDef, CraftConfig, CraftStep, IntensityLevel, StepOption, TextFieldDef, VesselOption, VesselSize } from "@/lib/craft/types";
+import { DEFAULT_LOAD, kindMeta, previewRoleMeta } from "@/lib/craft/steps";
+import type { AddonDef, CraftConfig, CraftStep, StepOption, TextFieldDef, VesselOption, VesselSize } from "@/lib/craft/types";
 import { formatMoney } from "@/lib/format";
 import type { MaterialMap } from "@/lib/inventory/stock";
 
@@ -118,9 +118,6 @@ const addonFields = (ctx: Ctx) => (a: AddonDef, b: AddonDef) =>
     a.enabled !== b.enabled && arrow("Hiện trên web", onOff(a.enabled), onOff(b.enabled)),
   ].filter(Boolean) as string[];
 
-const intensityText = (v: { priceDelta: Record<IntensityLevel, number>; load: Record<IntensityLevel, number> } | null) =>
-  v ? (Object.keys(intensityLabels) as IntensityLevel[]).map((l) => `${intensityLabels[l]} ${Math.round(v.load[l] * 1000) / 10}%`).join(" · ") : "tắt";
-
 // Thuộc tính của chính bước (tab Cài đặt)
 function stepFields(a: CraftStep, b: CraftStep): string[] {
   const x = a as Record<string, unknown>;
@@ -136,7 +133,7 @@ function stepFields(a: CraftStep, b: CraftStep): string[] {
     ["previewRole", "Ảnh minh họa", (v?: keyof typeof previewRoleMeta) => (v ? previewRoleMeta[v].label : "không")],
     ["gramsPerGram", "Hệ số gram", (v?: number) => String(v ?? 1)],
     ["maxBlend", "Phối tối đa", (v: number) => `${v} mục`],
-    ["intensity", "Độ đậm", (v: never) => intensityText(v)],
+    ["load", "Tỉ lệ tinh dầu", (v?: number) => `${Math.round((v ?? DEFAULT_LOAD) * 1000) / 10}%`],
   ];
   return rows.filter(([k]) => !same(x[k], y[k])).map(([k, label, show]) => arrow(label, show(x[k] as never), show(y[k] as never)));
 }

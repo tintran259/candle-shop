@@ -59,7 +59,7 @@ Sáp, màu sáp, mùi hương không có phụ thu cố định mà tính theo *
 
 - **Giá bán theo đơn vị:** drawer lựa chọn có ô **Giá bán / 100 g** (sáp) hoặc **Giá bán / ml** (màu, tinh dầu). Bảng lựa chọn có cột cùng tên.
 - **Khách trả** = lượng × giá này, làm tròn tới 100 ₫. Vd sáp đậu nành nhập 1.000 ₫/100 g, bán 2.000 ₫/100 g; hũ 150ml đổ 120 g sáp → 120 × 2.000 / 100 = **2.400 ₫**.
-- **Lượng:** sáp = số gram sáp đổ của cỡ hũ; màu = gram sáp × 1 ml/100 g; hương = gram sáp × tỉ lệ độ đậm.
+- **Lượng:** sáp = số gram sáp đổ của cỡ hũ; màu = gram sáp × 1 ml/100 g; hương = gram sáp × tỉ lệ tinh dầu.
 - **Chọn nhiều** (nhiều sáp, nhiều màu, phối hương): lượng chia theo % từng loại (mặc định chia đều, admin điền lượng thì theo lượng đó), mỗi loại một dòng giá rồi cộng lại. Vd 2 loại sáp ở hũ 160 g: 80 g × giá loại 1 + 80 g × giá loại 2.
 - Drawer hiện ví dụ ở hũ nhỏ nhất: "Vd Hũ gốm 150ml (120 g sáp): 120 g × 10.000 ₫/100 g = 12.000 ₫".
 - **So giá vốn:** giá bán mỗi 100 g / mỗi ml ≥ giá nhập bình quân cùng đơn vị (cột "Vốn 9.000 ₫/100 g · lãi 50%"). Gợi ý giá bán làm tròn lên 100 ₫.
@@ -69,7 +69,9 @@ Sáp, màu sáp, mùi hương không có phụ thu cố định mà tính theo *
 
 ## Mùi hương
 
-Giá theo ml, xem mục Giá theo lượng. Lượng hương = lượng sáp của cỡ × tỉ lệ độ đậm (Nhẹ 6%, Vừa 8%, Đậm 10%) × % phối. Đậm hơn thì nhiều ml hơn nên giá tự tăng; không còn Phụ thu hương hay phụ thu riêng của Độ đậm.
+Giá theo ml, xem mục Giá theo lượng. Lượng hương = lượng sáp của cỡ × **tỉ lệ tinh dầu** × % phối. Tỉ lệ tinh dầu đặt ở tab Cài đặt của bước (một ô %, mặc định 8%: hũ 120 g sáp dùng 9,6 ml); tăng tỉ lệ thì nhiều ml hơn nên giá tự tăng.
+
+**Không còn độ đậm** (04/12/2026): bỏ Nhẹ / Vừa / Đậm ở Thủ công, form tạo đơn và form sản phẩm. Cấu hình cũ có độ đậm tự lấy tỉ lệ của mức Vừa (tắt độ đậm thì 8% như trước); bấm Lưu để ghi lại. Đơn đã tạo giữ nguyên công thức đã lưu.
 
 ## Màu sáp
 

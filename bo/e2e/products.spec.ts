@@ -210,6 +210,27 @@ test("Thêm sản phẩm: slug theo tên, nguyên liệu chọn giống nến t�
   expect(await page.evaluate(() => localStorage.getItem("bo-product-draft-v1"))).toBeNull();
 });
 
+test("Nốt hương tự điền theo tinh dầu đã chọn, sửa tay thì giữ; không còn Độ thơm", async ({ page }) => {
+  await page.goto("/products?edit=new");
+  const d = drawer(page);
+  const scent = d.locator("#scent");
+  const oil = (name: RegExp) => d.getByRole("region", { name: "Mùi hương", exact: true }).getByRole("checkbox", { name });
+  await expect(d.getByText("Độ thơm")).toHaveCount(0);
+  await oil(/Vanilla/).click();
+  await expect(scent).toHaveValue("Vanilla");
+  await oil(/Lavender/).click();
+  await expect(scent).toHaveValue("Vanilla, Lavender");
+  // Sửa tay: đổi tinh dầu không ghi đè; bấm "Dùng tên tinh dầu" thì điền lại
+  await scent.fill("Hoa nhài, xạ hương");
+  await oil(/Vanilla/).click();
+  await expect(scent).toHaveValue("Hoa nhài, xạ hương");
+  await d.getByRole("button", { name: "Dùng tên tinh dầu" }).click();
+  await expect(scent).toHaveValue("Lavender");
+  await expect(d.getByRole("button", { name: "Dùng tên tinh dầu" })).toHaveCount(0);
+  // Mô tả cho tới 2000 ký tự
+  await expect(d.locator("#description")).toHaveAttribute("maxlength", "2000");
+});
+
 test("Slug trùng sản phẩm khác bị chặn", async ({ page }) => {
   await page.goto("/products?edit=new");
   const d = drawer(page);

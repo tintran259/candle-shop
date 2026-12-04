@@ -135,9 +135,7 @@ describe('Sản phẩm hủy đơn', () => {
     await t.patch('/api/admin/cancelled-products/c2', { status: 'converted' }).expect(400);
     await t.patch('/api/admin/cancelled-products/c2', { status: 'converted', displayProductId: 'khong-co' }).expect(400);
     await t.post('/api/admin/categories', { id: 'fruit', name: { vi: 'Trái cây', en: '' } }).expect(201);
-    await t
-      .post('/api/admin/products', { name: 'Nến tự phối', price: 320000, images: ['a.jpg'], categoryId: 'fruit', aromaLevel: 'soft', size: 'small', status: 'active', isNew: true, isFeatured: false })
-      .expect(201);
+    await t.post('/api/admin/products', { name: 'Nến tự phối', price: 320000, images: ['a.jpg'], categoryId: 'fruit', size: 'small', status: 'active', isNew: true, isFeatured: false }).expect(201);
     const c = await t.patch('/api/admin/cancelled-products/c2', { status: 'converted', displayProductId: 'nen-tu-phoi' }).expect(200);
     expect(c.body).toMatchObject({ status: 'converted', displayProductId: 'nen-tu-phoi' });
     const back = await t.patch('/api/admin/cancelled-products/c2', { status: 'pending' }).expect(200);

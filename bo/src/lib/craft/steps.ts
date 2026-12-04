@@ -1,7 +1,7 @@
 // Danh mục component cho bước + các hàm thao tác/kiểm tra cấu hình trình dựng Thủ công
 import { formatDelta, sizeLabel, slugify } from "@/lib/craft/groups";
 import { formatMoney } from "@/lib/format";
-import type { CraftConfig, CraftStep, IntensityLevel, OptionStep, PreviewRole, StepIcon, StepKind, StepOption } from "@/lib/craft/types";
+import type { CraftConfig, CraftStep, OptionStep, PreviewRole, StepIcon, StepKind, StepOption } from "@/lib/craft/types";
 import { jarsOfType, sellable, toMap, vesselMaterialIds } from "@/lib/inventory/stock";
 import type { Material } from "@/lib/inventory/types";
 
@@ -30,7 +30,7 @@ export const kindMeta: Record<StepKind, { label: string; description: string; ex
   },
   blend: {
     label: "Phối tỉ lệ",
-    description: "Chọn nhiều mục rồi kéo thanh chỉnh tỉ lệ %. Có thể cho chọn độ đậm.",
+    description: "Chọn nhiều mục rồi kéo thanh chỉnh tỉ lệ %.",
     example: "Mùi hương",
     icon: "flower",
     roles: [],
@@ -65,10 +65,8 @@ export const previewRoleMeta: Record<PreviewRole, { label: string; hint: string;
   },
 };
 
-export const intensityLabels: Record<IntensityLevel, string> = { light: "Nhẹ", medium: "Vừa", strong: "Đậm" };
-export const DEFAULT_INTENSITY: NonNullable<Extract<CraftStep, { kind: "blend" }>["intensity"]> = {
-  load: { light: 0.06, medium: 0.08, strong: 0.1 },
-};
+// Tỉ lệ tinh dầu mặc định: 8 ml cho mỗi 100 g sáp
+export const DEFAULT_LOAD = 0.08;
 
 // Màu nhuộm mặc định: 1 ml cho mỗi 100 g sáp
 export const DYE_RATIO = 0.01;
@@ -114,7 +112,7 @@ export function newStep(kind: StepKind, title: string, takenIds: string[]): Craf
     case "swatches":
       return { ...base, kind, options: [], multiple: false, gramsPerGram: DYE_RATIO };
     case "blend":
-      return { ...base, kind, options: [], maxBlend: 3, intensity: null };
+      return { ...base, kind, options: [], maxBlend: 3, load: DEFAULT_LOAD };
     case "inputs":
       return {
         ...base,

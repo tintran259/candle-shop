@@ -11,7 +11,7 @@ import { applyFilters, defaultFilters } from "@/lib/products/filters";
 import { discountPercent } from "@/lib/products/labels";
 import { sampleProducts as mockProducts } from "@/lib/products/sample";
 import { mockInventory } from "@/lib/inventory/mock";
-import { emptyBuild, sizeFromCapacity } from "@/lib/products/build";
+import { emptyBuild, scentOf, sizeFromCapacity } from "@/lib/products/build";
 
 const mats = mockInventory.materials;
 const cfg = defaultCraftConfig;
@@ -51,7 +51,12 @@ test.describe("Bộ lọc và sắp xếp", () => {
 
 test.describe("Chuyển form ↔ sản phẩm", () => {
   test("Sản phẩm mới: slug từ tên, làm tròn giá, bỏ khoảng trắng, chưa có công thức thì không lưu mảng rỗng", () => {
-    const p = fromFormValues({ ...toFormValues(undefined, cfg), name: "  Nến Hoa Nhài ", slug: "", price: 500_400.6, salePrice: null, images: ["a.png"], scent: "  ", categoryId: "nature" }, undefined, cfg, mmap);
+    const p = fromFormValues(
+      { ...toFormValues(undefined, cfg), name: "  Nến Hoa Nhài ", slug: "", price: 500_400.6, salePrice: null, images: ["a.png"], scent: "  ", categoryId: "nature" },
+      undefined,
+      cfg,
+      mmap,
+    );
     expect(p).toMatchObject({ id: "nen-hoa-nhai", slug: "nen-hoa-nhai", name: "Nến Hoa Nhài", price: 500_401, salePrice: undefined, scent: undefined, recipe: undefined, status: "active", sold: 0 });
   });
   test("Sửa sản phẩm giữ id và số liệu dù đổi slug", () => {
@@ -70,7 +75,10 @@ test.describe("Chuyển form ↔ sản phẩm", () => {
   });
   test("Tạo từ nến hủy đơn: slug tự tránh slug đã có, điền công thức", () => {
     const item = { name: "Brown Relac", price: 700_000, images: ["x.png"], custom: "Hũ thủy tinh · Sáp dừa" } as CancelledProduct;
-    const recipe = [{ materialId: "jar-clear-glass-150", quantity: 1 }, { materialId: "wax-soy", quantity: 100 }];
+    const recipe = [
+      { materialId: "jar-clear-glass-150", quantity: 1 },
+      { materialId: "wax-soy", quantity: 100 },
+    ];
     const v = fromCancelled(item, mockProducts, recipe, cfg);
     // Công thức của nến tự phối giữ ở phần phụ kiện khác
     expect(v).toMatchObject({ slug: "brown-relac-2", price: 700_000, description: "Hũ thủy tinh · Sáp dừa", build: { extras: recipe } });
@@ -82,7 +90,7 @@ test.describe("Chuyển form ↔ sản phẩm", () => {
       ...build.selection,
       container: { kind: "vessel" as const, optionId: "clear-glass", sizeId: "s200", withLid: false },
       wax: { kind: "cards" as const, optionIds: ["soy", "coconut"] },
-      fragrance: { kind: "blend" as const, items: [{ optionId: "vanilla", weight: 1 }], intensity: "medium" as const },
+      fragrance: { kind: "blend" as const, items: [{ optionId: "vanilla", weight: 1 }] },
       wick: { kind: "cards" as const, optionIds: ["cotton"] },
     };
     const v = { ...toFormValues(undefined, cfg), name: "A", images: ["a.png"], categoryId: "nature", build: { selection, extras: [{ materialId: "box-gift", quantity: 1 }, {}] } };
@@ -106,7 +114,14 @@ test.describe("Nguyên liệu theo công thức", () => {
   const mat = (id: string, stock: number, tracked = true) => ({ id, name: id, category: "wax", unit: "g", tracked, stock, lowStock: 0, updatedAt: "" }) as Material;
   const map: MaterialMap = toMap([mat("wax-soy", 1000), mat("jar", 5), mat("no-scent", 0, false)]);
   const products = [
-    { id: "a", recipe: [{ materialId: "wax-soy", quantity: 200 }, { materialId: "jar", quantity: 1 }, { materialId: "no-scent", quantity: 1 }] },
+    {
+      id: "a",
+      recipe: [
+        { materialId: "wax-soy", quantity: 200 },
+        { materialId: "jar", quantity: 1 },
+        { materialId: "no-scent", quantity: 1 },
+      ],
+    },
     { id: "old" },
   ] as Product[];
   const source = { config: defaultCraftConfig, map, products };
@@ -137,4 +152,20 @@ test.describe("Nguyên liệu theo công thức", () => {
     ]);
     expect(shortages(linesNeeds([{ productId: "a", quantity: 3 }], source), usable)).toEqual([]);
   });
+});
+
+test("Nốt hương gợi ý = tên tinh dầu đã chọn, nhiều nhất đứng trước, không ghi %", () => {
+  const build = (items: { optionId: string; weight: number }[]) => ({ ...emptyBuild(cfg), selection: { ...emptyBuild(cfg).selection, fragrance: { kind: "blend" as const, items } } });
+  expect(scentOf(build([]), cfg)).toBeUndefined();
+  expect(scentOf(build([{ optionId: "vanilla", weight: 1 }]), cfg)).toBe("Vanilla");
+  expect(
+    scentOf(
+      build([
+        { optionId: "vanilla", weight: 30 },
+        { optionId: "lavender", weight: 70 },
+      ]),
+      cfg,
+    ),
+  ).toBe("Lavender, Vanilla");
+  expect(scentOf(build([{ optionId: "none", weight: 1 }]), cfg)).toBe("Không mùi");
 });

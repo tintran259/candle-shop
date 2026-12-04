@@ -5,7 +5,7 @@ import type { ProductFormValues } from "@/components/products/product-form";
 import { PriceText, ProductBadges, ProductThumb } from "@/components/products/product-view";
 import { useCraftConfig } from "@/hooks/use-craft-config";
 import { buildSize } from "@/lib/products/build";
-import { aromaLevelLabels, sizeLabels } from "@/lib/products/labels";
+import { sizeLabels } from "@/lib/products/labels";
 import { radius } from "@/theme";
 
 // Thẻ xem trước đầu drawer — giống cách sản phẩm hiện trên web, cập nhật theo từng thay đổi
@@ -31,7 +31,8 @@ export function ProductPreview() {
             <CategoryTag id={v.categoryId} />
             <ConceptTags ids={v.conceptIds} active={v.active} />
             <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-              {[capacity ? `${capacity}ml` : "Chưa chọn hũ", v.size && `cỡ ${sizeLabels[v.size].toLowerCase()}`].filter(Boolean).join(" · ")} · Hương {aromaLevelLabels[v.aromaLevel].toLowerCase()}
+              {[capacity ? `${capacity}ml` : "Chưa chọn hũ", v.size && `cỡ ${sizeLabels[v.size].toLowerCase()}`].filter(Boolean).join(" · ")}
+              {v.scent?.trim() ? ` · ${v.scent.trim()}` : ""}
               {v.burnTime ? ` · ~${v.burnTime} giờ` : ""}
             </Typography.Text>
           </Flex>

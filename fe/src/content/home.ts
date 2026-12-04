@@ -187,7 +187,7 @@ export const productDetail = {
   home: "Trang chủ",
   products: "Sản phẩm",
   concepts: "Thuộc dịp",
-  specs: { scent: "Mùi hương", aroma: "Mức hương", size: "Kích cỡ", wax: "Loại sáp", burn: "Thời gian cháy" },
+  specs: { scent: "Mùi hương", size: "Kích cỡ", wax: "Loại sáp", burn: "Thời gian cháy" },
   burn: (h: number) => `Khoảng ${h} giờ`,
   madeToOrder: "Đổ tay theo đơn của bạn · Hoàn thành trong 2–3 ngày",
   saleUntil: (names: string[], date: string) => `Bán theo dịp ${names.join(", ")} đến hết ${date}`,

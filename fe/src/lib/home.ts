@@ -3,7 +3,7 @@
 // Trường trống / BE lỗi thì web dùng nội dung có sẵn (content/home.ts). Lưu đệm 60 giây như danh sách sản phẩm
 import { cache } from "react";
 import { footerContent, type BlocksTheme, type FooterContent } from "@/lib/blocks";
-import { API_URL, aromaLabels, cloudinaryFit, cloudinaryPoster, cloudinaryVideo, formatPrice, isDataUrl, productUrl, sizeLabels, type ShopCategory, type ShopProduct } from "@/lib/shop";
+import { API_URL, cloudinaryFit, cloudinaryPoster, cloudinaryVideo, formatPrice, isDataUrl, productUrl, sizeLabels, type ShopCategory, type ShopProduct } from "@/lib/shop";
 import { announcement as defaultAnnouncement, collection, hero as defaultHero } from "@/content/home";
 
 export type Focus = "left" | "center" | "right";
@@ -80,7 +80,7 @@ export function featuredCards(home: HomeData | null): FeaturedCard[] | null {
       name: p.name,
       category: home.categories.find((c) => c.id === p.categoryId)?.name ?? "",
       price: formatPrice(p.salePrice ?? p.price),
-      notes: p.scent || aromaLabels[p.aromaLevel],
+      notes: p.scent ?? "",
       details: [sizeLabels[p.size], p.burnTime && `cháy khoảng ${p.burnTime} giờ`].filter(Boolean).join(" · "),
       href: productUrl(p),
       photo: image ? { src: image, alt: p.name } : undefined,

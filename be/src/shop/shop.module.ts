@@ -22,7 +22,6 @@ const toProduct = (p: Product & { concepts: { id: string }[] }) => ({
   images: p.images,
   categoryId: p.categoryId,
   conceptIds: p.concepts.map((c) => c.id),
-  aromaLevel: p.aromaLevel,
   size: p.size,
   scent: opt(p.scent),
   waxType: opt(p.waxType),

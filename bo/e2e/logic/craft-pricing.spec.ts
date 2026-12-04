@@ -73,11 +73,12 @@ test.describe("Sáp, màu, hương: giá theo lượng dùng cho hũ đã chọn
     expect(total(config, { wax: { kind: "cards", optionIds: ["soy", "beeswax"] } })).toBe(80 * 180 + 80 * 440);
     expect(total(config, { wax: { kind: "cards", optionIds: ["soy", "beeswax"], amounts: { soy: 120, beeswax: 40 } } })).toBe(120 * 180 + 40 * 440);
   });
-  test("Hương: lượng sáp × tỉ lệ độ đậm × % phối; đậm hơn thì nhiều ml hơn, giá tự tăng", () => {
+  test("Hương: lượng sáp × tỉ lệ tinh dầu của bước × % phối; tỉ lệ cao hơn thì nhiều ml hơn, giá tự tăng", () => {
     // 160 g × 8% = 12,8 ml × 3.600 = 46.080 → 46.100
-    expect(lines({ fragrance: { kind: "blend", items: [{ optionId: "vanilla", weight: 1 }], intensity: "medium" } })).toEqual([{ stepId: "fragrance", label: "Vanilla 12,8 ml", amount: 46_100 }]);
-    // Đậm 10%: 16 ml × 3.600
-    expect(total(config, { fragrance: { kind: "blend", items: [{ optionId: "vanilla", weight: 1 }], intensity: "strong" } })).toBe(57_600);
+    expect(lines({ fragrance: { kind: "blend", items: [{ optionId: "vanilla", weight: 1 }] } })).toEqual([{ stepId: "fragrance", label: "Vanilla 12,8 ml", amount: 46_100 }]);
+    // Tỉ lệ 10%: 16 ml × 3.600
+    const strong = { ...config, steps: config.steps.map((s) => (s.kind === "blend" ? { ...s, load: 0.1 } : s)) };
+    expect(total(strong, { fragrance: { kind: "blend", items: [{ optionId: "vanilla", weight: 1 }] } })).toBe(57_600);
     // 50/50 Vanilla + Rose: 6,4 ml mỗi mùi
     expect(
       total(config, {
@@ -87,12 +88,11 @@ test.describe("Sáp, màu, hương: giá theo lượng dùng cho hũ đã chọn
             { optionId: "vanilla", weight: 50 },
             { optionId: "rose", weight: 50 },
           ],
-          intensity: "medium",
         },
       }),
     ).toBe(23_000 + 44_800);
     // Không mùi: không tính
-    expect(total(config, { fragrance: { kind: "blend", items: [{ optionId: "none", weight: 1 }], intensity: null } })).toBe(0);
+    expect(total(config, { fragrance: { kind: "blend", items: [{ optionId: "none", weight: 1 }] } })).toBe(0);
   });
   test("Màu: lượng sáp × 1 ml/100 g × giá mỗi ml", () => {
     // 1,6 ml × 800 = 1.280 → 1.300
@@ -150,7 +150,7 @@ test.describe("Chuyển cấu hình cũ", () => {
       { id: "s200", ml: 200, grams: 160, priceDelta: 100_000, available: true },
     ]);
   });
-  test("Phụ thu cố định của sáp, hương → giá theo lượng (theo hũ 160 g); bỏ phụ thu hương, phụ thu độ đậm", () => {
+  test("Phụ thu cố định của sáp, hương → giá theo lượng (theo hũ 160 g); bỏ phụ thu hương; độ đậm → tỉ lệ tinh dầu theo mức Vừa", () => {
     const wax = { id: "wax", kind: "cards", gramsPerGram: 1, options: [{ id: "b", priceDelta: 48_000, materialId: "wax-beeswax" }] } as unknown as CraftStep;
     expect((toAmountPricing(wax) as OptionStep).options[0]).toMatchObject({ priceDelta: 0, unitPrice: 30_000 });
     const blend = {
@@ -163,12 +163,15 @@ test.describe("Chuyển cấu hình cũ", () => {
         { id: "none", priceDelta: 0, exclusive: true },
       ],
     } as unknown as CraftStep;
-    const b = toAmountPricing(blend) as OptionStep & { scentPrice?: unknown; intensity: { priceDelta?: unknown } };
+    const b = toAmountPricing(blend) as OptionStep & { scentPrice?: unknown; intensity?: unknown; load: number };
     // (6.000 + 10.000) ÷ (160 g × 10%) = 1.000 ₫/ml
     expect(b.options[0]).toMatchObject({ priceDelta: 0, unitPrice: 1_000 });
     expect(b.options[1]).not.toHaveProperty("unitPrice");
     expect(b.scentPrice).toBeUndefined();
-    expect(b.intensity).toEqual({ load: { light: 0.06, medium: 0.08, strong: 0.1 } });
+    expect(b.intensity).toBeUndefined();
+    expect(b.load).toBe(0.08);
+    // Bản tắt độ đậm: 8% như trước
+    expect((toAmountPricing({ ...blend, intensity: null } as unknown as CraftStep) as { load: number }).load).toBe(0.08);
   });
 });
 
@@ -187,7 +190,7 @@ test("Lượng cho 1 hũ: mùi chưa gắn Kho vẫn có ô ml (giá theo ml), �
   const cfg = structuredClone(config);
   const frag = cfg.steps.find((s) => s.id === "fragrance") as OptionStep;
   (frag.options as StepOption[]).find((o) => o.id === "vanilla")!.materialId = undefined;
-  const sel = { ...jar200, fragrance: { kind: "blend" as const, items: [{ optionId: "vanilla", weight: 1 }], intensity: "medium" as const } };
+  const sel = { ...jar200, fragrance: { kind: "blend" as const, items: [{ optionId: "vanilla", weight: 1 }] } };
   // Mặc định 12,8 ml → ô hiện 13 ml, đơn vị ml theo bước
   expect(amountLines(frag, cfg, sel, map)).toEqual([{ optionId: "vanilla", name: "Vanilla", amount: undefined, fallback: 13, unit: "ml" }]);
   // Điền 20 ml → 20 × 3.600 = 72.000 ₫
@@ -195,19 +198,19 @@ test("Lượng cho 1 hũ: mùi chưa gắn Kho vẫn có ô ml (giá theo ml), �
   expect(amountLines(frag, cfg, withAmount, map)[0].amount).toBe(20);
   expect(priceSelection(cfg, withAmount).lines.slice(1)).toEqual([{ stepId: "fragrance", label: "Vanilla 20 ml", amount: 72_000 }]);
   // Mục "không mùi" (exclusive) không có ô lượng
-  expect(amountLines(frag, cfg, { ...jar200, fragrance: { kind: "blend", items: [{ optionId: "none", weight: 1 }], intensity: null } }, map)).toEqual([]);
+  expect(amountLines(frag, cfg, { ...jar200, fragrance: { kind: "blend", items: [{ optionId: "none", weight: 1 }] } }, map)).toEqual([]);
 });
 
 test("Mùi có giá bật Đứng một mình (không phối với mùi khác): vẫn có ô ml, tính tiền theo ml và trừ Kho; Không mùi vẫn 0", () => {
   const cfg = structuredClone(config);
   const frag = cfg.steps.find((s) => s.id === "fragrance") as OptionStep;
   (frag.options as StepOption[]).find((o) => o.id === "vanilla")!.exclusive = true;
-  const sel = { ...jar200, fragrance: { kind: "blend" as const, items: [{ optionId: "vanilla", weight: 1 }], intensity: null, amounts: { vanilla: 10 } } };
+  const sel = { ...jar200, fragrance: { kind: "blend" as const, items: [{ optionId: "vanilla", weight: 1 }], amounts: { vanilla: 10 } } };
   expect(amountLines(frag, cfg, sel, map).map((l) => [l.optionId, l.amount])).toEqual([["vanilla", 10]]);
   // 10 ml × 3.600 ₫
   expect(priceSelection(cfg, sel).lines.slice(1)).toEqual([{ stepId: "fragrance", label: "Vanilla 10 ml", amount: 36_000 }]);
   expect(materialLines(cfg, sel, map).find((l) => l.optionId === "vanilla")).toMatchObject({ amount: 10 });
-  const none = { ...jar200, fragrance: { kind: "blend" as const, items: [{ optionId: "none", weight: 1 }], intensity: null } };
+  const none = { ...jar200, fragrance: { kind: "blend" as const, items: [{ optionId: "none", weight: 1 }] } };
   expect(priceSelection(cfg, none).lines.slice(1)).toEqual([]);
   expect(amountLines(frag, cfg, none, map)).toEqual([]);
 });

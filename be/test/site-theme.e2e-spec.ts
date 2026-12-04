@@ -78,7 +78,7 @@ it('web: chưa cấu hình thì theme rỗng; giao diện đã đăng của conc
   await t.post('/api/admin/categories', { id: 'am', name: { vi: 'Ấm', en: '' } }).expect(201);
   await t.post('/api/admin/concepts', { id: 'noel', name: { vi: 'Noel', en: '' }, startsOn: dayVN(-1), endsOn: dayVN(1) }).expect(201);
   await t.post('/api/admin/concepts', { id: 'tet', name: { vi: 'Tết', en: '' }, startsOn: dayVN(5) }).expect(201);
-  const product = (name: string, isFeatured = false) => ({ name, price: 250000, images: ['a.jpg'], categoryId: 'am', aromaLevel: 'medium', size: 'small', status: 'active', isNew: false, isFeatured });
+  const product = (name: string, isFeatured = false) => ({ name, price: 250000, images: ['a.jpg'], categoryId: 'am', size: 'small', status: 'active', isNew: false, isFeatured });
   for (const [name, f] of [
     ['Mot', false],
     ['Hai', true],
@@ -159,8 +159,7 @@ it('Xưởng nến: chọn tối đa 12 mẫu theo giao diện (đủ 3 thì tr�
   await t.post('/api/admin/categories', { id: 'am', name: { vi: 'Ấm', en: '' } }).expect(201);
   await t.post('/api/admin/concepts', { id: 'noel', name: { vi: 'Noel', en: '' } }).expect(201);
   const add = async (name: string, isFeatured = false) =>
-    (await t.post('/api/admin/products', { name, price: 250000, images: ['a.jpg'], categoryId: 'am', aromaLevel: 'medium', size: 'small', status: 'active', isNew: false, isFeatured }).expect(201))
-      .body as { id: string };
+    (await t.post('/api/admin/products', { name, price: 250000, images: ['a.jpg'], categoryId: 'am', size: 'small', status: 'active', isNew: false, isFeatured }).expect(201)).body as { id: string };
   const [mot, hai, ba, bon] = [await add('Mot'), await add('Hai', true), await add('Ba'), await add('Bon')];
   const names = async () => (await t.anon().get('/api/shop/home').expect(200)).body.featured.map((p: { name: string }) => p.name);
 

@@ -96,17 +96,15 @@ test("E2E 2 — Thủ công từ trống trên kho đã tạo ở E2E 1: thêm b
   const wax = await stepOf("Sáp");
   ok("TC-T3 bước Sáp gắn sap-dau-nanh, vai trò màu sáp", wax.options[0]?.materialId === "sap-dau-nanh" && wax.previewRole === "waxColor", JSON.stringify(wax.options[0]));
 
-  // TC-T4: Mùi hương (blend) — gắn kho, Không mùi không theo dõi, bật độ đậm
+  // TC-T4: Mùi hương (blend) — gắn kho, Không mùi không theo dõi, tỉ lệ tinh dầu mặc định 8% (không còn độ đậm)
   await addStep("Phối tỉ lệ", "Mùi hương");
   await addOption("Vanilla", 10000, "Tinh dầu Vanilla");
   await addOption("Oải hương", 0, "Tinh dầu Oải hương");
   await addOption("Không mùi", 0, "Không theo dõi", async () => {
     await click(`document.querySelector('.ant-drawer-open #switch-exclusive')`);
   });
-  await tab("Cài đặt");
-  await click(`document.querySelector('main [aria-label="Cho chọn độ đậm"]')`);
   const blend = await stepOf("Mùi hương");
-  ok("TC-T4 mùi hương 3 lựa chọn, có độ đậm", blend.options.map((o) => `${o.name.vi}:${o.materialId ?? "-"}${o.exclusive ? "!" : ""}`).join() === "Vanilla:tinh-dau-vanilla,Oải hương:tinh-dau-oai-huong,Không mùi:-!" && !!blend.intensity, blend.options.map((o) => `${o.name.vi}:${o.materialId}:${o.exclusive}`).join());
+  ok("TC-T4 mùi hương 3 lựa chọn, tỉ lệ tinh dầu 8%", blend.options.map((o) => `${o.name.vi}:${o.materialId ?? "-"}${o.exclusive ? "!" : ""}`).join() === "Vanilla:tinh-dau-vanilla,Oải hương:tinh-dau-oai-huong,Không mùi:-!" && blend.load === 0.08 && !("intensity" in blend), blend.options.map((o) => `${o.name.vi}:${o.materialId}:${o.exclusive}`).join());
 
   // TC-T5: Màu sáp (swatches)
   await addStep("Bảng màu", "Màu sáp");

@@ -52,7 +52,7 @@ test("E2E 8 — Drawer tạo đơn bố cục mới + nến tự phối theo cá
   await sleep(300);
   const sum = (await text(`${M} aside.cfg-summary`))[0];
   console.log("  tóm tắt:", sum);
-  ok("C5 Mô tả tự sinh đủ các bước", sum.includes("Hũ gốm 150ml") && sum.includes("Có nắp") && sum.includes("Vanilla 70% + Lavender 30% (vừa)") && sum.includes("“Sun”"), sum.slice(0, 160));
+  ok("C5 Mô tả tự sinh đủ các bước", sum.includes("Hũ gốm 150ml") && sum.includes("Có nắp") && sum.includes("Vanilla 70% + Lavender 30% ·") && sum.includes("“Sun”"), sum.slice(0, 160));
   ok("C5 Giá 1 hũ = 400.000 gốc + 100.000 gốm + 25.000 nắp + …", /Giá 1 hũ\s*[\d.]+/.test(sum));
   ok("C6 Liệt kê nguyên liệu trừ Kho cho 1 hũ (hũ, nắp, sáp 120g, tinh dầu ml)", sum.includes("Hũ gốm trụ 150ml") && sum.includes("Nắp gỗ hũ gốm 150ml") && /Sáp đậu nành\s*120 \/ 9\.000 g/.test(sum) && /Tinh dầu Vanilla\s*7 \//.test(sum), sum);
   const jarsText = await ev(`document.querySelector('${M} .cfg-jars').innerText`);

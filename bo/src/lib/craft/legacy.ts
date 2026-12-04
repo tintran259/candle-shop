@@ -1,5 +1,5 @@
 // Chuyển cấu hình Thủ công lưu theo cấu trúc cũ sang cấu trúc hiện tại (docs/craft-builder.md)
-import { amountBasis } from "@/lib/craft/steps";
+import { amountBasis, DEFAULT_LOAD } from "@/lib/craft/steps";
 import type { CraftStep, StepOption, VesselOption, VesselSize } from "@/lib/craft/types";
 
 // Bản lưu trước khi cỡ thuộc từng hũ: bước có kích thước chung (giá bán gốc theo cỡ) + phụ thu hũ.
@@ -19,9 +19,10 @@ export function splitSharedSizes(step: CraftStep): CraftStep {
 }
 
 // Bản lưu trước khi sáp, màu, hương tính theo lượng: phụ thu cố định (và phụ thu hương) đổi ra giá mỗi 100 g / mỗi ml,
-// lấy theo lượng của hũ 160 g sáp — gần đúng, admin xem lại ở trang Thủ công. Bỏ phụ thu hương và phụ thu độ đậm
+// lấy theo lượng của hũ 160 g sáp — gần đúng, admin xem lại ở trang Thủ công. Bỏ phụ thu hương.
+// Bản có độ đậm (Nhẹ / Vừa / Đậm): bỏ độ đậm, tỉ lệ tinh dầu lấy theo mức Vừa (tắt độ đậm thì 8% như trước)
 const REF_GRAMS = 160;
-type LegacyBlend = { scentPrice?: { basePrice: number; standardLoad: number }; intensity?: { priceDelta?: unknown; load: Record<string, number> } | null };
+type LegacyBlend = { scentPrice?: { basePrice: number; standardLoad: number }; intensity?: { priceDelta?: unknown; load: Record<string, number> } | null; load?: number };
 export function toAmountPricing(step: CraftStep): CraftStep {
   const basis = amountBasis(step);
   if (!basis || step.kind === "vessel" || step.kind === "inputs") return step;
@@ -31,8 +32,8 @@ export function toAmountPricing(step: CraftStep): CraftStep {
   const options = (step.options as StepOption[]).map((o) =>
     "unitPrice" in o || o.exclusive || !o.materialId ? o : { ...o, priceDelta: 0, unitPrice: Math.round(((o.priceDelta + scent) * basis.per) / ref / 100) * 100 },
   );
-  const { scentPrice: _scent, ...rest } = legacy;
+  const { scentPrice: _scent, intensity, ...rest } = legacy;
   void _scent;
-  const intensity = rest.intensity ? { load: rest.intensity.load } : rest.intensity;
-  return { ...rest, options, ...(step.kind === "blend" ? { intensity } : {}) } as CraftStep;
+  const load = legacy.load ?? intensity?.load.medium ?? DEFAULT_LOAD;
+  return { ...rest, options, ...(step.kind === "blend" ? { load } : {}) } as CraftStep;
 }

@@ -678,9 +678,8 @@ Mẫu nến hiện trên web. Không có số tồn thành phẩm: khách đặt
 | `images` | string[] | Ảnh đầu là ảnh chính. URL hoặc data URL |
 | `categoryId` | string | |
 | `conceptIds` | string[] | Concept (dịp lễ), theo thứ tự ở trang Concept. Có thể rỗng |
-| `aromaLevel` | `"soft"` \| `"medium"` \| `"strong"` | |
 | `size` | `"small"` \| `"medium"` \| `"big"` | Cỡ trên web |
-| `scent`, `waxType` | string? | Nốt hương, loại sáp |
+| `scent`, `waxType` | string? | Nốt hương (BO tự điền tên tinh dầu đã chọn, sửa được; tối đa 120 ký tự), loại sáp. Mô tả (`description`) tối đa 2000 ký tự |
 | `burnTime` | number? | Giờ cháy |
 | `recipe` | `{ materialId, quantity }[]`? | Công thức 1 cây. Không có = "Chưa có công thức" |
 | `build` | object? | `{ selection, extras }`: lựa chọn để mở lại form, BE lưu nguyên |
@@ -710,14 +709,14 @@ Mẫu nến hiện trên web. Không có số tồn thành phẩm: khách đặt
 | `images` | ✔ | 1–10 ảnh |
 | `categoryId` | ✔ | Danh mục có thật |
 | `conceptIds` | | Concept có thật (trùng thì bỏ), tối đa 20. `PUT` không gửi thì sản phẩm rời mọi concept. Lỗi 400 `"Có concept không còn — tải lại trang rồi chọn lại."` |
-| `aromaLevel`, `size`, `status`, `isNew`, `isFeatured` | ✔ | |
+| `size`, `status`, `isNew`, `isFeatured` | ✔ | |
 | `recipe` | | Nguyên liệu có thật, không trùng, lượng > 0 |
 | `description`, `scent`, `waxType`, `burnTime`, `build` | | `description` ≤ 2000, `scent` và `waxType` ≤ 120 ký tự; `burnTime` 1–1000 |
 
 ```json
 {
   "name": "Nến Cam Quế", "price": 250000, "images": ["https://…/cam-que.webp"], "categoryId": "trai-cay",
-  "aromaLevel": "medium", "size": "small", "waxType": "Sáp đậu nành", "burnTime": 25,
+  "size": "small", "waxType": "Sáp đậu nành", "burnTime": 25,
   "recipe": [{ "materialId": "sap-dau-nanh", "quantity": 120 }, { "materialId": "hu-gom-150", "quantity": 1 }],
   "build": { "selection": {}, "extras": [] },
   "status": "active", "isNew": true, "isFeatured": false
@@ -1440,7 +1439,7 @@ Sản phẩm **Đang bán** (`status: "active"`) thuộc danh mục **không ẩ
     {
       "id": "brown-relac", "name": "Brown Relac", "slug": "brown-relac", "description": "…",
       "price": 925000, "salePrice": 825000, "images": ["https://res.cloudinary.com/…"], "categoryId": "nature", "conceptIds": ["noel"],
-      "aromaLevel": "medium", "size": "medium", "scent": "Gỗ đàn hương, vani", "waxType": "Sáp đậu nành", "burnTime": 35,
+      "size": "medium", "scent": "Gỗ đàn hương, vani", "waxType": "Sáp đậu nành", "burnTime": 35,
       "isNew": false, "isFeatured": true, "rating": 4.8, "reviewCount": 12
     }
   ]

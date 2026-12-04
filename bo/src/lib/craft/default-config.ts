@@ -1,7 +1,7 @@
 // ⚠️ DỮ LIỆU MẪU — cấu hình mặc định của trình dựng Thủ công (giá/tồn kho chưa phải số thật).
 // BE dùng đúng nội dung này làm bản ghi đầu tiên khi chưa có cấu hình (xem docs/craft-builder.md).
 // materialId trỏ tới nguyên liệu trong lib/inventory/mock.ts; mục không gắn kho = không theo dõi tồn.
-import { DEFAULT_INTENSITY, DYE_RATIO } from "@/lib/craft/steps";
+import { DEFAULT_LOAD, DYE_RATIO } from "@/lib/craft/steps";
 import type { CraftConfig, VesselSize } from "@/lib/craft/types";
 
 // Sáp đổ và thời gian cháy theo dung tích
@@ -67,7 +67,7 @@ export const defaultCraftConfig: CraftConfig = {
       enabled: true,
       required: true,
       maxBlend: 3,
-      intensity: DEFAULT_INTENSITY,
+      load: DEFAULT_LOAD,
       options: [
         { id: "vanilla", name: { vi: "Vanilla", en: "Vanilla" }, priceDelta: 0, unitPrice: 3_600, available: true, materialId: "oil-vanilla", swatch: "#f3d9a4" },
         { id: "lavender", name: { vi: "Lavender", en: "Lavender" }, priceDelta: 0, unitPrice: 4_400, available: true, materialId: "oil-lavender", swatch: "#b9a6d6" },

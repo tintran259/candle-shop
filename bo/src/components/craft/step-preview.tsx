@@ -2,9 +2,9 @@ import { jarFrom, pickOption } from "@/lib/craft/selection";
 import { CheckOutlined } from "@ant-design/icons";
 import { Checkbox, Flex, Input, Slider, Tag, Typography } from "antd";
 import { useState } from "react";
-import { intensityLabels, optionPriceText } from "@/lib/craft/steps";
+import { optionPriceText } from "@/lib/craft/steps";
 import { sizeLabel } from "@/lib/craft/groups";
-import type { CraftStep, IntensityLevel, StepOption, VesselOption } from "@/lib/craft/types";
+import type { CraftStep, StepOption, VesselOption } from "@/lib/craft/types";
 import { formatMoney } from "@/lib/format";
 import { lidLevel, optionLevel, sellable as canSell, vesselSizeLevel, type MaterialMap } from "@/lib/inventory/stock";
 import { brand } from "@/theme";
@@ -113,7 +113,7 @@ function Body({ step, map }: { step: CraftStep; map: MaterialMap }) {
           return vessel && <VesselSizes key={vessel.id} vessel={vessel} map={map} />;
         })()}
 
-      {step.kind === "blend" && <BlendBody step={step} picked={picked.filter((id) => options.some((o) => o.id === id))} options={options} />}
+      {step.kind === "blend" && <BlendBody picked={picked.filter((id) => options.some((o) => o.id === id))} options={options} />}
     </Flex>
   );
 }
@@ -154,8 +154,7 @@ function VesselSizes({ vessel, map }: { vessel: VesselOption; map: MaterialMap }
   );
 }
 
-function BlendBody({ step, picked, options }: { step: Extract<CraftStep, { kind: "blend" }>; picked: string[]; options: StepOption[] }) {
-  const [level, setLevel] = useState<IntensityLevel>("medium");
+function BlendBody({ picked, options }: { picked: string[]; options: StepOption[] }) {
   const chosen = picked.map((id) => options.find((o) => o.id === id)!).filter(Boolean);
   const exclusive = chosen.some((o) => o.exclusive);
   return (
@@ -176,20 +175,6 @@ function BlendBody({ step, picked, options }: { step: Extract<CraftStep, { kind:
               <Slider defaultValue={50} min={10} max={100} step={5} style={{ flex: 1 }} aria-label={`Tỉ lệ ${o.name.vi}`} />
             </Flex>
           ))}
-        </div>
-      )}
-      {step.intensity && !exclusive && (
-        <div>
-          <Typography.Text strong style={{ color: "#3b2a1a" }}>
-            Độ đậm
-          </Typography.Text>
-          <Flex gap={8} style={{ marginTop: 8 }}>
-            {(Object.keys(intensityLabels) as IntensityLevel[]).map((l) => (
-              <button key={l} type="button" className="sf-chip" data-on={l === level} onClick={() => setLevel(l)}>
-                {intensityLabels[l]}
-              </button>
-            ))}
-          </Flex>
         </div>
       )}
     </Flex>

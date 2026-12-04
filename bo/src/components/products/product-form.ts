@@ -4,7 +4,7 @@ import type { CancelledProduct } from "@/lib/cancelled/types";
 import type { CraftConfig } from "@/lib/craft/types";
 import type { MaterialMap } from "@/lib/inventory/stock";
 import { buildCapacity, buildSize, emptyBuild, recipeFromBuild, sizeFromCapacity, waxTypeOf, type ExtraLine, type ProductBuild } from "@/lib/products/build";
-import type { AromaLevel, Product, ProductSize, RecipeLine } from "@/lib/products/types";
+import type { Product, ProductSize, RecipeLine } from "@/lib/products/types";
 
 // Trong form: dòng phụ kiện có thể đang trống
 export type BuildValues = {
@@ -21,7 +21,6 @@ export type ProductFormValues = {
   images: string[];
   categoryId?: string;
   conceptIds: string[];
-  aromaLevel: AromaLevel;
   // Cỡ trên web (Nhỏ / Vừa / Lớn): chủ shop tự chọn, form gợi ý theo dung tích hũ. Sản phẩm mới để trống tới khi chọn
   size?: ProductSize;
   scent?: string;
@@ -53,7 +52,6 @@ export function toFormValues(p: Product | undefined, config: CraftConfig): Produ
     images: p?.images ?? [],
     categoryId: p?.categoryId,
     conceptIds: p?.conceptIds ?? [],
-    aromaLevel: p?.aromaLevel ?? "medium",
     size: p?.size,
     scent: p?.scent,
     burnTime: p?.burnTime ?? null,
@@ -113,7 +111,6 @@ export function fromFormValues(v: ProductFormValues, previous: Product | undefin
     images: v.images ?? [],
     categoryId: v.categoryId ?? "",
     conceptIds: v.conceptIds ?? [],
-    aromaLevel: v.aromaLevel,
     size: v.size ?? (capacity ? sizeFromCapacity(capacity) : (previous?.size ?? "medium")),
     scent: clean(v.scent),
     waxType: waxTypeOf(build, config) ?? previous?.waxType,

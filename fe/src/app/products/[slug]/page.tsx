@@ -10,7 +10,7 @@ import { ProductCard } from "@/components/products/product-card";
 import { ProductGallery } from "@/components/products/product-gallery";
 import { productJsonLd, productMetadata } from "@/lib/product-seo";
 import { care, productDetail as t, productsPage } from "@/content/home";
-import { aromaLabels, categoryPath, formatDay, formatPrice, withoutDataImages, saleEndsOn, getShopContact, getShopProducts, productAlt, sizeLabels, suggestProducts, zaloUrl } from "@/lib/shop";
+import { categoryPath, formatDay, formatPrice, withoutDataImages, saleEndsOn, getShopContact, getShopProducts, productAlt, sizeLabels, suggestProducts, zaloUrl } from "@/lib/shop";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -39,7 +39,6 @@ export default async function ProductDetailPage({ params }: Props) {
   const off = p.salePrice ? Math.round((1 - p.salePrice / p.price) * 100) : 0;
   const specs = [
     [t.specs.scent, p.scent],
-    [t.specs.aroma, aromaLabels[p.aromaLevel]],
     [t.specs.size, sizeLabels[p.size]],
     [t.specs.wax, p.waxType],
     [t.specs.burn, p.burnTime && t.burn(p.burnTime)],

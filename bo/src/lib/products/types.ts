@@ -1,13 +1,11 @@
 import type { ProductBuild } from "@/lib/products/build";
 
 // Sản phẩm trưng bày: mẫu nến hiện trên web. Gộp các trường của bảng Product bên BE (Prisma)
-// với các thuộc tính lọc mà web đang dùng (danh mục, độ thơm, kích thước).
+// với các thuộc tính lọc mà web đang dùng (danh mục, kích thước).
 // Shop làm theo đơn (2–3 ngày) nên không quản lý tồn kho ở đây.
 
-export const aromaLevels = ["soft", "medium", "strong"] as const;
 export const productSizes = ["small", "medium", "big"] as const;
 
-export type AromaLevel = (typeof aromaLevels)[number];
 export type ProductSize = (typeof productSizes)[number];
 
 // active = đang bán trên web, hidden = tạm ẩn
@@ -30,7 +28,6 @@ export type Product = {
   categoryId: string;
   // Concept (dịp lễ) ở trang Concept — không bắt buộc, nhiều concept
   conceptIds?: string[];
-  aromaLevel: AromaLevel;
   // Cỡ trên web, suy ra từ dung tích hũ
   size: ProductSize;
   scent?: string;

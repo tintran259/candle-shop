@@ -155,7 +155,12 @@ export function ProductDrawer({ open, product, prefill, source, api, onCreated, 
         <Input prefix={<Typography.Text type="secondary">/products/</Typography.Text>} placeholder="moon-morning" />
       </Form.Item>
       <Form.Item name="description" label="Mô tả" style={{ marginBottom: 20 }}>
-        <Input.TextArea autoSize={{ minRows: 3, maxRows: 6 }} showCount maxLength={300} placeholder="Mùi hương, cảm giác, dịp phù hợp…" />
+        <Input.TextArea
+          autoSize={{ minRows: 4, maxRows: 14 }}
+          showCount
+          maxLength={2000}
+          placeholder="Mùi hương lúc mở nắp và khi đốt, cảm giác, dịp phù hợp… Cách một dòng trống để xuống đoạn mới."
+        />
       </Form.Item>
     </FormSection>
   );

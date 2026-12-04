@@ -104,7 +104,7 @@ BO · Kho      ──phiếu kho─────▶ BE ◀──────POST 
 | `vessel` | Hũ nến | 1 hũ + 1 cỡ + có/không nắp | `{ optionId, sizeId, withLid }` |
 | `cards` | Sáp, Bấc, Trang trí | 1 hoặc nhiều thẻ | `{ optionIds }` |
 | `swatches` | Màu sáp | 1 hoặc nhiều màu theo `multiple` | `{ optionIds: [id, ...] }` |
-| `blend` | Mùi hương | 1 tới `maxBlend` mục kèm tỉ lệ, độ đậm | `{ items, intensity }` |
+| `blend` | Mùi hương | 1 tới `maxBlend` mục kèm tỉ lệ | `{ items }` |
 | `inputs` | Cá nhân hóa | ô chữ + tuỳ chọn thêm | `{ values, addons }` |
 
 ### 4.1 `vessel`: Hũ & kích thước
@@ -179,11 +179,11 @@ Giống `cards`: có `multiple`, `maxSelect?`, `gramsPerGram?`. `previewRole?` c
 | Trường | Ghi chú |
 |---|---|
 | `maxBlend` | Số mục phối tối đa trong 1 hũ, từ 1 đến 4. `1` = chọn một, không có thanh tỉ lệ. |
-| `intensity` | `null` = không cho chọn độ đậm. Nếu có: `{ load: { light, medium, strong } }`, ml tinh dầu trên mỗi gram sáp (mặc định 0.06 / 0.08 / 0.10). Đậm hơn thì nhiều ml hơn nên giá theo lượng tự tăng, không có phụ thu riêng. |
+| `load` | Tỉ lệ tinh dầu: ml tinh dầu trên mỗi gram sáp, mặc định 0.08 (8%). Quyết định lượng trừ Kho và giá theo lượng. Khách không chọn độ đậm (bỏ Nhẹ / Vừa / Đậm từ 04/12/2026: cấu hình cũ có `intensity` thì lấy mức Vừa, tắt độ đậm thì 0.08). |
 
-**Web hiển thị:** lưới thẻ chọn nhiều. Từ 2 mục trở lên thì hiện thanh tỉ lệ cho từng mục (10–100, bước 5). Có `intensity` thì hiện 3 nút Nhẹ / Vừa / Đậm. Chọn mục `exclusive` thì bỏ các mục khác và ẩn độ đậm.
+**Web hiển thị:** lưới thẻ chọn nhiều. Từ 2 mục trở lên thì hiện thanh tỉ lệ cho từng mục (10–100, bước 5). Chọn mục `exclusive` thì bỏ các mục khác.
 
-**Lựa chọn của khách:** `{ items: [{ optionId, weight }], intensity }`. `weight` là tỉ lệ tương đối, quy ra % theo mục 7.1.
+**Lựa chọn của khách:** `{ items: [{ optionId, weight }] }` (lựa chọn cũ còn `intensity` thì bỏ qua). `weight` là tỉ lệ tương đối, quy ra % theo mục 7.1.
 
 ### 4.5 `inputs`: Ô nhập & tuỳ chọn thêm
 
@@ -224,7 +224,7 @@ type CraftSelection = {
 type StepSelection =
   | { kind: "vessel"; optionId: string; sizeId: string; withLid: boolean }
   | { kind: "cards" | "swatches"; optionIds: string[]; amounts?: Amounts }
-  | { kind: "blend"; items: { optionId: string; weight: number }[]; intensity: "light" | "medium" | "strong" | null; amounts?: Amounts }
+  | { kind: "blend"; items: { optionId: string; weight: number }[]; amounts?: Amounts }
   | { kind: "inputs"; values: Record<string, string>; addons: string[]; amounts?: Amounts };
 
 // Lượng cho 1 hũ theo id lựa chọn, đơn vị của nguyên liệu. Chỉ BO gửi, thiếu thì dùng lượng mặc định
@@ -254,12 +254,12 @@ giá 1 hũ = hũ:            option.priceDelta + size.priceDelta (cỡ của ch�
          + tính theo lượng: Σ round100( lượng mục đó × unitPrice / đơn vị )
              sáp (cards có gramsPerGram): lượng = amounts[id] ?? grams × gramsPerGram ÷ số mục đã chọn,  đơn vị = 100 g
              màu (swatches):              lượng = amounts[id] ?? grams × gramsPerGram ÷ số mục đã chọn,  đơn vị = 1 ml
-             hương (blend):               lượng = amounts[id] ?? grams × load[intensity] × percent / 100, đơn vị = 1 ml
+             hương (blend):               lượng = amounts[id] ?? grams × step.load × percent / 100, đơn vị = 1 ml
          + inputs:         Σ field.priceDelta (ô có chữ sau khi trim) + Σ addon.priceDelta (tuỳ chọn đã tích)
 tổng dòng = giá 1 hũ × số lượng
 ```
 
-`grams` là sáp đổ của cỡ hũ đang chọn. Vd sáp đậu nành bán 2.000 ₫/100 g, hũ 150ml đổ 120 g → 120 × 2.000 / 100 = 2.400 ₫. Chọn 2 loại sáp thì mỗi loại 60 g, cộng hai dòng. Mục `exclusive` (Không mùi, Không màu) và mục chưa có `unitPrice` thì 0 ₫. Cấu hình cũ có phụ thu cố định thì đổi ra `unitPrice` theo lượng của hũ 160 g sáp (gần đúng), bỏ `scentPrice` và phụ thu độ đậm.
+`grams` là sáp đổ của cỡ hũ đang chọn. Vd sáp đậu nành bán 2.000 ₫/100 g, hũ 150ml đổ 120 g → 120 × 2.000 / 100 = 2.400 ₫. Chọn 2 loại sáp thì mỗi loại 60 g, cộng hai dòng. Mục `exclusive` (Không mùi, Không màu) và mục chưa có `unitPrice` thì 0 ₫. Cấu hình cũ có phụ thu cố định thì đổi ra `unitPrice` theo lượng của hũ 160 g sáp (gần đúng), bỏ `scentPrice` và phụ thu độ đậm; `intensity` đổi thành `load` (mức Vừa).
 
 Bước Sáp và `swatches` chọn được nhiều loại theo `multiple`, `maxSelect`. Không điền lượng thì lượng mặc định chia đều cho các loại. Mục `exclusive` (Không màu) đứng một mình. Mùi hương có `amounts` thì `percent` tính theo ml đã điền thay vì `weight`.
 
@@ -380,7 +380,7 @@ Với mỗi dòng nến tự phối, BE tải cấu hình **hiện tại** rồi
    - mã hũ **của cỡ đó** đủ tồn cho số lượng đặt;
    - `withLid` chỉ hợp lệ khi hũ có `lid` và nắp **của cỡ đó** đủ tồn.
 4. **`cards`, `swatches`:** `multiple: false` thì tối đa 1 mục; `multiple: true` thì không vượt `maxSelect`; mục `exclusive` đứng một mình.
-5. **`blend`:** 1 tới `maxBlend` mục, `weight` 10–100; mục `exclusive` đứng một mình; `intensity` là `null` khi cấu hình không có độ đậm hoặc khi chọn mục `exclusive`.
+5. **`blend`:** 1 tới `maxBlend` mục, `weight` 10–100; mục `exclusive` đứng một mình.
 6. **`inputs`:** độ dài từng ô (sau khi trim) ≤ `maxLength`.
 7. **`onlyWith`:** với mỗi bước được nhắc tới (nếu bước đó đang bật và khách có chọn), **mọi** mục khách chọn ở bước đó nằm trong danh sách cho phép.
 8. **`maxGrams`:** không nhỏ hơn `grams` của cỡ đã chọn.
@@ -407,7 +407,7 @@ Mã lỗi: `required`, `unavailable`, `incompatible`, `tooLong`, `tooMany`, `out
 6. **Lựa chọn mặc định khi mở trang:**
    - mỗi bước bắt buộc chọn sẵn mục đầu tiên đang bán, còn hàng và tương thích;
    - bước hũ chọn sẵn cỡ đầu tiên còn hàng của hũ đó;
-   - bước `blend` chọn 1 mục không `exclusive`, `weight` 50, độ đậm `medium` nếu có;
+   - bước `blend` chọn 1 mục không `exclusive`, `weight` 50;
    - bước không bắt buộc để trống.
 
 ## 11. Ánh xạ icon
@@ -440,6 +440,6 @@ Trang **Trình dựng Thủ công** (`/craft`, URL giữ trạng thái `?step=&v
     - Riêng hũ: khối **"Loại hũ & kích thước"** nằm trước khối Giá & bán (chọn hũ, cỡ rồi mới đặt giá), rồi ô **Giá hũ**. Khối Loại hũ & kích thước: chọn Loại hũ trong Kho, các cỡ hiện theo mã hũ cùng loại (xếp theo dung tích). Mỗi cỡ: tích Bán, phụ thu cỡ, sáp đổ, giờ cháy, nắp, kèm "Khách trả … · Vốn …". Không tạo mã hũ từ trang này; thêm cỡ thì tạo hũ cùng loại ở Kho.
     - Các trường khác hiện theo component: dáng hũ, nắp, kiểu minh họa, "đứng một mình", `onlyWith`, `maxGrams`.
   - **Ô nhập & tuỳ chọn** (chỉ bước `inputs`): tuỳ chọn thêm cũng gắn nguyên liệu.
-  - **Cài đặt:** tên, mô tả, icon, bắt buộc, số lựa chọn (Tối đa, Chọn 1, Chọn nhiều), vai trò minh họa, hệ số gram, phối tối đa, độ đậm (tỉ lệ hương), xóa bước.
+  - **Cài đặt:** tên, mô tả, icon, bắt buộc, số lựa chọn (Tối đa, Chọn 1, Chọn nhiều), vai trò minh họa, hệ số gram, phối tối đa, tỉ lệ tinh dầu (%), xóa bước.
   - **Xem trước:** mô phỏng giao diện web, bấm thử được, khóa đúng như mục 8.
 - **Xuất JSON** tải file đúng định dạng `CraftConfig`; **Cấu hình mẫu** khôi phục cấu hình mặc định.

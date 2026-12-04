@@ -312,13 +312,7 @@ export const DEFAULT_CRAFT = {
       enabled: true,
       required: true,
       maxBlend: 3,
-      intensity: {
-        load: {
-          light: 0.06,
-          medium: 0.08,
-          strong: 0.1,
-        },
-      },
+      load: 0.08,
       options: [
         {
           id: 'vanilla',

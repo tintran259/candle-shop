@@ -90,7 +90,7 @@ describe('Danh mục', () => {
 
   it('không xóa được khi còn sản phẩm, xóa được khi trống', async () => {
     await t.post('/api/admin/categories', { name: { vi: 'Nước hoa', en: '' } }).expect(201);
-    await t.prisma.product.create({ data: { id: 'p1', name: 'P1', slug: 'p1', price: 1, categoryId: 'nuoc-hoa', aromaLevel: 'soft', size: 'small' } });
+    await t.prisma.product.create({ data: { id: 'p1', name: 'P1', slug: 'p1', price: 1, categoryId: 'nuoc-hoa', size: 'small' } });
     const r = await t.del('/api/admin/categories/nuoc-hoa').expect(409);
     expect(r.body.message).toContain('còn 1 sản phẩm');
     await t.prisma.product.delete({ where: { id: 'p1' } });

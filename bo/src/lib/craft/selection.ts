@@ -1,8 +1,8 @@
 // Lựa chọn của khách trên trình dựng Thủ công (CraftSelection) → giá, mô tả, nguyên liệu tiêu hao, kiểm tra hợp lệ.
 // Đúng công thức ở docs/craft-builder.md (mục 6–8) và docs/inventory.md (mục 6) — web và BE dùng cùng cách tính.
 import { sizeLabel } from "@/lib/craft/groups";
-import { amountBasis, intensityLabels } from "@/lib/craft/steps";
-import type { BlendStep, CraftConfig, CraftStep, IntensityLevel, StepOption, VesselOption, VesselStep } from "@/lib/craft/types";
+import { amountBasis, DEFAULT_LOAD } from "@/lib/craft/steps";
+import type { BlendStep, CraftConfig, CraftStep, StepOption, VesselOption, VesselStep } from "@/lib/craft/types";
 import { sellable, type MaterialMap } from "@/lib/inventory/stock";
 import type { RecipeLine } from "@/lib/products/types";
 
@@ -12,12 +12,9 @@ type Amounts = { amounts?: Record<string, number> };
 export type StepSelection =
   | { kind: "vessel"; optionId?: string; sizeId?: string; withLid: boolean }
   | ({ kind: "cards" | "swatches"; optionIds: string[] } & Amounts)
-  | ({ kind: "blend"; items: { optionId: string; weight: number }[]; intensity: IntensityLevel | null } & Amounts)
+  | ({ kind: "blend"; items: { optionId: string; weight: number }[] } & Amounts)
   | ({ kind: "inputs"; values: Record<string, string>; addons: string[] } & Amounts);
 export type CraftSelection = Record<string, StepSelection>;
-
-// Tải lượng tinh dầu mặc định khi bước không có độ đậm
-const DEFAULT_LOAD = 0.08;
 
 export const activeSteps = (config: CraftConfig) => config.steps.filter((s) => s.enabled);
 export const vesselStep = (config: CraftConfig) => config.steps.find((s): s is VesselStep => s.kind === "vessel");
@@ -27,7 +24,7 @@ export function emptySelection(config: CraftConfig): CraftSelection {
   return Object.fromEntries(
     activeSteps(config).map((s): [string, StepSelection] => {
       if (s.kind === "vessel") return [s.id, { kind: "vessel", withLid: false }];
-      if (s.kind === "blend") return [s.id, { kind: "blend", items: [], intensity: s.intensity ? "medium" : null }];
+      if (s.kind === "blend") return [s.id, { kind: "blend", items: [] }];
       if (s.kind === "inputs") return [s.id, { kind: "inputs", values: {}, addons: [] }];
       return [s.id, { kind: s.kind, optionIds: [] }];
     }),
@@ -49,7 +46,7 @@ export function blendShares(items: { optionId: string; weight: number }[]) {
 export function blendRatios(step: BlendStep, sel: Extract<StepSelection, { kind: "blend" }>, grams: number) {
   const shares = blendShares(sel.items);
   if (!sel.items.some((i) => sel.amounts?.[i.optionId])) return shares;
-  const load = step.intensity && sel.intensity ? step.intensity.load[sel.intensity] : DEFAULT_LOAD;
+  const load = step.load ?? DEFAULT_LOAD;
   return blendShares(shares.map((i) => ({ optionId: i.optionId, weight: sel.amounts?.[i.optionId] ?? (grams * load * i.percent) / 100 })));
 }
 
@@ -104,11 +101,11 @@ export function optionBlock(config: CraftConfig, selection: CraftSelection, step
 
 // base: dòng giá hũ theo cỡ (không phải phụ thu)
 // Lượng nguyên liệu của từng lựa chọn đã chọn ở bước tính theo lượng: { id lựa chọn: g hoặc ml cho 1 hũ }.
-// Sáp, màu: lượng sáp đổ × hệ số gram, chia đều khi chọn nhiều (admin điền lượng thì theo lượng đó). Hương: lượng sáp × tỉ lệ hương × % phối
+// Sáp, màu: lượng sáp đổ × hệ số gram, chia đều khi chọn nhiều (admin điền lượng thì theo lượng đó). Hương: lượng sáp × tỉ lệ tinh dầu × % phối
 export function stepAmounts(step: CraftStep, sel: StepSelection, grams: number): Map<string, number> {
   const out = new Map<string, number>();
   if (step.kind === "blend" && sel.kind === "blend") {
-    const load = step.intensity && sel.intensity ? step.intensity.load[sel.intensity] : DEFAULT_LOAD;
+    const load = step.load ?? DEFAULT_LOAD;
     for (const i of blendShares(sel.items)) out.set(i.optionId, sel.amounts?.[i.optionId] ?? (grams * load * i.percent) / 100);
   } else if ((step.kind === "cards" || step.kind === "swatches") && (sel.kind === "cards" || sel.kind === "swatches")) {
     for (const id of sel.optionIds) out.set(id, sel.amounts?.[id] ?? (grams * (step.gramsPerGram ?? 1)) / Math.max(1, sel.optionIds.length));
@@ -166,7 +163,7 @@ export function priceSelection(config: CraftConfig, selection: CraftSelection): 
   return { unit: lines.reduce((s, l) => s + l.amount, 0), lines };
 }
 
-// Mô tả cho xưởng & khách, vd "Hũ gốm 150ml · Có nắp · Sáp đậu nành · Vanilla 70% + Lavender 30% (vừa) · Nhãn “Sun”"
+// Mô tả cho xưởng & khách, vd "Hũ gốm 150ml · Có nắp · Sáp đậu nành · Vanilla 70% + Lavender 30% · Nhãn “Sun”"
 export function describeSelection(config: CraftConfig, selection: CraftSelection) {
   const parts: string[] = [];
   const grams = selectedSize(config, selection)?.grams ?? 0;
@@ -181,7 +178,7 @@ export function describeSelection(config: CraftConfig, selection: CraftSelection
     } else if (step.kind === "blend" && sel.kind === "blend" && sel.items.length) {
       const shares = blendRatios(step, sel, grams);
       const names = shares.map((i) => `${findOption(step, i.optionId)?.name.vi ?? i.optionId}${shares.length > 1 ? ` ${i.percent}%` : ""}`).join(" + ");
-      parts.push(sel.intensity ? `${names} (${intensityLabels[sel.intensity].toLowerCase()})` : names);
+      parts.push(names);
     } else if (step.kind === "inputs" && sel.kind === "inputs") {
       for (const f of step.fields) if (f.enabled && sel.values[f.id]?.trim()) parts.push(`${f.label.vi} “${sel.values[f.id].trim()}”`);
       for (const a of step.addons) if (sel.addons.includes(a.id)) parts.push(a.name.vi);
@@ -215,7 +212,7 @@ export function materialLines(config: CraftConfig, selection: CraftSelection, ma
     const sel = selection[step.id];
     if (!sel) continue;
     if (step.kind === "blend" && sel.kind === "blend") {
-      const load = step.intensity && sel.intensity ? step.intensity.load[sel.intensity] : DEFAULT_LOAD;
+      const load = step.load ?? DEFAULT_LOAD;
       for (const i of blendShares(sel.items)) {
         const o = findOption(step, i.optionId);
         // Mục đứng một mình vẫn trừ Kho nếu có gắn nguyên liệu (lượng theo ô đã điền)

@@ -13,7 +13,6 @@ export type ShopProduct = {
   categoryId: string;
   // Concept (dịp lễ: Noel, Tết…) — có thể rỗng
   conceptIds: string[];
-  aromaLevel: "soft" | "medium" | "strong";
   size: "small" | "medium" | "big";
   scent?: string;
   waxType?: string;
@@ -124,7 +123,6 @@ const hostOf = (url: string) => {
 const money = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND", maximumFractionDigits: 0 });
 export const formatPrice = (v: number) => money.format(v);
 
-export const aromaLabels: Record<ShopProduct["aromaLevel"], string> = { soft: "Hương nhẹ", medium: "Hương vừa", strong: "Hương đậm" };
 export const sizeLabels: Record<ShopProduct["size"], string> = { small: "Cỡ nhỏ", medium: "Cỡ vừa", big: "Cỡ lớn" };
 
 // Ảnh Cloudinary: chèn tham số để Cloudinary trả đúng cỡ + định dạng tốt nhất (như imageUrl của BO). Ảnh khác giữ nguyên

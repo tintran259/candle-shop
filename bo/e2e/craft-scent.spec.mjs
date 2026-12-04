@@ -121,7 +121,7 @@ test("E2E 20 — Hương và màu tính giá theo ml, màu sáp chọn nhiều, 
   await clickText("main .ant-tabs-tab", "Cài đặt");
   await sleep(500);
   const fr = await ev("document.querySelector('main').innerText");
-  ok("D3 Mùi hương không còn Phụ thu hương, độ đậm chỉ còn tỉ lệ", !fr.includes("Phụ thu hương") && fr.includes("Cho chọn độ đậm"));
+  ok("D3 Mùi hương không còn Phụ thu hương, không còn độ đậm, chỉ một tỉ lệ tinh dầu", !fr.includes("Phụ thu hương") && !fr.includes("độ đậm") && fr.includes("Tỉ lệ tinh dầu"));
   await shot("d20-scent.png", true);
 
   console.log(t.logs.length ? "LOGS:\n" + t.logs.slice(0, 5).join("\n") : "Không có lỗi console");
