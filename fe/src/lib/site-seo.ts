@@ -4,7 +4,7 @@
 // - Organization (kiểu OnlineStore — cửa hàng bán trên mạng): tên, logo, SĐT, các trang mạng xã hội (sameAs — Cài đặt › Mạng xã hội ở BO)
 //   để Google / AI gắn thương hiệu với các trang đó. Trang sản phẩm, bài Cẩm nang trỏ về cùng shop này qua @id (orgRef)
 import type { ShopContact } from "@/lib/shop";
-import { SITE_DESCRIPTION, SITE_URL } from "@/lib/site";
+import { OG_IMAGE, SITE_DESCRIPTION, SITE_URL } from "@/lib/site";
 
 export const BRAND = "2510 Candle";
 export const BRAND_ALIASES = ["2510candle", "2510 Candle Shop", "Nến thơm 2510"];
@@ -43,6 +43,8 @@ export function siteJsonLd(contact: ShopContact | null) {
         ...orgRef(),
         alternateName: BRAND_ALIASES,
         description: SITE_DESCRIPTION,
+        // Ảnh đại diện cửa hàng (Google gợi ý cho "Cửa hàng"): ảnh chia sẻ 1200×630 + logo vuông
+        image: [`${SITE_URL}${OG_IMAGE.url}`, LOGO.url],
         address: ADDRESS,
         priceRange: PRICE_RANGE,
         ...(phone ? { telephone: phone, contactPoint: { "@type": "ContactPoint", telephone: phone, contactType: "customer service", availableLanguage: ["vi"] } } : {}),
