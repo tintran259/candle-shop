@@ -10,6 +10,9 @@ export const BRAND = "2510 Candle";
 export const BRAND_ALIASES = ["2510candle", "2510 Candle Shop", "Nến thơm 2510"];
 export const ORG_ID = `${SITE_URL}/#organization`;
 const LOGO = { "@type": "ImageObject", url: `${SITE_URL}/pwa/icon-512.png`, width: 512, height: 512 };
+// Địa chỉ xưởng + khoảng giá (Google xếp shop vào "Cửa hàng" và gợi ý hai trường này). Đổi địa chỉ thì sửa cả hồ sơ Google Maps cho khớp
+const ADDRESS = { "@type": "PostalAddress", streetAddress: "67/10 Đường 38", addressLocality: "Phường Hiệp Bình", addressRegion: "Thành phố Hồ Chí Minh", addressCountry: "VN" };
+const PRICE_RANGE = "85.000 ₫ – 500.000 ₫";
 
 // Tham chiếu tới shop ở trang khác (người bán của sản phẩm, tác giả bài viết): cùng @id với trang chủ → Google hiểu là một
 export const orgRef = () => ({ "@type": "OnlineStore", "@id": ORG_ID, name: BRAND, url: `${SITE_URL}/`, logo: LOGO });
@@ -40,6 +43,8 @@ export function siteJsonLd(contact: ShopContact | null) {
         ...orgRef(),
         alternateName: BRAND_ALIASES,
         description: SITE_DESCRIPTION,
+        address: ADDRESS,
+        priceRange: PRICE_RANGE,
         ...(phone ? { telephone: phone, contactPoint: { "@type": "ContactPoint", telephone: phone, contactType: "customer service", availableLanguage: ["vi"] } } : {}),
         ...(sameAs.length ? { sameAs } : {}),
       },
