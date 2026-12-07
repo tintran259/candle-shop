@@ -3,8 +3,7 @@
 import type { Metadata } from "next";
 import { coverUrl, postUrl, type PostPage, type PostTopic } from "@/lib/posts";
 import { OG_BASE, OG_IMAGE, SITE_URL } from "@/lib/site";
-
-const BRAND = "2510 Candle";
+import { BRAND, orgRef } from "@/lib/site-seo";
 
 // Mô tả ≤ 160 ký tự, cắt ở ranh giới từ
 const clip = (s: string, max = 160) => {
@@ -40,7 +39,7 @@ export function postJsonLd(p: PostPage, topic?: PostTopic) {
     ...(topic ? [{ name: topic.name, url: `${SITE_URL}/cam-nang?chu-de=${topic.slug}` }] : []),
     { name: p.title, url },
   ];
-  const org = { "@type": "Organization", name: BRAND, url: SITE_URL, logo: { "@type": "ImageObject", url: `${SITE_URL}/pwa/icon-512.png` } };
+  const org = orgRef();
   return {
     "@context": "https://schema.org",
     "@graph": [

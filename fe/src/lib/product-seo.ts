@@ -3,8 +3,7 @@
 import type { Metadata } from "next";
 import { cloudinaryFit, productAlt, productUrl, seoName, type ShopProduct } from "@/lib/shop";
 import { OG_BASE, OG_IMAGE, SITE_URL } from "@/lib/site";
-
-const BRAND = "2510 Candle";
+import { BRAND, orgRef } from "@/lib/site-seo";
 const abs = (path: string) => (path.startsWith("http") ? path : `${SITE_URL}${path}`);
 const httpsImages = (p: ShopProduct) => p.images.filter((s) => s.startsWith("https://"));
 
@@ -61,7 +60,7 @@ export function productJsonLd(p: ShopProduct, category?: { id: string; name: str
           priceCurrency: "VND",
           availability: "https://schema.org/MadeToOrder",
           itemCondition: "https://schema.org/NewCondition",
-          seller: { "@type": "Organization", name: BRAND },
+          seller: orgRef(),
         },
       },
       { "@type": "BreadcrumbList", itemListElement: crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.name, item: c.url })) },
