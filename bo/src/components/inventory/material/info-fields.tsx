@@ -103,7 +103,7 @@ export function MaterialImages() {
   return (
     <FormSection title="Ảnh" description={`Tối đa ${MAX_IMAGES} ảnh, mỗi ảnh ≤ ${MAX_FILE_MB}MB. Lựa chọn Thủ công dùng nguyên liệu này có thể lấy lại ảnh — đổi ảnh ở Thủ công không đổi ảnh ở đây.`}>
       <Form.Item name="images" noStyle>
-        <ImageUpload />
+        <ImageUpload cropHint="ở Kho (và khi chép sang lựa chọn Thủ công)" />
       </Form.Item>
     </FormSection>
   );

@@ -1,6 +1,7 @@
 import { Col, Form, Input, Row, Switch } from "antd";
 import { FormSection } from "@/components/form/form-section";
 import { SingleImage } from "@/components/site-theme/single-image";
+import { ASPECT } from "@/lib/craft/crop";
 import { BLOCK_LIMITS as L, blockDefaults as D, lineRule, type BlockKey, type BlocksTheme } from "@/lib/site-theme/blocks";
 
 type Props = {
@@ -34,6 +35,8 @@ export function BlockFields({ isBase, fallback }: Props) {
     <Form.Item name={[block, "image"]} label="Ảnh">
       <SingleImage
         label={`Ảnh ${label}`}
+        aspects={block === "story" || block === "footer" ? [ASPECT.photo, ASPECT.free] : [ASPECT.square, ASPECT.free]}
+        cropHint={`ở khối ${label} trên trang chủ`}
         maxSide={2000}
         minWidth={minWidth}
         emptyText={isBase ? "Ảnh có sẵn của web" : "Dùng ảnh của Mặc định"}

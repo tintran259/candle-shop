@@ -1,5 +1,6 @@
 import { Card, Flex, Form, Input, Select, Switch, Typography } from "antd";
 import { SingleImage } from "@/components/site-theme/single-image";
+import { ASPECT } from "@/lib/craft/crop";
 import { useProducts } from "@/hooks/use-products";
 import { fold } from "@/lib/search";
 import { TopicSelect } from "@/components/posts/topic-select";
@@ -29,7 +30,16 @@ export function PostSide({ post, change, slugError }: Props) {
             <TopicSelect value={post.topic} postId={post.id} onChange={(topic) => change({ topic })} />
           </Form.Item>
           <Form.Item label="Ảnh bìa" extra="Ảnh ngang từ 1200px (khoảng 16:9). Cũng là ảnh khi chia sẻ link lên Zalo / Facebook.">
-            <SingleImage value={post.cover} onChange={(cover) => change({ cover })} label="Ảnh bìa" maxSide={2000} minWidth={1200} emptyText="Chưa có ảnh bìa" />
+            <SingleImage
+              value={post.cover}
+              onChange={(cover) => change({ cover })}
+              aspects={[ASPECT.wide, ASPECT.free]}
+              cropHint="ở đầu bài viết (thẻ bài trong danh sách cắt bớt hai bên)"
+              label="Ảnh bìa"
+              maxSide={2000}
+              minWidth={1200}
+              emptyText="Chưa có ảnh bìa"
+            />
           </Form.Item>
           <Form.Item label="Ghim lên đầu trang Cẩm nang" extra="Bài nổi bật cỡ lớn. Ghim bài này thì bỏ ghim bài khác.">
             <Switch checked={post.pinned} onChange={(pinned) => change({ pinned })} aria-label="Ghim bài" />

@@ -8,7 +8,7 @@ import { notifyError } from "@/lib/notify";
 
 export const MAX_IMAGES = 6;
 export const MAX_FILE_MB = 10;
-const MAX_SIDE = 800;
+export const MAX_SIDE = 800;
 
 // Thư mục trên Cloudinary theo nơi dùng ảnh (BE chỉ nhận các giá trị này)
 export type ImageFolder = "products" | "craft" | "orders" | "site" | "blog" | "misc";

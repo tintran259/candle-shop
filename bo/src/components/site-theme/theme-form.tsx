@@ -4,6 +4,7 @@ import { BlockFields } from "@/components/site-theme/block-fields";
 import { EffectFields } from "@/components/site-theme/effect-fields";
 import { CollectionFields } from "@/components/site-theme/collection-fields";
 import { SingleImage } from "@/components/site-theme/single-image";
+import { ASPECT } from "@/lib/craft/crop";
 import { SingleVideo } from "@/components/site-theme/single-video";
 import { CARE_STEPS, type BlocksTheme, type CareStep } from "@/lib/site-theme/blocks";
 import { focusLabels, LIMITS, webAssets, webDefaults, type BaseTheme, type Focus } from "@/lib/site-theme/types";
@@ -152,7 +153,15 @@ export function ThemeForm({ part, isBase, fallback, onChange }: Props) {
 
         <FormSection title="Hero" description="Ảnh hoặc video lớn đầu trang chủ. Ngang từ 1600px (tỉ lệ khoảng 3:2), chủ thể lệch phải để chừa chỗ cho chữ bên trái.">
           <Form.Item name="image" label="Ảnh">
-            <SingleImage label="Ảnh hero" maxSide={2400} minWidth={1600} emptyText={isBase ? "Ảnh có sẵn của web" : "Dùng ảnh của Mặc định"} fallback={isBase ? { src: webAssets.hero } : undefined} />
+            <SingleImage
+              label="Ảnh hero"
+              aspects={[ASPECT.photo, ASPECT.wide, ASPECT.free]}
+              cropHint="ở đầu trang chủ trên máy tính (điện thoại cắt bớt hai bên)"
+              maxSide={2400}
+              minWidth={1600}
+              emptyText={isBase ? "Ảnh có sẵn của web" : "Dùng ảnh của Mặc định"}
+              fallback={isBase ? { src: webAssets.hero } : undefined}
+            />
           </Form.Item>
           <Form.Item
             name="video"

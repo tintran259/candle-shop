@@ -25,6 +25,7 @@
     "dayjs": "1.11.23",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "react-image-crop": "11.1.2",
     "react-router": "7.9.4",
     "recharts": "3.8.0"
   },

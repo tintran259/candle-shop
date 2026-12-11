@@ -1,6 +1,7 @@
 import { App, Form, Input, Modal } from "antd";
 import { useState } from "react";
 import { ImageUpload } from "@/components/form/image-upload";
+import { FREE_FIRST } from "@/lib/craft/crop";
 import { MoneyInput } from "@/components/money-input";
 import type { OrdersApi } from "@/hooks/use-orders";
 import { uploadError, uploadImages } from "@/lib/craft/image";
@@ -53,7 +54,7 @@ export function RefundModal({ open, order, api, onClose, overpaid: extra }: Prop
           <MoneyInput />
         </Form.Item>
         <Form.Item name="images" label="Ảnh chứng từ" rules={[{ required: true, type: "array", min: 1, message: "Thêm ít nhất một ảnh chứng từ." }]}>
-          <ImageUpload />
+          <ImageUpload aspects={FREE_FIRST} cropHint="trong hồ sơ đơn" />
         </Form.Item>
         <Form.Item name="note" label="Ghi chú" style={{ marginBottom: 0 }}>
           <Input.TextArea autoSize={{ minRows: 2, maxRows: 4 }} placeholder="VD: Chuyển khoản Vietcombank, mã giao dịch…" />

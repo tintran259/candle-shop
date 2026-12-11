@@ -113,7 +113,7 @@ export function ImageFields({ step, role, images = [], hasSwatch, materialImages
     <FormSection title="Hình ảnh & màu" description={`Tối đa ${MAX_IMAGES} ảnh, mỗi ảnh ≤ ${MAX_FILE_MB}MB. Không có ảnh thì web dùng màu.`}>
       {materialImages.length > 0 && <MaterialImagesBar images={images} materialImages={materialImages} onUse={onUseMaterial} />}
       <Form.Item name="images" noStyle>
-        <ImageUpload />
+        <ImageUpload cropHint="ở ô lựa chọn của bước Thủ công" />
       </Form.Item>
       <Flex justify="space-between" align="center" gap={16} style={{ marginTop: 16 }}>
         <Flex vertical>

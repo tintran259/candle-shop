@@ -2,6 +2,7 @@ import { Alert, App, Flex, Form, Input, InputNumber, Modal, Radio, Typography } 
 import dayjs, { type Dayjs } from "dayjs";
 import { useState } from "react";
 import { ImageUpload } from "@/components/form/image-upload";
+import { FREE_FIRST } from "@/lib/craft/crop";
 import { MoneyInput } from "@/components/money-input";
 import { ItemThumb } from "@/components/orders/order-view";
 import { CapacityDatePicker, CapacityHint } from "@/components/orders/ready-date";
@@ -61,7 +62,10 @@ export function ComplaintModal({ open, order, api, onClose }: Props) {
     setSaving(true);
     let images: string[], refundImages: string[];
     try {
-      [images, refundImages] = await Promise.all([uploadImages(v.images, "orders", `Khiếu nại ${order.code}`), v.resolution === "refund" ? uploadImages(v.refundImages, "orders", `Hoàn tiền ${order.code}`) : Promise.resolve(v.refundImages ?? [])]);
+      [images, refundImages] = await Promise.all([
+        uploadImages(v.images, "orders", `Khiếu nại ${order.code}`),
+        v.resolution === "refund" ? uploadImages(v.refundImages, "orders", `Hoàn tiền ${order.code}`) : Promise.resolve(v.refundImages ?? []),
+      ]);
     } catch (e) {
       return message.error(uploadError(e));
     } finally {
@@ -118,7 +122,7 @@ export function ComplaintModal({ open, order, api, onClose }: Props) {
           <Input.TextArea autoFocus autoSize={{ minRows: 2, maxRows: 4 }} maxLength={300} placeholder="VD: Hũ vỡ khi nhận hàng, nến cháy lệch tâm…" />
         </Form.Item>
         <Form.Item name="images" label="Ảnh khách gửi" extra="Không bắt buộc.">
-          <ImageUpload />
+          <ImageUpload aspects={FREE_FIRST} cropHint="trong hồ sơ đơn" />
         </Form.Item>
         <Form.Item name="resolution" label="Cách xử lý">
           <Radio.Group optionType="button" options={(["resend", "refund", "none"] as const).map((value) => ({ value, label: resolutionLabels[value] }))} />
@@ -182,7 +186,7 @@ export function ComplaintModal({ open, order, api, onClose }: Props) {
               <MoneyInput aria-label="Số tiền hoàn" />
             </Form.Item>
             <Form.Item name="refundImages" label="Ảnh chứng từ hoàn tiền" rules={[{ required: true, type: "array", min: 1, message: "Thêm ít nhất một ảnh chứng từ." }]}>
-              <ImageUpload />
+              <ImageUpload aspects={FREE_FIRST} cropHint="trong hồ sơ đơn" />
             </Form.Item>
             <Form.Item name="refundNote" label="Ghi chú" style={{ marginBottom: 0 }}>
               <Input.TextArea autoSize={{ minRows: 1, maxRows: 3 }} placeholder="VD: Chuyển khoản Vietcombank…" />

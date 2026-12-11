@@ -1,18 +1,35 @@
-import { DeleteOutlined, EyeOutlined, LoadingOutlined, PlusOutlined, StarFilled, StarOutlined } from "@ant-design/icons";
+import { DeleteOutlined, EyeOutlined, LoadingOutlined, PlusOutlined, ScissorOutlined, StarFilled, StarOutlined } from "@ant-design/icons";
 import { App, Button, Flex, Image, Upload } from "antd";
 import { Tooltip } from "@/components/tooltip";
 import { useEffect, useRef, useState } from "react";
-import { imageUrl, MAX_FILE_MB, MAX_IMAGES, prepareImage } from "@/lib/craft/image";
+import { ImageCropModal } from "@/components/form/image-crop-modal";
+import { ASPECT, rememberOriginal, type CropAspect } from "@/lib/craft/crop";
+import { imageUrl, MAX_FILE_MB, MAX_IMAGES, MAX_SIDE, prepareImage } from "@/lib/craft/image";
 import { brand } from "@/theme";
 
 // Cạnh ô ảnh — ô "Thêm ảnh" dùng cùng kích thước (xem .image-upload-trigger trong index.css)
 const TILE = 112;
 
+// Mặc định: ô vuông như thẻ sản phẩm trên web
+const SQUARE_FIRST: CropAspect[] = [ASPECT.square, ASPECT.landscape, ASPECT.portrait, ASPECT.free];
+
+type Props = {
+  value?: string[];
+  onChange?: (images: string[]) => void;
+  max?: number;
+  // Tỉ lệ cho chọn khi Chỉnh ảnh — cái đầu là tỉ lệ web dùng cho ô này
+  aspects?: CropAspect[];
+  // Ảnh hiện ở đâu (câu gợi ý trong khung chỉnh ảnh)
+  cropHint?: string;
+};
+
 // Upload nhiều ảnh (tối đa max, mặc định MAX_IMAGES); ảnh đầu tiên là ảnh chính. Dùng như một field của antd Form.
-// Chọn ảnh chỉ nén + xem trước trên máy; form gọi uploadImages() khi bấm Lưu mới tải lên kho ảnh (Cloudinary)
-export function ImageUpload({ value = [], onChange, max = MAX_IMAGES }: { value?: string[]; onChange?: (images: string[]) => void; max?: number }) {
+// Chọn ảnh chỉ nén + xem trước trên máy; form gọi uploadImages() khi bấm Lưu mới tải lên kho ảnh (Cloudinary).
+// Nút Chỉnh ảnh (kéo cạnh / góc khung, xoay, tỉ lệ khung) — cắt thẳng vào ảnh để web hiện đúng khung đã chọn (form/image-crop-modal.tsx)
+export function ImageUpload({ value = [], onChange, max = MAX_IMAGES, aspects = SQUARE_FIRST, cropHint }: Props) {
   const { message } = App.useApp();
   const [preview, setPreview] = useState<string | null>(null);
+  const [editing, setEditing] = useState<number | null>(null);
   const [busy, setBusy] = useState(0);
   // Chọn nhiều file thì beforeUpload chạy cho từng file — giữ danh sách mới nhất + số ảnh đang nén ở ref
   const latest = useRef(value);
@@ -34,6 +51,7 @@ export function ImageUpload({ value = [], onChange, max = MAX_IMAGES }: { value?
     setBusy(pending.current);
     try {
       const url = await prepareImage(file);
+      rememberOriginal(url, file);
       latest.current = [...latest.current, url];
       onChange?.(latest.current);
     } catch {
@@ -47,6 +65,7 @@ export function ImageUpload({ value = [], onChange, max = MAX_IMAGES }: { value?
 
   const makeMain = (i: number) => onChange?.([value[i], ...value.filter((_, j) => j !== i)]);
   const remove = (i: number) => onChange?.(value.filter((_, j) => j !== i));
+  const replace = (i: number, url: string) => onChange?.(value.map((v, j) => (j === i ? url : v)));
 
   // Tự vẽ từng ô ảnh: thanh nút luôn hiện bên dưới (không phụ thuộc hover, bấm được trên cảm ứng)
   return (
@@ -91,6 +110,9 @@ export function ImageUpload({ value = [], onChange, max = MAX_IMAGES }: { value?
                   onClick={() => makeMain(i)}
                 />
               </Tooltip>
+              <Tooltip title="Chỉnh ảnh (cắt, xoay)">
+                <Button type="text" size="small" aria-label={`Chỉnh ảnh ${i + 1}`} icon={<ScissorOutlined />} onClick={() => setEditing(i)} />
+              </Tooltip>
               <Tooltip title="Xem ảnh">
                 <Button type="text" size="small" aria-label={`Xem ảnh ${i + 1}`} icon={<EyeOutlined />} onClick={() => setPreview(src)} />
               </Tooltip>
@@ -110,6 +132,17 @@ export function ImageUpload({ value = [], onChange, max = MAX_IMAGES }: { value?
           </Upload>
         )}
       </Flex>
+      <ImageCropModal
+        src={editing === null ? null : (value[editing] ?? null)}
+        aspects={aspects}
+        maxSide={MAX_SIDE}
+        hint={cropHint}
+        onCancel={() => setEditing(null)}
+        onDone={(url) => {
+          if (editing !== null) replace(editing, url);
+          setEditing(null);
+        }}
+      />
       {preview && <Image src={preview} alt="" style={{ display: "none" }} preview={{ open: true, src: preview, onOpenChange: (open) => !open && setPreview(null) }} />}
     </>
   );

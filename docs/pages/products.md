@@ -91,6 +91,25 @@ Giống [đơn nháp](./orders.md#đơn-nháp): form **Thêm sản phẩm** tự
 
 Từ trang [Sản phẩm hủy đơn](./cancelled-products.md), drawer mở với tên, slug, giá, mô tả, ảnh, công thức đã điền sẵn và ghi rõ nguồn đơn hủy. Công thức lấy từ nến tự phối trên đơn; bản ghi cũ chưa có công thức thì admin tự nhập. Tạo thành công thì bản ghi hủy đơn đổi nhãn. Đóng drawer thì không đổi gì.
 
+## Chỉnh ảnh
+
+Mọi ô ảnh trên BO có nút **Chỉnh ảnh** (biểu tượng kéo), mở khung `components/form/image-crop-modal.tsx` (thư viện `react-image-crop`): **kéo các nút ở cạnh / góc khung để đổi cỡ** (giữ tỉ lệ thì chỉ có 4 nút góc; Tự do có thêm 4 nút cạnh), kéo giữa khung để di chuyển (phím mũi tên cũng được), xoay trái / phải 90° (xoay thì khung về cỡ lớn nhất), chọn **tỉ lệ khung** hoặc **Tự do**, **Đặt lại**. Phần ngoài khung bị làm tối; dưới khung hiện **cỡ ảnh sau khi cắt** (px) để biết còn đủ nét. Bấm **Áp dụng** thì cắt thẳng vào ảnh (data URL WebP, giữ nền trong suốt) — vẫn chờ bấm Lưu form mới tải lên kho ảnh. Vì cắt vào ảnh nên web, BO, ảnh chia sẻ đều hiện đúng khung đã chọn (không phụ thuộc Cloudinary tự cắt `g_auto`).
+
+- **Cắt từ ảnh gốc:** ảnh vừa chọn được cắt từ file gốc độ nét cao rồi mới thu về cạnh tối đa của ô (sản phẩm 800px, hero 2400px…), không cắt từ bản xem trước đã nén. Chỉnh lại trong cùng phiên thì mở đúng khung + tỉ lệ lần trước trên ảnh gốc (`lib/craft/crop.ts`, nhớ trong bộ nhớ, mất khi tải lại trang). Ảnh đã lưu trên Cloudinary: mở ảnh đã lưu (tức ảnh đã cắt lần trước) — muốn lấy lại phần đã cắt thì chọn lại ảnh từ máy.
+- **Tỉ lệ theo nơi dùng** (cái đầu, gắn nhãn "· web", là tỉ lệ web đang dùng):
+
+| Ô ảnh | Tỉ lệ cho chọn |
+|---|---|
+| Sản phẩm, lựa chọn Thủ công, nguyên liệu Kho, Nguồn sỉ | 1:1 · web, 4:3, 3:4, Tự do |
+| Ảnh khiếu nại / hoàn tiền của đơn, ảnh chèn trong bài Cẩm nang | Tự do (mở ra là cả ảnh), 1:1, 4:3, 3:4 |
+| Hero (Giao diện web) | 3:2 · web, 16:9, Tự do — điện thoại cắt bớt hai bên theo Điểm lấy nét |
+| Khối Câu chuyện, chân trang | 3:2 · web, Tự do |
+| Khối Nghệ thuật đốt nến, Gửi lời nhắn | 1:1 · web, Tự do |
+| Ảnh bìa bài Cẩm nang | 16:9 · web, Tự do |
+| Logo | Không cắt (giữ nền trong suốt; SVG giữ nguyên) |
+
+- Ô một ảnh (hero, khối trang chủ, ảnh bìa) có khung xem trước theo tỉ lệ web. Ảnh chèn trong bài Cẩm nang: chọn ảnh xong mở khung Chỉnh ảnh, **Áp dụng** mới tải lên và chèn (Hủy = không chèn).
+
 ## Chưa có
 
 - **Giới hạn số lượng** khi sản phẩm tạo từ một cây nến hủy: khách vẫn đặt được nhiều lần.
@@ -107,6 +126,7 @@ Cách chạy và độ phủ chung ở [testing.md](../testing.md).
 - `price-guards`: sản phẩm bán thấp hơn vốn có thông báo, nhãn cạnh giá, lọc riêng rồi xem lại tất cả.
 - `logic/price-guards`: so theo giá giảm nếu có, không có công thức thì bỏ qua, giá nhập tăng thì sản phẩm vào danh sách cần xem lại, bộ lọc.
 - `logic/products`: bộ lọc và 5 cách sắp xếp, phần trăm giảm, chuyển form, tạo từ nến hủy đơn (công thức vào phụ kiện khác), sản phẩm cũ giữ công thức, chọn giống nến tự phối (công thức theo lựa chọn + phụ kiện, cỡ theo dung tích, loại sáp, giờ cháy theo cỡ, bỏ bước Cá nhân hóa), nguyên liệu theo công thức (không công thức thì không giữ, không trừ Kho; chỉ đơn Đã thanh toán giữ; báo thiếu).
+- `image-crop`: kéo góc khung (giữ vuông) rồi lưu ảnh đã cắt vuông nhỏ hơn 800px (WebP), xoay; Tự do kéo cạnh đổi tỉ lệ, chỉnh lại nhớ tỉ lệ cũ, Hủy giữ nguyên ảnh; hero có nút Chỉnh ảnh, khung xem trước 3:2, logo không có nút chỉnh.
 - Một phần ở `drawers`, `categories`, `cancelled-products`, `orders-decisions`.
 
 ## Xuất bảng giá sỉ (PDF)

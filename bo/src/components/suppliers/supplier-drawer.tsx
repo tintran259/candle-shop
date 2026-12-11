@@ -125,7 +125,7 @@ export function SupplierDrawer({ open, supplier, onClose }: { open: boolean; sup
           </Form.Item>
           {avatar === "image" ? (
             <Form.Item name="images" extra="Logo, ảnh cửa hàng hoặc ảnh sản phẩm của nguồn này." style={{ marginBottom: 0 }}>
-              <ImageUpload max={1} />
+              <ImageUpload max={1} cropHint="trên thẻ Nguồn sỉ" />
             </Form.Item>
           ) : (
             <Form.Item name="icon" style={{ marginBottom: 0 }}>

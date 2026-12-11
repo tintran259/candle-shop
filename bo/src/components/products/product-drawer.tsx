@@ -172,7 +172,7 @@ export function ProductDrawer({ open, product, prefill, source, api, onCreated, 
   const images = (
     <FormSection title="Hình ảnh" description={`Tối đa ${MAX_IMAGES} ảnh, mỗi ảnh ≤ ${MAX_FILE_MB}MB. Ảnh đầu tiên là ảnh chính — bấm ☆ để đổi.`}>
       <Form.Item name="images" rules={[{ required: true, type: "array", min: 1, message: "Thêm ít nhất một ảnh." }]} style={{ marginBottom: 0 }}>
-        <ImageUpload />
+        <ImageUpload cropHint="trên thẻ sản phẩm và trang chi tiết" />
       </Form.Item>
     </FormSection>
   );

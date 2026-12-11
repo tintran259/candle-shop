@@ -4,11 +4,14 @@ import { Tooltip } from "@/components/tooltip";
 import type { TextAreaRef } from "antd/es/input/TextArea";
 import { useRef, useState } from "react";
 import { ProductPicker } from "@/components/posts/product-picker";
+import { ImageCropModal } from "@/components/form/image-crop-modal";
+import { FREE_FIRST, rememberOriginal } from "@/lib/craft/crop";
 import { MAX_FILE_MB, prepareImage, uploadError, uploadImages } from "@/lib/craft/image";
 
 // Ô soạn bài Cẩm nang: Markdown rút gọn (lib/posts/markdown.ts) + thanh công cụ chèn cú pháp tại vị trí con trỏ / bọc chữ đang chọn.
-// Ảnh trong bài tải lên Cloudinary (thư mục blog) ngay khi chèn — link ảnh nằm trong nội dung. Nút 🕯 chèn thẻ mẫu nến [[san-pham:id]]
+// Ảnh trong bài: chọn ảnh → khung Chỉnh ảnh (cắt / xoay, mặc định giữ tỉ lệ gốc) → tải lên Cloudinary (thư mục blog) ngay khi Áp dụng — link ảnh nằm trong nội dung. Nút 🕯 chèn thẻ mẫu nến [[san-pham:id]]
 type Props = { value: string; onChange: (v: string) => void; title: string };
+const IMAGE_SIDE = 1600;
 
 type Tool = "h2" | "h3" | "b" | "i" | "ul" | "ol" | "q" | "a";
 const TOOLS: { key: Tool; label: string; icon: React.ReactNode }[] = [
@@ -27,6 +30,7 @@ export function MarkdownEditor({ value, onChange, title }: Props) {
   const ref = useRef<TextAreaRef>(null);
   const [busy, setBusy] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [cropping, setCropping] = useState<string | null>(null);
 
   // Thay đoạn [start, end) bằng text, đặt con trỏ sau đoạn mới
   const insert = (start: number, end: number, text: string) => {
@@ -72,16 +76,26 @@ export function MarkdownEditor({ value, onChange, title }: Props) {
   const pickImage = async (file: File) => {
     if (!file.type.startsWith("image/")) return (message.error("Chỉ chọn file ảnh."), false);
     if (file.size > MAX_FILE_MB * 1024 * 1024) return (message.error(`Ảnh lớn hơn ${MAX_FILE_MB} MB.`), false);
+    try {
+      const url = await prepareImage(file, IMAGE_SIDE);
+      rememberOriginal(url, file);
+      setCropping(url);
+    } catch {
+      message.error("Không đọc được ảnh này.");
+    }
+    return false;
+  };
+  const insertImage = async (dataUrl: string) => {
+    setCropping(null);
     setBusy(true);
     try {
-      const [url] = await uploadImages([await prepareImage(file, 1600)], "blog", `Cẩm nang ${title || "bài viết"}`);
+      const [url] = await uploadImages([dataUrl], "blog", `Cẩm nang ${title || "bài viết"}`);
       block((sel) => `![${sel || "Mô tả ảnh"}](${url})`, "");
     } catch (e) {
       message.error(uploadError(e));
     } finally {
       setBusy(false);
     }
-    return false;
   };
 
   // Chạy công cụ theo mã (trong sự kiện bấm — đọc vị trí con trỏ qua ref)
@@ -106,7 +120,7 @@ export function MarkdownEditor({ value, onChange, title }: Props) {
         ))}
         <Divider type="vertical" />
         <Upload accept="image/*" showUploadList={false} beforeUpload={pickImage} disabled={busy}>
-          <Tooltip title="Chèn ảnh (tải lên kho ảnh ngay)">
+          <Tooltip title="Chèn ảnh (chỉnh khung rồi tải lên kho ảnh)">
             <Button type="text" size="small" icon={busy ? <LoadingOutlined /> : <PictureOutlined />} aria-label="Chèn ảnh" disabled={busy} />
           </Tooltip>
         </Upload>
@@ -123,6 +137,7 @@ export function MarkdownEditor({ value, onChange, title }: Props) {
         aria-label="Nội dung bài"
         className="post-textarea"
       />
+      <ImageCropModal src={cropping} aspects={FREE_FIRST} maxSide={IMAGE_SIDE} hint="trong bài viết (Hủy = không chèn ảnh)" onCancel={() => setCropping(null)} onDone={insertImage} />
       <ProductPicker
         open={picking}
         onClose={() => setPicking(false)}

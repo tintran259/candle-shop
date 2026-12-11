@@ -138,6 +138,27 @@
   border-radius: 12px !important;
 }
 
+/* Khung chỉnh ảnh (form/image-crop-modal.tsx): nền tối, ảnh vừa khung; nút kéo cạnh / góc màu nhấn */
+.image-crop-stage {
+  display: grid;
+  /* minmax(0, 1fr): ảnh co theo bề ngang khung (không đẩy modal rộng ra trên điện thoại) */
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  min-height: 240px;
+  padding: 16px;
+  border-radius: 10px;
+  background: #1f1e1a;
+  --rc-border-color: rgb(255 255 255 / 0.9);
+  --rc-focus-color: #b5652e;
+  --rc-drag-handle-size: 14px;
+  --rc-drag-handle-mobile-size: 28px;
+  --rc-drag-handle-bg-colour: #b5652e;
+}
+/* Thư viện cho ảnh cao theo max-height của .ReactCrop (inherit) */
+.image-crop-stage .ReactCrop {
+  max-height: min(400px, 55vh);
+}
+
 /* Ảnh bìa thẻ sản phẩm (dạng lưới) — cả ảnh là nút mở drawer */
 .product-cover {
   position: relative;

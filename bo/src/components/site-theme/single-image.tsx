@@ -1,6 +1,8 @@
-import { DeleteOutlined, LoadingOutlined, UploadOutlined } from "@ant-design/icons";
+import { DeleteOutlined, LoadingOutlined, ScissorOutlined, UploadOutlined } from "@ant-design/icons";
 import { Alert, App, Button, Flex, Typography, Upload } from "antd";
 import { useEffect, useState } from "react";
+import { ImageCropModal } from "@/components/form/image-crop-modal";
+import { rememberOriginal, type CropAspect } from "@/lib/craft/crop";
 import { imageUrl, MAX_FILE_MB, prepareImage } from "@/lib/craft/image";
 import { checkLogo, type LogoIssue } from "@/lib/site-theme/logo-contrast";
 
@@ -20,14 +22,22 @@ type Props = {
   fallback?: { src: string; tint?: string };
   // Logo: kiểm tra ảnh trên nền khung xem trước (lib/site-theme/logo-contrast.ts) — khó thấy thì hiện chữ này, không có nền trong suốt thì báo riêng
   contrastWarning?: string;
+  // Có thì hiện nút Chỉnh ảnh (kéo khung cắt / xoay); cái đầu là tỉ lệ web dùng — khung xem trước cũng theo tỉ lệ này. Logo không cắt
+  aspects?: CropAspect[];
+  cropHint?: string;
 };
 
 const SOLID_WARNING = "Ảnh không có nền trong suốt nên web sẽ hiện cả khung nền quanh logo. Dùng PNG / SVG nền trong suốt.";
 
 // Chọn MỘT ảnh (hero, logo). Chỉ nén + xem trước trên máy; trang gọi uploadImages() khi bấm Lưu. SVG giữ nguyên (không nén)
-export function SingleImage({ value, onChange, maxSide, minWidth, backdrop = "dark", height = 140, emptyText, label, fallback, contrastWarning }: Props) {
+export function SingleImage({ value, onChange, maxSide, minWidth, backdrop = "dark", height: baseHeight = 140, emptyText, label, fallback, contrastWarning, aspects, cropHint }: Props) {
   const { message } = App.useApp();
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(false);
+  // Khung xem trước theo tỉ lệ web (ảnh đã cắt đúng tỉ lệ thì thấy y như trên web)
+  const ratio = aspects?.[0]?.ratio;
+  const height = ratio ? Math.round(220 / ratio) : baseHeight;
+  const canCrop = !!aspects?.length && !!value && !value.startsWith("data:image/svg") && !/\.svg($|\?)/i.test(value);
   const bg = backdrop === "dark" ? "#282720" : "#f5f2e9";
   // Kết quả kiểm tra logo gắn với ảnh đã đo — đổi / bỏ ảnh thì kết quả cũ tự hết hiệu lực
   const [checked, setChecked] = useState<{ src: string; issue: LogoIssue }>();
@@ -56,7 +66,9 @@ export function SingleImage({ value, onChange, maxSide, minWidth, backdrop = "da
         const bitmap = await createImageBitmap(file);
         if (bitmap.width < minWidth) message.warning(`Ảnh rộng ${bitmap.width}px — nên dùng ảnh rộng từ ${minWidth}px để không bị mờ.`);
         bitmap.close();
-        onChange?.(await prepareImage(file, maxSide));
+        const url = await prepareImage(file, maxSide);
+        rememberOriginal(url, file);
+        onChange?.(url);
       }
     } catch {
       message.error("Không đọc được ảnh này.");
@@ -117,6 +129,11 @@ export function SingleImage({ value, onChange, maxSide, minWidth, backdrop = "da
               {value ? "Đổi ảnh" : "Chọn ảnh"}
             </Button>
           </Upload>
+          {canCrop && (
+            <Button icon={<ScissorOutlined />} onClick={() => setEditing(true)} aria-label={`Chỉnh ảnh: ${label}`}>
+              Chỉnh ảnh
+            </Button>
+          )}
           {value && (
             <Button type="text" danger icon={<DeleteOutlined />} onClick={() => onChange?.(undefined)} aria-label={`Bỏ ảnh: ${label}`}>
               Bỏ ảnh
@@ -124,6 +141,19 @@ export function SingleImage({ value, onChange, maxSide, minWidth, backdrop = "da
           )}
         </Flex>
       </Flex>
+      {aspects && (
+        <ImageCropModal
+          src={editing && value ? value : null}
+          aspects={aspects}
+          maxSide={maxSide}
+          hint={cropHint}
+          onCancel={() => setEditing(false)}
+          onDone={(url) => {
+            onChange?.(url);
+            setEditing(false);
+          }}
+        />
+      )}
       {issue && <Alert type="warning" showIcon title={issue === "solid" ? SOLID_WARNING : contrastWarning} />}
     </Flex>
   );
