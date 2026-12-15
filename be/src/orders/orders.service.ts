@@ -1,6 +1,7 @@
 // Đơn hàng: xem, tạo tại BO, sửa đơn (docs/pages/orders.md). Tiền tính lại ở BE: tạm tính theo giá từng dòng BO gửi
 // (giá nến tự phối BO tính theo Thủ công), giảm giá tính lại theo mã, cọc theo % Cài đặt. Kho kiểm tra trên phần còn dùng được
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { areaToDb } from '../common/address-area.js';
 import { phoneKey } from '../common/text.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -142,6 +143,7 @@ export class OrdersService {
           customerPhone: dto.customer.phone.trim(),
           customerEmail: dto.customer.email?.trim() ?? '',
           shippingAddress: dto.shippingAddress.trim(),
+          shippingArea: areaToDb(dto.shippingArea),
           shippingMethod: option.id,
           shippingName: `${option.name} (${option.days} ngày)`,
           shippingDays: option.days,

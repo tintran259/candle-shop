@@ -1,6 +1,7 @@
 // Dữ liệu gửi lên cho Đơn hàng (docs/pages/orders.md). Giống form Tạo đơn / Sửa đơn và các popup trong drawer đơn của BO
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, ArrayMinSize, IsBoolean, IsEmail, IsIn, IsInt, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength, ValidateIf, ValidateNested } from 'class-validator';
+import { AreaDto } from '../common/address-area.js';
 import { RecipeLineDto } from '../materials/materials.dto.js';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -30,6 +31,8 @@ export class LineDto {
 class OrderFields {
   @ValidateNested() @Type(() => CustomerDto) customer: CustomerDto;
   @IsString() @MinLength(1, { message: 'Nhập địa chỉ giao.' }) @MaxLength(300) shippingAddress: string;
+  // Mã tỉnh / (huyện) / phường của địa chỉ giao — không bắt buộc (địa chỉ nhập tay)
+  @IsOptional() @ValidateNested() @Type(() => AreaDto) shippingArea?: AreaDto;
   // Phí giao của đơn này (admin có thể sửa khác phí trong Cài đặt). Bỏ trống = phí của phương thức
   @IsOptional() @IsInt() @Min(0) shippingFee?: number;
   @IsOptional() @IsString() carrierId?: string;

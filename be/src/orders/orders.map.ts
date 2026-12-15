@@ -1,6 +1,7 @@
 // Đơn trong DB → đúng dạng Order của BO (bo/src/lib/orders/types.ts). id dòng, khoản thu, khiếu nại lưu dạng "<orderId>:<id>"
 // để không trùng giữa các đơn; trả về BO thì bỏ tiền tố
 import type { Complaint, Order, OrderEvent, OrderItem, Payment, Prisma } from '../generated/prisma/client.js';
+import { areaFromDb } from '../common/address-area.js';
 
 export const withAll = {
   items: { orderBy: { sortOrder: 'asc' } },
@@ -33,6 +34,7 @@ export function orderDto(o: OrderRow) {
     status: o.status,
     customer: { name: o.customerName, email: o.customerEmail, phone: o.customerPhone },
     shippingAddress: o.shippingAddress,
+    shippingArea: areaFromDb(o.shippingArea),
     shippingMethod: o.shippingMethod,
     shippingName: opt(o.shippingName),
     shippingDays: opt(o.shippingDays),

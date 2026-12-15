@@ -1,4 +1,5 @@
 import { Type } from 'class-transformer';
+import { AreaDto } from '../common/address-area.js';
 import { ArrayMaxSize, ArrayMinSize, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 import { PLATFORM_IDS, SOCIALS_MAX, type Platform } from './socials.js';
 
@@ -29,7 +30,8 @@ export class SocialDto {
 export class SenderDto {
   @IsString() @MinLength(1, { message: 'Nhập tên shop.' }) @MaxLength(60) name: string;
   @IsString() @MaxLength(20) phone: string;
-  @IsString() @MaxLength(200) address: string;
+  @IsString() @MaxLength(300) address: string;
+  @IsOptional() @ValidateNested() @Type(() => AreaDto) area?: AreaDto;
 }
 
 // Giống form Cài đặt của BO (docs/pages/settings.md)

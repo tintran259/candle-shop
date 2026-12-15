@@ -1,6 +1,7 @@
 // Sửa đơn sau khi tạo (docs/pages/orders.md#sửa-đơn). Trước khi Bắt đầu làm sửa được cả sản phẩm;
 // sau đó nguyên liệu đã trừ Kho nên chỉ còn sửa liên hệ, địa chỉ, giao hàng, ghi chú.
 import dayjs from "dayjs";
+import type { AddressArea } from "@/lib/address/admin";
 import { formatMoney } from "@/lib/format";
 import { depositAmount, toItems, type DiscountResult, type DraftLine, lineTotal } from "@/lib/orders/create";
 import type { Order, OrderStatus } from "@/lib/orders/types";
@@ -12,6 +13,7 @@ export const orderEditable = (s: OrderStatus) => s !== "completed" && s !== "can
 export type EditOrderInput = {
   customer: Order["customer"];
   shippingAddress: string;
+  shippingArea?: AddressArea;
   // Đổi phương thức giao; bỏ trống = giữ nguyên
   shipping?: ShippingOption;
   // Đổi đơn vị vận chuyển dự kiến; chỉ khi chưa giao cho vận chuyển
@@ -44,6 +46,7 @@ export function applyEdit(order: Order, input: EditOrderInput, by: string, at = 
     ...order,
     customer: { name: input.customer.name.trim(), phone: input.customer.phone.trim(), email: input.customer.email.trim() },
     shippingAddress: input.shippingAddress.trim(),
+    shippingArea: input.shippingArea,
     ...(shipping && { shippingMethod: shipping.id, shippingName: shippingOptionLabel(shipping), shippingDays: shipping.days }),
     ...(carrier && { carrier }),
     items,

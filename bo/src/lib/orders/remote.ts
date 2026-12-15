@@ -22,6 +22,7 @@ export const createOrder = (o: Order) =>
     id: o.id,
     customer: o.customer,
     shippingAddress: o.shippingAddress,
+    shippingArea: o.shippingArea,
     shippingMethod: o.shippingMethod,
     shippingFee: o.shippingFee,
     carrierId: o.carrier?.id,
@@ -43,6 +44,7 @@ export const editOrder = (id: string, input: EditOrderInput) =>
   api<{ order: Order; changes: string[] }>("PUT", `/admin/orders/${id}`, {
     customer: input.customer,
     shippingAddress: input.shippingAddress,
+    shippingArea: input.shippingArea,
     shippingMethod: input.shipping?.id,
     carrierId: input.carrier?.id,
     shippingFee: Math.max(0, Math.round(input.shippingFee)),

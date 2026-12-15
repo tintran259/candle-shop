@@ -1,6 +1,7 @@
 // Sửa đơn sau khi tạo (docs/pages/orders.md#sửa-đơn) — giống applyEdit ở bo/src/lib/orders/edit.ts.
 // Trước khi Bắt đầu làm sửa được cả sản phẩm và mã giảm giá; sau đó chỉ còn liên hệ, địa chỉ, giao hàng, ngày làm xong, ghi chú
 import { BadRequestException, Injectable } from '@nestjs/common';
+import { areaFromDb, areaToDb } from '../common/address-area.js';
 import { DEFAULT_DEPOSIT, depositAmount, formatMoney, viDate } from './money.js';
 import type { EditOrderDto } from './orders.dto.js';
 import { addEvent, itemDto, orderDto } from './orders.map.js';
@@ -57,6 +58,7 @@ export class OrderEditService {
         customerPhone: dto.customer.phone.trim(),
         customerEmail: dto.customer.email?.trim() ?? '',
         shippingAddress: dto.shippingAddress.trim(),
+        shippingArea: areaToDb(dto.shippingArea),
         readyDate: dto.readyDate,
         note: clean(dto.note),
         internalNote: clean(dto.internalNote),
@@ -80,7 +82,12 @@ export class OrderEditService {
       diff('Ghi chú của khách', o.note, next.note, false);
       diff('Ghi chú nội bộ', o.internalNote, next.internalNote, false);
       if (total !== o.total) changes.push(`Tổng ${formatMoney(o.total)} → ${formatMoney(total)}`);
-      if (!changes.length) return { order: orderDto(o), changes };
+      if (!changes.length) {
+        // Chỉ đổi mã hành chính (chữ địa chỉ giữ nguyên, vd vừa chọn phường cho đơn cũ): lưu lặng lẽ, không ghi lịch sử
+        if (JSON.stringify(areaFromDb(o.shippingArea) ?? null) === JSON.stringify(areaFromDb(dto.shippingArea && areaToDb(dto.shippingArea)) ?? null)) return { order: orderDto(o), changes };
+        await tx.order.update({ where: { id }, data: { shippingArea: next.shippingArea } });
+        return { order: orderDto(await this.orders.load(tx, id)), changes };
+      }
 
       await tx.order.update({
         where: { id },

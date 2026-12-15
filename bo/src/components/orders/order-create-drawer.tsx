@@ -70,7 +70,7 @@ export function OrderCreateDrawer({ open, customerId, order, onClose, onCreated 
     const c = customers.customers.find((x) => x.id === id);
     if (!c) return {};
     const last = orders.orders.find((o) => phoneKey(o.customer.phone) === phoneKey(c.phone));
-    return { name: c.name, phone: c.phone, email: c.email, address: last?.shippingAddress ?? "" };
+    return { name: c.name, phone: c.phone, email: c.email, address: last?.shippingAddress ?? "", area: last?.shippingArea };
   };
 
   const freshValues = (): Partial<OrderFormValues> => ({

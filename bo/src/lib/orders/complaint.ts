@@ -30,6 +30,7 @@ export function buildReplacement(order: Order, picks: { itemId: string; quantity
     status: "paid",
     customer: order.customer,
     shippingAddress: order.shippingAddress,
+    shippingArea: order.shippingArea,
     shippingMethod: order.shippingMethod,
     shippingName: order.shippingName,
     shippingDays: order.shippingDays,

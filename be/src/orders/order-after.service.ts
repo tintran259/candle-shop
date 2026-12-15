@@ -1,6 +1,7 @@
 // Hủy đơn, hoàn tiền, khiếu nại sau khi giao (docs/workflow.md mục 6–7). Giống cancel / recordRefund / refundPart / complain
 // ở bo/src/hooks/use-orders.ts và CancelModal: hủy kéo theo hoàn Kho hoặc chuyển nến đã làm sang Sản phẩm hủy đơn, trả lượt mã giảm giá
 import { BadRequestException, Injectable } from '@nestjs/common';
+import { Prisma } from '../generated/prisma/client.js';
 import { formatMoney, overpaid, paidAmount, refundFor } from './money.js';
 import type { CancelDto, ComplaintDto, RefundDto } from './orders.dto.js';
 import { addEvent, itemDto, orderDto, rowId, stamp } from './orders.map.js';
@@ -168,6 +169,7 @@ export class OrderAfterService {
             customerPhone: o.customerPhone,
             customerEmail: o.customerEmail,
             shippingAddress: o.shippingAddress,
+            shippingArea: o.shippingArea ?? Prisma.DbNull,
             shippingMethod: o.shippingMethod,
             shippingName: o.shippingName,
             shippingDays: o.shippingDays,

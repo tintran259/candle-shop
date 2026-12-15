@@ -49,7 +49,7 @@ Drawer 2 cột trên màn rộng: form bên trái, tóm tắt dính bên phải.
 
 | Khối | Trường | Quy tắc |
 |---|---|---|
-| Khách hàng | Hồ sơ có sẵn, tên, SĐT, email, kênh đặt, địa chỉ | SĐT trùng hồ sơ thì tự nhận ra khách. Khách bị chặn thì hỏi lại trước khi tạo |
+| Khách hàng | Hồ sơ có sẵn, tên, SĐT, email, kênh đặt, địa chỉ ([ô địa chỉ](./address.md): tự nhận tỉnh / phường, địa chỉ mới / cũ); nút [Dán & nhập tự động](./address.md#dán--nhập-tự-động) điền tên, SĐT, email, kênh đặt, địa chỉ từ tin nhắn của khách | SĐT trùng hồ sơ thì tự nhận ra khách. Khách bị chặn thì hỏi lại trước khi tạo |
 | Sản phẩm | Nến có sẵn, Tự phối nến, số lượng | Sản phẩm đang ẩn vẫn chọn được, có nhãn "Đang ẩn". Thiếu nguyên liệu cho cả đơn thì chặn, tính trên số dùng được |
 | Giao hàng | Phương thức, phí vận chuyển (khách trả), đơn vị vận chuyển, ngày xưởng làm xong | Phí tự điền theo phương thức, sửa được cho đơn này. Đơn vị vận chuyển chọn từ [Cài đặt](./settings.md#đơn-vị-vận-chuyển), lúc giao chọn sẵn đơn vị này. Mặc định xong sau 3 ngày |
 | Thanh toán | Mã giảm giá, hình thức **Cọc / Trả đủ / Trả sau**, ô **% cọc** (khi Cọc), kênh thanh toán (Trả sau: "Khách trả bằng"), **Đã nhận tiền** (Trả sau: **Xác nhận đơn luôn**), mã giao dịch (không có khi Trả sau) | % cọc điền sẵn theo Cài đặt, sửa được cho đơn này (khác Cài đặt thì ghi "Cài đặt: 50%"). Tóm tắt đơn: Cọc → "Cọc 30% tiền hàng khi đặt" + "Thu nốt khi giao"; Trả sau → "Thu khi nhận hàng" toàn bộ. Áp mã thì dưới ô hiện số tiền giảm và luật thật của mã (vd "TET2027 −80%, tối đa 300.000 ₫, chỉ nến có sẵn"), không lấy mô tả tự gõ |

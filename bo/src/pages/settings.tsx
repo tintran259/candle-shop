@@ -1,4 +1,5 @@
 import { ReloadOutlined } from "@ant-design/icons";
+import { AddressField } from "@/components/form/address-input";
 import { App, Button, Col, Flex, Form, Input, InputNumber, Popconfirm, Row, Typography } from "antd";
 import { useEffect, useState } from "react";
 import { useBlocker } from "react-router";
@@ -49,7 +50,7 @@ function SettingsForm({ settings, save }: { settings: ShopSettings; save: (s: Sh
     save({
       ...v,
       shippingOptions: v.shippingOptions.map((o) => ({ ...o, name: o.name.trim() })),
-      sender: { name: v.sender.name?.trim() ?? "", phone: v.sender.phone?.trim() ?? "", address: v.sender.address?.trim() ?? "" },
+      sender: { name: v.sender.name?.trim() ?? "", phone: v.sender.phone?.trim() ?? "", address: v.sender.address?.trim() ?? "", area: v.sender.address?.trim() ? v.sender.area : undefined },
       carriers: v.carriers.map((c) => ({ ...c, name: c.name.trim(), trackingUrl: c.trackingUrl?.trim() || undefined })),
       socials: (v.socials ?? []).map((s) => ({ ...s, label: s.label?.trim() ?? "", url: s.url.trim() })),
     });
@@ -189,9 +190,7 @@ function SettingsForm({ settings, save }: { settings: ShopSettings; save: (s: Sh
                     </Form.Item>
                   </Col>
                 </Row>
-                <Form.Item name={["sender", "address"]} label="Địa chỉ lấy hàng" style={{ marginBottom: 0 }}>
-                  <Input maxLength={200} placeholder="Số nhà, đường, phường, quận, tỉnh" aria-label="Địa chỉ lấy hàng" />
-                </Form.Item>
+                <AddressField form={form} name={["sender", "address"]} areaName={["sender", "area"]} label="Địa chỉ lấy hàng" style={{ marginBottom: 0 }} />
               </FormSection>
 
               <CarrierFields />

@@ -27,6 +27,8 @@ model ShopSettings {
   senderName          String   @default("2510 Candle")
   senderPhone         String   @default("")
   senderAddress       String   @default("")
+  // Mã hành chính của địa chỉ lấy hàng (như Order.shippingArea)
+  senderArea          Json?
   updatedAt           DateTime @updatedAt
 }
 
@@ -362,6 +364,8 @@ model Order {
   customerEmail   String          @default("")
   customerPhone   String
   shippingAddress String
+  // Mã hành chính của địa chỉ giao { kind: new | old, province, district?, ward } (be/src/common/address-area.ts); đơn cũ / nhập tay không chọn thì trống
+  shippingArea    Json?
   // Phương thức giao lúc tạo đơn (id, tên, số ngày) — chụp lại, đổi Cài đặt không ảnh hưởng
   shippingMethod  String
   shippingName    String?

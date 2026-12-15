@@ -43,6 +43,7 @@ export function useOrderSubmit(a: Args) {
       {
         customer: { name: values.name, phone: values.phone, email: values.email ?? "" },
         shippingAddress: values.address,
+        shippingArea: values.area,
         shipping: a.shippingOptions.find((o) => o.id === values.shippingMethod) ?? a.shippingOptions[0],
         carrier: a.carriers.find((c) => c.id === values.carrierId),
         shippingFee: a.shippingFee,
@@ -87,6 +88,7 @@ export function useOrderSubmit(a: Args) {
     const changes = a.orders.edit(order.id, {
       customer: { name: values.name, phone: values.phone, email: values.email ?? "" },
       shippingAddress: values.address,
+      shippingArea: values.area,
       shipping: a.shippingOptions.find((o) => o.id === values.shippingMethod),
       carrier: a.carriers.find((c) => c.id === values.carrierId),
       shippingFee: a.shippingFee,

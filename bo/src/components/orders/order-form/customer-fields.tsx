@@ -1,4 +1,8 @@
-import { Alert, Col, Form, Input, Row, Select, type FormInstance } from "antd";
+import { Alert, App, Col, Flex, Form, Input, Row, Select, Typography, type FormInstance } from "antd";
+import { useState } from "react";
+import { AddressField } from "@/components/form/address-input";
+import { PasteButton, PasteCustomer } from "@/components/orders/order-form/paste-customer";
+import type { PastedCustomer } from "@/lib/orders/paste";
 import { FormSection } from "@/components/form/form-section";
 import { searchFilter, type OrderFormValues } from "@/components/orders/order-form/model";
 import { phoneKey } from "@/lib/customers/stats";
@@ -22,8 +26,30 @@ type Props = {
 
 // Khối Khách hàng: chọn khách đã có hoặc nhập khách mới (hồ sơ gộp theo số điện thoại)
 export function CustomerFields({ form, customers, fromCustomer, editing, profile, phone, previous }: Props) {
+  const { message } = App.useApp();
+  const [pasting, setPasting] = useState(false);
+  // Điền các ô nhận ra được; địa chỉ mới thì bỏ mã cũ để ô địa chỉ tự nhận lại
+  const apply = (v: PastedCustomer) => {
+    const values: Partial<OrderFormValues> = {
+      ...(v.name && { name: v.name }),
+      ...(v.phone && { phone: v.phone, customerId: undefined }),
+      ...(v.email && { email: v.email }),
+      ...(v.channel && !editing && { channel: v.channel }),
+      ...(v.address && { address: v.address, area: undefined }),
+    };
+    form.setFieldsValue(values);
+    form.validateFields(Object.keys(values).filter((k) => k !== "customerId" && k !== "area") as (keyof OrderFormValues)[]).catch(() => undefined);
+    message.success(`Đã điền ${Object.keys(values).filter((k) => k !== "customerId" && k !== "area").length} ô từ tin nhắn`);
+  };
   return (
     <FormSection title="Khách hàng" description="Chọn khách đã có để điền nhanh, hoặc nhập khách mới — hồ sơ khách gộp theo số điện thoại.">
+      <Flex className="paste-entry" align="center" justify="space-between" gap={8} wrap>
+        <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+          Có tin nhắn của khách? Dán vào — tự điền tên, SĐT, {editing ? "" : "kênh đặt, "}địa chỉ.
+        </Typography.Text>
+        <PasteButton onClick={() => setPasting(true)} />
+      </Flex>
+      <PasteCustomer open={pasting} onClose={() => setPasting(false)} onApply={apply} withChannel={!editing} />
       <Form.Item name="customerId" label="Khách đã có">
         <Select
           allowClear
@@ -65,9 +91,7 @@ export function CustomerFields({ form, customers, fromCustomer, editing, profile
           </Col>
         )}
       </Row>
-      <Form.Item name="address" label="Địa chỉ giao" rules={[{ required: true, whitespace: true, message: "Nhập địa chỉ giao." }]} style={{ marginBottom: profile || phone.length >= 9 ? 12 : 0 }}>
-        <Input.TextArea autoSize={{ minRows: 1, maxRows: 3 }} maxLength={200} placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành" />
-      </Form.Item>
+      <AddressField form={form} name="address" areaName="area" label="Địa chỉ giao" required="Nhập địa chỉ giao." style={{ marginBottom: profile || phone.length >= 9 ? 12 : 0 }} />
       {profile?.blocked ? (
         <Alert type="error" showIcon title={`${profile.name} đang bị chặn đặt hàng`} description={profile.blockReason} />
       ) : profile ? (

@@ -203,3 +203,86 @@
     animation: none;
   }
 }
+
+/* Ô địa chỉ (components/form/address-input.tsx): một khối nền kem gom ô chữ + ô chọn + ghi chú, tách khỏi thông báo hồ sơ khách bên dưới */
+.address-input {
+  padding: 12px;
+  border-radius: 12px;
+  background: #f6f6f3;
+}
+.address-input-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-bottom: 8px;
+}
+.address-input-hint {
+  font-size: 13px;
+  color: #6b6b6b;
+}
+/* Nút Mới / Cũ: ô đang chọn chữ màu nhấn đậm + đậm hơn, không chỉ dựa vào nền trắng */
+.address-input .ant-segmented {
+  background: #ebe7e1;
+}
+.address-input .ant-segmented-item-selected {
+  color: #7a3f17;
+  font-weight: 600;
+}
+.address-input-note {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.address-input-note:empty {
+  display: none;
+}
+/* Chữ xanh / vàng mặc định của antd chỉ ~2:1 trên nền kem — dùng sắc đậm đạt ≥ 4.5:1 */
+.address-input-note .ant-typography-success {
+  color: #2f6b12;
+}
+.address-input-note .ant-typography-warning {
+  color: #8a5300;
+}
+/* "Dán & nhập tự động" (components/orders/order-form/paste-customer.tsx): hàng gợi ý đầu khối Khách hàng + bảng xem trước trong hộp */
+.paste-entry {
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fbf1e8;
+}
+.paste-preview {
+  margin: 12px 0 0;
+  border-radius: 12px;
+  background: #f6f6f3;
+  padding: 4px 12px;
+}
+.paste-preview > div {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 8px;
+  padding: 8px 0;
+  font-size: 13px;
+}
+.paste-preview > div + div {
+  border-top: 1px solid #ebe7e1;
+}
+.paste-preview dt {
+  color: #6b6b6b;
+}
+.paste-preview dd {
+  margin: 0;
+  color: #6b6b6b;
+  overflow-wrap: anywhere;
+}
+.paste-preview .is-found dt {
+  color: #2f6b12;
+}
+.paste-preview .is-found dd {
+  color: #131313;
+  font-weight: 500;
+}

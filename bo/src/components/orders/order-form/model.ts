@@ -1,5 +1,6 @@
 // Kiểu và hằng dùng chung của form Tạo / Sửa đơn (order-create-drawer.tsx)
 import dayjs, { type Dayjs } from "dayjs";
+import type { AddressArea } from "@/lib/address/admin";
 import { toLines, type DraftLine, type OrderChannel } from "@/lib/orders/create";
 import type { Order, PaymentPlan, PaymentProvider, ShippingMethod } from "@/lib/orders/types";
 
@@ -22,6 +23,8 @@ export type OrderFormValues = {
   phone: string;
   email?: string;
   address: string;
+  // Mã hành chính của địa chỉ giao (ô địa chỉ tự nhận / chọn)
+  area?: AddressArea;
   channel: OrderChannel;
   lines: DraftLine[];
   shippingMethod: ShippingMethod;
@@ -48,6 +51,7 @@ export const fromOrder = (order: Order): Partial<OrderFormValues> => ({
   phone: order.customer.phone,
   email: order.customer.email,
   address: order.shippingAddress,
+  area: order.shippingArea,
   lines: toLines(order.items),
   shippingMethod: order.shippingMethod,
   carrierId: order.shipment?.carrierId ?? order.carrier?.id,

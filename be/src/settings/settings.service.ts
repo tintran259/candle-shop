@@ -1,5 +1,6 @@
 // Cài đặt cửa hàng (một bản ghi "shop" + phương thức giao + đơn vị vận chuyển + mạng xã hội), trả đúng dạng ShopSettings của BO
 import { BadRequestException, Injectable } from '@nestjs/common';
+import { areaFromDb, areaToDb } from '../common/address-area.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { SettingsDto, SocialDto } from './settings.dto.js';
 
@@ -51,7 +52,7 @@ export class SettingsService {
       leadDays: row.leadDays,
       minMargin: row.minMargin,
       priceMarkup: row.priceMarkup,
-      sender: { name: row.senderName, phone: row.senderPhone, address: row.senderAddress },
+      sender: { name: row.senderName, phone: row.senderPhone, address: row.senderAddress, area: areaFromDb(row.senderArea) },
       shippingOptions: options.map(({ id, name, fee, days, enabled }) => ({ id, name, fee, days, enabled })),
       carriers: carriers.map(({ id, name, trackingUrl, requireCode, enabled }) => ({ id, name, ...(trackingUrl ? { trackingUrl } : {}), requireCode, enabled })),
       socials: socials.map(({ id, platform, label, url, enabled }) => ({ id, platform: platform as SocialDto['platform'], label, url, enabled })),
@@ -75,6 +76,7 @@ export class SettingsService {
       senderName: dto.sender.name.trim(),
       senderPhone: dto.sender.phone.trim(),
       senderAddress: dto.sender.address.trim(),
+      senderArea: areaToDb(dto.sender.area),
     };
     await this.prisma.$transaction([
       this.prisma.shopSettings.upsert({ where: { id: ID }, create: { id: ID, ...data }, update: data }),

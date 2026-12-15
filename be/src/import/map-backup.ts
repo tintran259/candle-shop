@@ -2,6 +2,7 @@
 // Hàm thuần, không đụng DB — test được riêng. Ghi vào DB ở scripts/import-backup.ts.
 // Dữ liệu tham chiếu tới mục đã xóa (vd công thức trỏ tới nguyên liệu không còn) được bỏ qua và ghi vào warnings.
 
+import { areaFromDb, areaToDb } from '../common/address-area.js';
 import { date, int, num, str, type J } from './map-utils.js';
 import { mapOrders } from './map-orders.js';
 
@@ -51,6 +52,7 @@ export function mapBackup(file: BackupFile) {
     senderName: s.sender?.name ?? '2510 Candle',
     senderPhone: s.sender?.phone ?? '',
     senderAddress: s.sender?.address ?? '',
+    senderArea: areaToDb(areaFromDb(s.sender?.area)),
   };
   const shippingOptions = ((s.shippingOptions ?? []) as J[]).map((o, i) => ({ id: o.id, name: o.name, fee: int(o.fee) ?? 0, days: int(o.days) ?? 0, enabled: o.enabled !== false, sortOrder: i }));
   const carriers = ((s.carriers ?? []) as J[]).map((c, i) => ({

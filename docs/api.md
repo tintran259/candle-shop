@@ -115,7 +115,7 @@ Lần đầu (DB chưa có cài đặt) tự tạo giá trị mặc định gi�
 | `leadDays` | number | 3 | Số ngày làm tối thiểu |
 | `minMargin` | number | 50 | Lãi tối thiểu (%) |
 | `priceMarkup` | number | 2.5 | Hệ số gợi ý giá |
-| `sender` | `{ name, phone, address }` | `{ "2510 Candle", "", "" }` | Người gửi in trên nhãn, phiếu đơn. `name`, `phone` cũng hiện trên web (`GET /shop/contact`) |
+| `sender` | `{ name, phone, address, area? }` | `{ "2510 Candle", "", "" }` | Người gửi in trên nhãn, phiếu đơn. `name`, `phone` cũng hiện trên web (`GET /shop/contact`) |
 | `shippingOptions` | `ShippingOption[]` | Tiêu chuẩn 0 ₫ 3 ngày; Nhanh 50.000 ₫ 1 ngày | Theo thứ tự hiển thị |
 | `carriers` | `Carrier[]` | GHN, GHTK, Viettel Post, J&T Express, Shop tự giao | Theo thứ tự hiển thị |
 | `socials` | `{ id, platform, label, url, enabled }[]` | `[]` | Mạng xã hội ở chân trang web, theo thứ tự. `platform`: `facebook` / `instagram` / `tiktok` / `youtube` / `threads` / `zalo` / `shopee` / `other`; `label` trống = tên nền tảng |
@@ -148,7 +148,7 @@ Lưu **toàn bộ** cài đặt, thay hết phương thức giao và đơn vị 
 | `leadDays` | 0–30 |
 | `minMargin` | 0–95 |
 | `priceMarkup` | Số 1–20 (có thể lẻ, vd 2.5) |
-| `sender.name` | Bắt buộc, ≤ 60 ký tự. `phone` ≤ 20, `address` ≤ 200 |
+| `sender.name` | Bắt buộc, ≤ 60 ký tự. `phone` ≤ 20, `address` ≤ 300. `area`: mã hành chính như `Order.shippingArea`, không gửi = xóa mã |
 | `shippingOptions` | ≥ 1 phương thức; ≥ 1 phương thức `enabled`; tên không trùng (không phân biệt hoa thường). Mỗi phương thức: `name` ≤ 40, `fee` ≥ 0, `days` 0–60 |
 | `carriers` | ≥ 1 đơn vị; ≥ 1 đơn vị `enabled`; tên không trùng. `trackingUrl` (nếu có) bắt đầu bằng `http` và chứa `{code}` |
 | `socials` | Không bắt buộc (không gửi thì giữ nguyên). Tối đa 10 (`Tối đa 10 mạng xã hội.`); `platform` trong danh sách (`Nền tảng không hợp lệ.`); `url` bắt đầu bằng `https://` (`Link mạng xã hội phải bắt đầu bằng https://`); `label` ≤ 30 ký tự |
@@ -982,6 +982,7 @@ Thao tác sai trạng thái trả 400, vd `"Đơn đang Chờ giao — không l�
 | `status` | string | Bảng trên |
 | `customer` | `{ name, email, phone }` | Chụp lúc tạo / sửa đơn |
 | `shippingAddress` | string | |
+| `shippingArea` | `{ kind, province, district?, ward }`? | Mã hành chính của địa chỉ giao ([pages/address.md](./pages/address.md#mã-hành-chính)): `kind` `new` (34 tỉnh, không có `district`) / `old` (63 tỉnh); mã là số nguyên dương. Đơn cũ / không chọn thì không có |
 | `shippingMethod`, `shippingName`, `shippingDays` | string, string?, number? | Phương thức giao, chụp lúc tạo đơn |
 | `depositPercent` | number? | % cọc lúc tạo đơn |
 | `items` | `OrderItem[]` | |
@@ -1032,6 +1033,7 @@ Tạo đơn tại BO (khách đặt qua điện thoại, Zalo, Facebook, tại c
 | `id` | string | | Dạng `ord-…`. Bỏ trống thì BE tự tạo. BO gửi id đã tạo sẵn để drawer đang mở giữ đúng đơn; trùng thì 409 `"Mã đơn đã tồn tại."` |
 | `customer` | `{ name, phone, email? }` | ✔ | |
 | `shippingAddress` | string | ✔ | |
+| `shippingArea` | object | | Như trên. Sai dạng → `400`; địa chỉ mới gửi kèm `district` thì bỏ |
 | `shippingMethod` | string | ✔ | id phương thức ở Cài đặt |
 | `shippingFee` | number | | Bỏ trống = phí của phương thức. Admin sửa được |
 | `carrierId` | string | | Đơn vị vận chuyển dự kiến |
@@ -1090,6 +1092,7 @@ Sửa đơn (drawer Sửa đơn). Không sửa được đơn Hoàn tất hoặc
 | Trường | Bắt buộc | Ghi chú |
 |---|---|---|
 | `customer`, `shippingAddress`, `readyDate` | ✔ | |
+| `shippingArea` | | Không gửi = xóa mã. Chỉ đổi mã (chữ địa chỉ giữ nguyên): lưu, `changes` rỗng, không ghi lịch sử |
 | `shippingMethod`, `shippingFee`, `carrierId` | | Bỏ trống = giữ. Đổi đơn vị vận chuyển chỉ khi chưa giao |
 | `lines`, `discountCode` | | **Chỉ khi** đơn còn Chờ thanh toán / Đã thanh toán. Bỏ `lines` = giữ sản phẩm và mã |
 | `note`, `internalNote` | | |

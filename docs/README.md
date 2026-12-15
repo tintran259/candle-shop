@@ -28,6 +28,7 @@ Bắt đầu từ [Workflow đơn hàng](./workflow.md).
 | Bảng giá sỉ (PDF) | Nút ở `/products`, `/inventory` | [price-list.md](./pages/price-list.md) | Đã có: xuất PDF dạng menu cho khách sỉ — nến thơm + nguyên liệu bán lại, giá lẻ / giá sỉ (% chiết khấu nhập lúc xuất) |
 | Cẩm nang (blog) | `/posts` | [blog.md](./pages/blog.md) | Đã có: viết bài (Markdown rút gọn, thanh công cụ, chèn ảnh / thẻ mẫu nến, xem trước), SEO (đường dẫn, tiêu đề / mô tả, xem trước Google), nháp / đăng / gỡ, ghim. Web `/cam-nang` |
 | Nguồn sỉ | `/suppliers` | [suppliers.md](./pages/suppliers.md) | Đã có: danh bạ nơi mua sỉ nguyên liệu (tên, mô tả, ảnh / icon, link hoặc SĐT), gọi / Zalo / mở link trên thẻ. Thay mục Đánh giá (trang tạm) trên menu |
+| Ô địa chỉ | Tạo / sửa đơn, Cài đặt › Người gửi | [address.md](./pages/address.md) | Đã có: địa chỉ mới (34 tỉnh) / cũ (63 tỉnh), tự nhận tỉnh / quận / phường từ chữ nhập (như SPX), lưu chuỗi + mã hành chính |
 | Mã giảm giá | `/discounts` | [discounts.md](./pages/discounts.md) | Đã có |
 | Cài đặt | `/settings` | [settings.md](./pages/settings.md) | Đã có |
 | Kho ảnh | `/settings/media` | [media.md](./pages/media.md) | Đã có: mọi ảnh trên Cloudinary, lọc thư mục, tìm, ảnh đang dùng ở đâu, xóa ảnh không dùng |

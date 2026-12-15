@@ -1,6 +1,7 @@
 // Tạo đơn tại BO (khách đặt qua điện thoại, Zalo, Facebook, tại cửa hàng…). Cùng cách tính tiền với web:
 // tạm tính − giảm giá + phí giao; đặt cọc theo % trong Cài đặt hoặc trả đủ. Tiền là VNĐ, số nguyên.
 import dayjs from "dayjs";
+import type { AddressArea } from "@/lib/address/admin";
 import type { CraftSelection } from "@/lib/craft/selection";
 import { discountStatus } from "@/lib/discounts/labels";
 import type { Discount } from "@/lib/discounts/types";
@@ -95,6 +96,7 @@ export function nextOrderCode(orders: Order[], at = dayjs()) {
 export type CreateOrderInput = {
   customer: Order["customer"];
   shippingAddress: string;
+  shippingArea?: AddressArea;
   shipping: ShippingOption;
   // Đơn vị vận chuyển dự kiến
   carrier?: Carrier;
@@ -158,6 +160,7 @@ export function buildOrder(input: CreateOrderInput, orders: Order[]): Order {
     status: input.received ? "paid" : "pending",
     customer: { name: input.customer.name.trim(), phone: input.customer.phone.trim(), email: input.customer.email.trim() },
     shippingAddress: input.shippingAddress.trim(),
+    shippingArea: input.shippingArea,
     shippingMethod: input.shipping.id,
     shippingName: shippingOptionLabel(input.shipping),
     shippingDays: input.shipping.days,
