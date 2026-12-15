@@ -1,5 +1,5 @@
 // Báo web (fe) làm mới ngay phần giao diện web (thanh thông báo, logo, hero — GET /api/shop/home, tag `site-theme` ở fe/src/lib/home.ts)
-// khi bản đã đăng đổi: đăng / gỡ / xóa giao diện, xóa toàn bộ dữ liệu; bài Cẩm nang (tag `posts`). POST {FRONTEND_URL}/api/revalidate?tag=<tag> kèm REVALIDATE_SECRET.
+// khi bản đã đăng đổi: đăng / gỡ / xóa giao diện, xóa toàn bộ dữ liệu; bài Cẩm nang (tag `posts`), Mùi hương (tag `scents`). POST {FRONTEND_URL}/api/revalidate?tag=<tag> kèm REVALIDATE_SECRET.
 // Gộp các lần sát nhau (500 ms). Lỗi / web chưa chạy thì bỏ qua — web vẫn tự làm mới sau 60 giây (dữ liệu khác, vd sản phẩm, chỉ theo 60 giây đó)
 import { Injectable, Logger } from '@nestjs/common';
 import { parseOrigins } from './origins.js';
@@ -7,6 +7,8 @@ import { parseOrigins } from './origins.js';
 export const SITE_THEME_TAG = 'site-theme';
 // Bài viết Cẩm nang (fe/src/lib/posts.ts): thêm / sửa / đăng / gỡ / xóa bài
 export const POSTS_TAG = 'posts';
+// Mùi hương (fe/src/lib/scents.ts): thêm / sửa / ẩn / xóa mùi
+export const SCENTS_TAG = 'scents';
 const DELAY_MS = 500;
 
 @Injectable()
@@ -20,6 +22,10 @@ export class WebRevalidate {
 
   posts() {
     this.tag(POSTS_TAG);
+  }
+
+  scents() {
+    this.tag(SCENTS_TAG);
   }
 
   private tag(tag: string) {

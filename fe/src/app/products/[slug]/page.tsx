@@ -10,6 +10,8 @@ import { ProductDescription } from "@/components/products/product-description";
 import { ProductCard } from "@/components/products/product-card";
 import { ProductGallery } from "@/components/products/product-gallery";
 import { productJsonLd, productMetadata } from "@/lib/product-seo";
+import { getScents, scentsOfProduct, scentUrl } from "@/lib/scents";
+import { scentsPage } from "@/content/scents";
 import { care, productDetail as t, productsPage } from "@/content/home";
 import { categoryPath, formatDay, formatPrice, withoutDataImages, saleEndsOn, getShopContact, getShopProducts, productAlt, sizeLabels, suggestProducts, zaloUrl } from "@/lib/shop";
 
@@ -27,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ProductDetailPage({ params }: Props) {
-  const [{ data, product: p }, contact] = await Promise.all([load((await params).slug), getShopContact()]);
+  const [{ data, product: p }, contact, allScents] = await Promise.all([load((await params).slug), getShopContact(), getScents()]);
   if (!data || !p) notFound();
 
   // Danh mục con: kèm danh mục cha (breadcrumb Cha / Con, chữ nhỏ trên tên "Cha · Con")
@@ -38,6 +40,8 @@ export default async function ProductDetailPage({ params }: Props) {
   const contactUrl = zaloUrl(contact?.phone);
   const suggestions = suggestProducts(data.products, p);
   const off = p.salePrice ? Math.round((1 - p.salePrice / p.price) * 100) : 0;
+  // Mùi hương (BO › Mùi hương) dùng tinh dầu có trong công thức của mẫu — link sang trang mùi
+  const scents = scentsOfProduct(allScents, p.id);
   const specs = [
     [t.specs.scent, p.scent],
     [t.specs.size, sizeLabels[p.size]],
@@ -129,6 +133,18 @@ export default async function ProductDetailPage({ params }: Props) {
                     <dd className="text-[13px] text-ink">{v}</dd>
                   </div>
                 ))}
+                {scents.length > 0 && (
+                  <div className="grid grid-cols-[130px_1fr] gap-4 border-b border-rule py-3.5">
+                    <dt className="text-[10px] tracking-[0.14em] text-muted uppercase">{scentsPage.inProduct}</dt>
+                    <dd className="flex flex-wrap gap-x-3 gap-y-1 text-[13px]">
+                      {scents.map((s) => (
+                        <Link key={s.slug} href={scentUrl(s)} className="text-wine underline decoration-rule underline-offset-4 transition-colors hover:decoration-wine">
+                          {s.name}
+                        </Link>
+                      ))}
+                    </dd>
+                  </div>
+                )}
               </dl>
 
               <div data-reveal="fade" className="mt-8">

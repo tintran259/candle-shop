@@ -12,6 +12,8 @@ export const ASPECT = {
   photo: { label: "3:2", title: "Ngang", ratio: 3 / 2 },
   landscape: { label: "4:3", title: "Ngang", ratio: 4 / 3 },
   portrait: { label: "3:4", title: "Dọc", ratio: 3 / 4 },
+  // Ảnh mùi hương trên web (/mui-huong)
+  tall: { label: "4:5", title: "Dọc", ratio: 4 / 5 },
   free: { label: "Tự do", title: "Kéo khung tự do, không giữ tỉ lệ" },
 } satisfies Record<string, CropAspect>;
 

@@ -28,6 +28,7 @@ import { SiteThemeModule } from './site-theme/site-theme.module.js';
 import { ColorMixModule } from './color-mix/color-mix.module.js';
 import { SuppliersModule } from './suppliers/suppliers.module.js';
 import { PostsModule } from './posts/posts.module.js';
+import { ScentsModule } from './scents/scents.module.js';
 import { MediaModule } from './media/media.module.js';
 
 @Module({
@@ -58,6 +59,7 @@ import { MediaModule } from './media/media.module.js';
     ColorMixModule,
     SuppliersModule,
     PostsModule,
+    ScentsModule,
     MediaModule,
   ],
   controllers: [AppController],

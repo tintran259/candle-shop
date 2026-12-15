@@ -617,6 +617,28 @@ model PostTopic {
   createdAt DateTime @default(now())
 }
 
+// Mùi hương trên web (/mui-huong, docs/pages/scents.md): chủ shop viết ở BO › Sản phẩm › Mùi hương. family: mã nhóm hương (be/src/scents/scent-rules.ts).
+// materialIds: tinh dầu trong Kho — web tự hiện các mẫu nến có công thức dùng tinh dầu này. published: đang hiện trên web; sortOrder: thứ tự (nhỏ trước)
+model Scent {
+  id          String   @id
+  slug        String   @unique
+  name        String
+  nameEn      String?
+  family      String
+  tagline     String?
+  description String   @default("")
+  topNotes    String?
+  heartNotes  String?
+  baseNotes   String?
+  moods       String[] @default([])
+  image       String?
+  materialIds String[] @default([])
+  sortOrder   Int      @default(0)
+  published   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
 // Đơn đang tạo dở trong form Tạo đơn hàng (một bản cho cả BO)
 model OrderDraft {
   id      String   @id @default("current")

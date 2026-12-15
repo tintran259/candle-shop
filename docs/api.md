@@ -403,6 +403,47 @@ Thay toàn bộ (cùng quy tắc như thêm). **Trả về 200:** `Supplier`. Kh
 
 **Trả về 204.** Không có thì `404`. Ảnh trên Cloudinary không tự xóa — dọn ở Kho ảnh (ảnh đang dùng ghi "Nguồn sỉ: <tên>").
 
+## Mùi hương
+
+Thông tin từng mùi cho trang web `/mui-huong` ([pages/scents.md](./pages/scents.md)).
+
+**`Scent`**
+
+| Trường | Kiểu | Ghi chú |
+|---|---|---|
+| `id` | string | Bỏ trống khi thêm thì tự tạo |
+| `slug` | string | Đường dẫn web; trống thì tạo từ tên. Chỉ chữ không dấu, số, `-`; tối đa 100. Trùng mùi khác → `409` |
+| `name` | string | Bắt buộc, tối đa 80 |
+| `nameEn` | string? | Tối đa 80 |
+| `family` | string | `hoa`, `go`, `cam-chanh`, `ngot`, `tuoi-mat`, `thao-moc`, `trai-cay`, `cay-nong`; khác → `400 "Nhóm hương không hợp lệ."` |
+| `tagline` | string? | Tối đa 160 |
+| `description` | string | Tối đa 3000. `published: true` mà trống → `400 "Viết mô tả trước khi hiện mùi hương trên web."` |
+| `topNotes`, `heartNotes`, `baseNotes` | string? | Tối đa 200 mỗi ô |
+| `moods` | string[] | Tối đa 6 ý × 30 ký tự, cắt khoảng trắng, bỏ trùng |
+| `image` | string? | URL ảnh (Cloudinary `site`) hoặc data URL |
+| `materialIds` | string[] | Nguyên liệu trong Kho (tinh dầu), tối đa 10; có id không còn → `400 "Có tinh dầu không còn trong Kho, chọn lại."` |
+| `sortOrder` | number | Số nhỏ trước, bằng nhau theo tên |
+| `published` | boolean | Hiện trên web |
+| `createdAt`, `updatedAt` | string | ISO |
+
+Thêm / sửa / xóa thì BE báo web làm mới tag `scents`.
+
+### `GET /admin/scents`
+
+**Trả về 200:** `Scent[]` theo `sortOrder`, rồi tên.
+
+### `POST /admin/scents`
+
+**Gửi lên:** các trường của `Scent` (trừ ngày). **Trả về 201:** `Scent`. `id` trùng → `409`.
+
+### `PUT /admin/scents/:id`
+
+Thay toàn bộ (cùng quy tắc). **Trả về 200:** `Scent`. Không có → `404`.
+
+### `DELETE /admin/scents/:id`
+
+**Trả về 204.** Không có → `404`. Ảnh trên Cloudinary không tự xóa (Kho ảnh ghi "Mùi hương: <tên>").
+
 ## Cẩm nang
 
 Bài viết Cẩm nang (blog) trên web ([pages/blog.md](./pages/blog.md)). Mọi thay đổi báo web làm mới ngay (tag `posts`).
@@ -1422,6 +1463,17 @@ Không cần đăng nhập. Bài **đã đăng**, ghim trước rồi mới đă
 ### `GET /shop/posts/:slug`
 
 Một bài đã đăng: như trên + `content`, `productIds`, `seoTitle`, `seoDescription`. Nháp / không có → 404.
+
+### `GET /shop/scents`
+
+Không cần đăng nhập. Mùi **đang hiện**, theo thứ tự như BO:
+
+```json
+[{ "slug": "vanilla-madagascar", "name": "Vanilla Madagascar", "nameEn": "Madagascar Vanilla", "family": "ngot", "familyName": "Ngọt ấm", "tagline": "…", "description": "…",
+   "notes": { "top": "…", "heart": "…", "base": "…" }, "moods": ["Phòng ngủ"], "image": "https://…", "productIds": ["p-sang"], "updatedAt": "…" }]
+```
+
+`productIds`: sản phẩm có công thức dùng tinh dầu của mùi (mọi trạng thái — web chỉ hiện mẫu có trong `GET /shop/products`). Không trả `materialIds`.
 
 ### `GET /shop/products`
 

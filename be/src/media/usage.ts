@@ -30,6 +30,7 @@ export async function imageSources(prisma: PrismaService): Promise<Source[]> {
     drafts,
     suppliers,
     posts,
+    scents,
   ] = await Promise.all([
     prisma.product.findMany({
       where: { images: { isEmpty: false } },
@@ -69,6 +70,7 @@ export async function imageSources(prisma: PrismaService): Promise<Source[]> {
       select: { name: true, image: true },
     }),
     prisma.post.findMany({ select: { title: true, cover: true, content: true } }),
+    prisma.scent.findMany({ where: { image: { not: null } }, select: { name: true, image: true } }),
   ]);
   return [
     ...products.map((p) => ({
@@ -124,6 +126,10 @@ export async function imageSources(prisma: PrismaService): Promise<Source[]> {
     ...posts.map((p) => ({
       label: `Cẩm nang: ${p.title}`,
       text: `${p.cover ?? ''} ${p.content}`,
+    })),
+    ...scents.map((s) => ({
+      label: `Mùi hương: ${s.name}`,
+      text: s.image ?? '',
     })),
   ];
 }

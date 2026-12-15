@@ -45,6 +45,7 @@ export class ResetController {
     // Giao diện web đã đăng bị xóa → web về nội dung có sẵn ngay
     this.web.siteTheme();
     this.web.posts();
+    this.web.scents();
   }
 }
 

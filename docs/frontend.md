@@ -60,9 +60,13 @@ Trang lấy dữ liệu từ BE (Sản phẩm, chi tiết mẫu, Cẩm nang, bà
 
 Danh sách bài + trang bài, dữ liệu `GET /api/shop/posts` (`lib/posts.ts`, tag `posts`, lưu đệm 60 giây — BO đăng / sửa bài thì BE báo làm mới ngay). Nội dung Markdown rút gọn vẽ bằng `lib/markdown.ts` + `components/blog/post-body.tsx`; SEO ở `lib/post-seo.ts` (BlogPosting + BreadcrumbList); chữ cố định ở `content/blog.ts`. `sitemap.xml` có `/cam-nang` + từng bài; trang chủ ghi `https://…/` (có `/` cuối, khớp canonical). Chi tiết: [pages/blog.md](pages/blog.md).
 
+## Mùi hương (`/mui-huong`)
+
+Danh sách mùi (lọc nhóm `?nhom=`) + trang từng mùi, dữ liệu `GET /api/shop/scents` (`lib/scents.ts`, tag `scents`, lưu đệm 60 giây — BO sửa thì BE báo làm mới ngay). Trang mùi liệt kê mẫu đang bán dùng tinh dầu của mùi; trang sản phẩm có dòng "Về mùi hương" dẫn sang. SEO ở `lib/scent-seo.ts`; chữ cố định `content/scents.ts`. `sitemap.xml` có `/mui-huong` + từng mùi. Chi tiết: [pages/scents.md](pages/scents.md).
+
 ## Tìm kiếm
 
-- Thanh điều hướng: Sản phẩm · *[concept đang mùa, vd Noel]* · Cẩm nang (`/cam-nang`) · Liên hệ (`/#contact`) — xem [pages/blog.md](pages/blog.md#trên-web); Câu chuyện, Cách đốt nến ở chân trang. Bên phải nút **Tìm kiếm** (kính lúp; điện thoại: nút kính lúp cạnh Menu, và mục "Tìm kiếm" trong menu). Phím tắt **Ctrl / ⌘ + K** ở mọi trang. Đã bỏ Tài khoản, Giỏ hàng.
+- Thanh điều hướng: Sản phẩm · *[concept đang mùa, vd Noel]* · Mùi hương (`/mui-huong`) · Cẩm nang (`/cam-nang`) · Liên hệ (`/#contact`) — xem [pages/blog.md](pages/blog.md#trên-web); Câu chuyện, Cách đốt nến ở chân trang. Bên phải nút **Tìm kiếm** (kính lúp; điện thoại: nút kính lúp cạnh Menu, và mục "Tìm kiếm" trong menu). Phím tắt **Ctrl / ⌘ + K** ở mọi trang. Đã bỏ Tài khoản, Giỏ hàng.
 - Hộp tìm kiếm (`components/search/search-dialog.tsx`, gắn vào `<body>` bằng portal — thanh điều hướng bị dịch khi ẩn / hiện): nền tối mờ, khung nền kem trượt xuống, ô nhập chữ lớn. Chưa gõ: gợi ý 4 mẫu đầu (nổi bật trước); shop chưa có mẫu nào thì ghi "Mẫu nến đang được cập nhật" thay chữ "Gợi ý". Gõ: tối đa 6 kết quả ngay (ảnh, tên, danh mục · nốt hương, giá) + "Xem tất cả N kết quả".
 - Khớp (`lib/search.ts`): không phân biệt hoa / thường và dấu, mọi từ gõ phải khớp **đầu một từ** trong tên / nốt hương / mô tả / loại sáp / danh mục (kể cả tên danh mục cha) / concept ("noel" ra các mẫu Noel) ("hong" khớp "Hồng", không khớp "phong"); khớp tên xếp trước.
 - Bàn phím: ↑ ↓ chọn, Enter mở kết quả đang chọn (chưa chọn thì xem tất cả), Esc đóng và trả focus về nút đã mở, Tab không thoát khỏi hộp.

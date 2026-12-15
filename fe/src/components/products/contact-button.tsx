@@ -3,7 +3,7 @@
 import { productsPage } from "@/content/home";
 import { cx } from "@/components/ui/primitives";
 
-export function ContactButton({ href, product, variant = "outline", className }: { href: string; product: string; variant?: "outline" | "solid"; className?: string }) {
+export function ContactButton({ href, product, variant = "outline", className, label }: { href: string; product: string; variant?: "outline" | "solid"; className?: string; label?: string }) {
   const solid = variant === "solid";
   return (
     <a
@@ -18,7 +18,7 @@ export function ContactButton({ href, product, variant = "outline", className }:
       )}
     >
       <span aria-hidden className={cx("absolute inset-0 -z-10 origin-bottom scale-y-0 transition-transform duration-500 group-hover/btn:scale-y-100", solid ? "bg-wine-dark" : "bg-wine")} />
-      {productsPage.contact.label}
+      {label ?? productsPage.contact.label}
       <span aria-hidden className="transition-transform duration-500 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5">
         ↗
       </span>

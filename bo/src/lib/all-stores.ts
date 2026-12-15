@@ -18,3 +18,4 @@ import "@/hooks/use-messages";
 import "@/hooks/use-suppliers";
 import "@/hooks/use-posts";
 import "@/hooks/use-post-topics";
+import "@/hooks/use-scents";

@@ -12,6 +12,7 @@ export const nav = {
   // Sau "Sản phẩm" web tự chèn concept đang mùa (vd "Noel" → /products?concept=noel — site-shell.tsx); Câu chuyện, Cách đốt nến ở chân trang
   shop: [
     { label: "Sản phẩm", href: "/products" },
+    { label: "Mùi hương", href: "/mui-huong" },
     { label: "Cẩm nang", href: "/cam-nang" },
     { label: "Liên hệ", href: "/#contact" },
   ] satisfies Link[],
@@ -127,6 +128,7 @@ export const footer = {
       title: "Khám phá",
       links: [
         { label: "Tất cả nến", href: "/products" },
+        { label: "Mùi hương", href: "/mui-huong" },
         { label: "Cẩm nang", href: "/cam-nang" },
         { label: "Câu chuyện", href: "/#story" },
         { label: "Cách đốt nến", href: "/#care" },

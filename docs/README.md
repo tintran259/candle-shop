@@ -17,6 +17,7 @@ Bắt đầu từ [Workflow đơn hàng](./workflow.md).
 | Sản phẩm trưng bày | `/products` | [products.md](./pages/products.md) | Đã có |
 | Danh mục | `/categories` | [categories.md](./pages/categories.md) | Đã có, web chưa đọc |
 | Concept (dịp lễ) | `/concepts` | [concepts.md](./pages/concepts.md) | Đã có, web lọc theo concept |
+| Mùi hương | `/scents` | [scents.md](./pages/scents.md) | Đã có: nhóm hương, tháp hương, mô tả, ảnh 4:5, tinh dầu trong Kho (web tự liệt kê mẫu nến). Web `/mui-huong` |
 | Sản phẩm hủy đơn | `/cancelled-products` | [cancelled-products.md](./pages/cancelled-products.md) | Đã có |
 | Thủ công | `/craft` | [craft.md](./pages/craft.md) | Đã có |
 | Pha màu | `/color-mix` | [color-mix.md](./pages/color-mix.md) | Đã có: màu muốn có + gram bột → gram từng màu; bột oxit / màu nước, dữ liệu mẫu đổ thử, kiểm chứng |
