@@ -35,6 +35,9 @@ export type Product = {
   waxType?: string;
   // Giờ cháy ước tính
   burnTime?: number;
+  // Kích thước ghi tự do ("8 × 8 × 9 cm"), trọng lượng (gram) — trang sản phẩm trên web, ảnh báo giá
+  dimensions?: string;
+  weight?: number;
   // Công thức để giữ và trừ Kho khi khách đặt — suy ra từ build. Sản phẩm cũ có thể chưa có
   recipe?: RecipeLine[];
   // Dựng từ Kho: hũ, sáp, hương, màu, bấc và phụ kiện (lib/products/build.ts)

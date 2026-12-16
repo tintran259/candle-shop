@@ -192,6 +192,16 @@ describe('Sản phẩm', () => {
     const r = await t.post('/api/admin/products', product()).expect(201);
     expect(r.body).toMatchObject({ id: 'nen-cam-que', slug: 'nen-cam-que', price: 250000, recipe: [{ materialId: 'soy', quantity: 120 }], build: product().build, sold: 0, rating: 0 });
     expect(r.body.salePrice).toBeUndefined();
+    expect(r.body.dimensions).toBeUndefined();
+    expect(r.body.weight).toBeUndefined();
+    // Kích thước (chữ tự do ≤ 60), trọng lượng (gram 1–100000); web cũng đọc được
+    const k = await t.post('/api/admin/products', product({ name: 'Nến Kích Thước', dimensions: '  8 × 8 × 9 cm ', weight: 200 })).expect(201);
+    expect(k.body).toMatchObject({ dimensions: '8 × 8 × 9 cm', weight: 200 });
+    const shop = await t.anon().get('/api/shop/products').expect(200);
+    expect(shop.body.products.find((p: { id: string }) => p.id === 'nen-kich-thuoc')).toMatchObject({ dimensions: '8 × 8 × 9 cm', weight: 200 });
+    await t.post('/api/admin/products', product({ name: 'F', weight: 0 })).expect(400);
+    await t.post('/api/admin/products', product({ name: 'G', weight: 1.5 })).expect(400);
+    await t.post('/api/admin/products', product({ name: 'H', dimensions: 'x'.repeat(61) })).expect(400);
     expect((await t.post('/api/admin/products', product({ name: 'Khác', slug: 'Nến cam quế' })).expect(409)).body.message).toContain('Nến Cam Quế');
     await t.post('/api/admin/products', product({ name: 'B', salePrice: 250000 })).expect(400);
     await t.post('/api/admin/products', product({ name: 'C', categoryId: 'khong-co' })).expect(400);

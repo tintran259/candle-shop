@@ -157,6 +157,8 @@ export function mapBackup(file: BackupFile) {
     scent: str(p.scent) ?? null,
     waxType: str(p.waxType) ?? null,
     burnTime: int(p.burnTime) ?? null,
+    dimensions: str(p.dimensions) ?? null,
+    weight: int(p.weight) ?? null,
     build: p.build ?? undefined,
     status: p.status ?? 'active',
     isNew: !!p.isNew,

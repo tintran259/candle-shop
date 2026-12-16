@@ -53,6 +53,7 @@ export function productJsonLd(p: ShopProduct, category?: { id: string; name: str
         image: images.length ? images : [abs(OG_IMAGE.url)],
         brand: { "@type": "Brand", name: BRAND },
         category: category && (parent ? `${parent.name} > ${category.name}` : category.name),
+        weight: p.weight ? { "@type": "QuantitativeValue", value: p.weight, unitCode: "GRM" } : undefined,
         offers: {
           "@type": "Offer",
           url,

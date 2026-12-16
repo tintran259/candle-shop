@@ -15,7 +15,7 @@ test("Sản phẩm nháp: đóng form vẫn giữ, mở lại điền tiếp, b�
   const d = drawer(page);
   await d.locator("#name").fill("Nến Nháp");
   await d.locator("#price").fill("250000");
-  await d.locator(".ant-form-item").filter({ hasText: "Kích cỡ trên web" }).getByText("Lớn", { exact: true }).click();
+  await d.getByRole("textbox", { name: "Kích thước", exact: true }).fill("8 × 8 × 9 cm");
   await expect(d.getByText("Đã lưu nháp")).toBeVisible();
   await expect.poll(async () => (await draft())?.values?.name).toBe("Nến Nháp");
   // Đóng không hỏi, nút đầu trang thành Tiếp tục sản phẩm nháp
@@ -25,7 +25,7 @@ test("Sản phẩm nháp: đóng form vẫn giữ, mở lại điền tiếp, b�
   await expect(d.getByText(/Đang tiếp tục sản phẩm nháp lưu lúc/)).toBeVisible();
   await expect(d.locator("#name")).toHaveValue("Nến Nháp");
   await expect(d.locator("#slug")).toHaveValue("nen-nhap");
-  await expect(d.locator(".ant-form-item").filter({ hasText: "Kích cỡ trên web" }).locator(".ant-radio-button-wrapper-checked")).toHaveText("Lớn");
+  await expect(d.getByRole("textbox", { name: "Kích thước", exact: true })).toHaveValue("8 × 8 × 9 cm");
   // Bỏ nháp: hỏi lại, xóa hẳn
   await d.locator(".ant-drawer-footer").getByRole("button", { name: "Bỏ nháp" }).click();
   await page.locator(".ant-modal-confirm").getByRole("button", { name: "Bỏ nháp" }).click();

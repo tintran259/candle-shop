@@ -4,7 +4,7 @@ import dayjs from "dayjs";
 import { useDeferredValue, useState } from "react";
 import { FormSection, SwitchField } from "@/components/form/form-section";
 import { ImageUpload } from "@/components/form/image-upload";
-import { cleanBuild, fromFormValues, toFormValues, type ProductFormValues } from "@/components/products/product-form";
+import { fromFormValues, toFormValues, type ProductFormValues } from "@/components/products/product-form";
 import { ProductPreview } from "@/components/products/product-preview";
 import { ProductBuildFields } from "@/components/products/product-build";
 import { BuildSummary } from "@/components/products/product-price";
@@ -21,7 +21,6 @@ import { slugify } from "@/lib/craft/groups";
 import { formatNumber } from "@/lib/format";
 import { toMap } from "@/lib/inventory/stock";
 import { MAX_FILE_MB, MAX_IMAGES, uploadError, uploadImages } from "@/lib/craft/image";
-import { buildCapacity, sizeFromCapacity } from "@/lib/products/build";
 import type { Product } from "@/lib/products/types";
 
 // prefill: giá trị điền sẵn khi tạo mới (từ nến hủy đơn); onCreated chạy sau khi tạo mới thành công
@@ -109,11 +108,8 @@ export function ProductDrawer({ open, product, prefill, source, api, onCreated, 
       },
     });
 
-  // Tạo từ nến hủy đơn: điền sẵn cỡ gợi ý theo hũ trong công thức (vẫn đổi được). Thêm sản phẩm: điền tiếp nháp nếu có
-  const initial = (): ProductFormValues =>
-    prefill
-      ? { ...prefill, size: prefill.size ?? sizeFromCapacity(buildCapacity(cleanBuild(prefill.build), config, toMap(materials))) }
-      : { ...toFormValues(product, config), ...draft.restored?.values };
+  // Tạo từ nến hủy đơn: điền sẵn công thức. Thêm sản phẩm: điền tiếp nháp nếu có
+  const initial = (): ProductFormValues => prefill ?? { ...toFormValues(product, config), ...draft.restored?.values };
 
   const remove = () => {
     if (!product) return;

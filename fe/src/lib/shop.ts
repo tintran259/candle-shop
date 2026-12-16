@@ -17,6 +17,9 @@ export type ShopProduct = {
   scent?: string;
   waxType?: string;
   burnTime?: number;
+  // Kích thước ghi tự do ("8 × 8 × 9 cm"), trọng lượng (gram)
+  dimensions?: string;
+  weight?: number;
   isNew: boolean;
   isFeatured: boolean;
   rating: number;
@@ -122,8 +125,6 @@ const hostOf = (url: string) => {
 
 const money = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND", maximumFractionDigits: 0 });
 export const formatPrice = (v: number) => money.format(v);
-
-export const sizeLabels: Record<ShopProduct["size"], string> = { small: "Cỡ nhỏ", medium: "Cỡ vừa", big: "Cỡ lớn" };
 
 // Ảnh Cloudinary: chèn tham số để Cloudinary trả đúng cỡ + định dạng tốt nhất (như imageUrl của BO). Ảnh khác giữ nguyên
 export function cloudinary(src: string, width: number) {

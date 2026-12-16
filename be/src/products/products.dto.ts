@@ -25,6 +25,9 @@ export class ProductDto {
   @IsOptional() @IsString() @MaxLength(120) scent?: string;
   @IsOptional() @IsString() @MaxLength(120) waxType?: string;
   @IsOptional() @IsInt() @Min(1) @Max(1000) burnTime?: number;
+  // Kích thước ghi tự do ("8 × 8 × 9 cm"), trọng lượng (gram)
+  @IsOptional() @IsString() @MaxLength(60) dimensions?: string;
+  @IsOptional() @IsInt() @Min(1) @Max(100000) weight?: number;
   // Công thức 1 cây (BO suy ra từ build): trừ Kho khi Bắt đầu làm
   @IsOptional() @ValidateNested({ each: true }) @Type(() => RecipeLineDto) recipe?: RecipeLineDto[];
   // Lựa chọn theo các bước Thủ công + phụ kiện khác ({ selection, extras }), lưu nguyên để mở lại form

@@ -124,6 +124,9 @@ model Product {
   scent       String?
   waxType     String?
   burnTime    Int?
+  // Kích thước ghi tự do ("8 × 8 × 9 cm"), trọng lượng (gram) — hiện ở trang sản phẩm, ảnh báo giá
+  dimensions  String?
+  weight      Int?
   // Lựa chọn nguyên liệu như nến tự phối + phụ kiện khác (trạng thái form, docs/pages/products.md)
   build       Json?
   status      ProductStatus       @default(active)

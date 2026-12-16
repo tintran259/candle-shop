@@ -13,7 +13,7 @@ import { productJsonLd, productMetadata } from "@/lib/product-seo";
 import { getScents, scentsOfProduct, scentUrl } from "@/lib/scents";
 import { scentsPage } from "@/content/scents";
 import { care, productDetail as t, productsPage } from "@/content/home";
-import { categoryPath, formatDay, formatPrice, withoutDataImages, saleEndsOn, getShopContact, getShopProducts, productAlt, sizeLabels, suggestProducts, zaloUrl } from "@/lib/shop";
+import { categoryPath, formatDay, formatPrice, withoutDataImages, saleEndsOn, getShopContact, getShopProducts, productAlt, suggestProducts, zaloUrl } from "@/lib/shop";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -44,7 +44,8 @@ export default async function ProductDetailPage({ params }: Props) {
   const scents = scentsOfProduct(allScents, p.id);
   const specs = [
     [t.specs.scent, p.scent],
-    [t.specs.size, sizeLabels[p.size]],
+    [t.specs.dimensions, p.dimensions],
+    [t.specs.weight, p.weight && t.weight(p.weight)],
     [t.specs.wax, p.waxType],
     [t.specs.burn, p.burnTime && t.burn(p.burnTime)],
   ].filter((r): r is [string, string] => !!r[1]);

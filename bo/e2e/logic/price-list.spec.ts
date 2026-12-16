@@ -24,7 +24,10 @@ test("Sản phẩm: chỉ đang bán, theo thứ tự danh mục rồi tên, mô
   expect(order).toEqual([...order].sort((a, b) => a - b));
   const first = sec.rows[0];
   expect(first.wholesale).toBe(wholesaleOf(first.retail, 20));
-  expect(first.meta).toMatch(/Cỡ (nhỏ|vừa|lớn)/);
+  expect(first.meta).not.toMatch(/Cỡ (nhỏ|vừa|lớn)/);
+  // Mô tả dùng kích thước nhập tay (không còn Nhỏ / Vừa / Lớn)
+  const sized = productSection([{ ...sampleProducts[0], dimensions: "8 × 8 × 9 cm" }], defaultCategories, 0);
+  expect(sized.rows[0].meta).toContain("8 × 8 × 9 cm");
 });
 
 test("Nguyên liệu bán lại: giá nhập × kg / 100 ml / cái + % lời; bỏ chưa có giá, nháp; không có giá nhập trong kết quả", () => {

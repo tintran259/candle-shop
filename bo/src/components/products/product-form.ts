@@ -4,7 +4,7 @@ import type { CancelledProduct } from "@/lib/cancelled/types";
 import type { CraftConfig } from "@/lib/craft/types";
 import type { MaterialMap } from "@/lib/inventory/stock";
 import { buildCapacity, buildSize, emptyBuild, recipeFromBuild, sizeFromCapacity, waxTypeOf, type ExtraLine, type ProductBuild } from "@/lib/products/build";
-import type { Product, ProductSize, RecipeLine } from "@/lib/products/types";
+import type { Product, RecipeLine } from "@/lib/products/types";
 
 // Trong form: dòng phụ kiện có thể đang trống
 export type BuildValues = {
@@ -22,9 +22,10 @@ export type ProductFormValues = {
   categoryId?: string;
   conceptIds: string[];
   // Cỡ trên web (Nhỏ / Vừa / Lớn): chủ shop tự chọn, form gợi ý theo dung tích hũ. Sản phẩm mới để trống tới khi chọn
-  size?: ProductSize;
   scent?: string;
   burnTime?: number | null;
+  dimensions?: string;
+  weight?: number | null;
   // Chọn theo các bước Thủ công + phụ kiện khác — công thức suy ra từ đây
   build: BuildValues;
   active: boolean;
@@ -52,9 +53,10 @@ export function toFormValues(p: Product | undefined, config: CraftConfig): Produ
     images: p?.images ?? [],
     categoryId: p?.categoryId,
     conceptIds: p?.conceptIds ?? [],
-    size: p?.size,
     scent: p?.scent,
     burnTime: p?.burnTime ?? null,
+    dimensions: p?.dimensions,
+    weight: p?.weight ?? null,
     build: buildOf(p, config),
     active: (p?.status ?? "active") === "active",
     isNew: p?.isNew ?? true,
@@ -111,11 +113,14 @@ export function fromFormValues(v: ProductFormValues, previous: Product | undefin
     images: v.images ?? [],
     categoryId: v.categoryId ?? "",
     conceptIds: v.conceptIds ?? [],
-    size: v.size ?? (capacity ? sizeFromCapacity(capacity) : (previous?.size ?? "medium")),
+    // Cỡ lọc (Nhỏ / Vừa / Lớn) không chọn tay: theo dung tích hũ, chưa chọn hũ thì giữ cỡ cũ
+    size: capacity ? sizeFromCapacity(capacity) : (previous?.size ?? "medium"),
     scent: clean(v.scent),
     waxType: waxTypeOf(build, config) ?? previous?.waxType,
     // Để trống thì theo giờ cháy đã đo của cỡ hũ
     burnTime: v.burnTime || size?.burnHours || undefined,
+    dimensions: clean(v.dimensions),
+    weight: v.weight ? Math.round(v.weight) : undefined,
     recipe: recipe.length ? recipe : undefined,
     build,
     status: v.active ? "active" : "hidden",

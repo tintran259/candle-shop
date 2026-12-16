@@ -5,7 +5,6 @@
 import { categoryLabels, type MaterialMap } from "@/lib/inventory/stock";
 import type { Unit } from "@/lib/craft/types";
 import { materialCategories, type Material, type MaterialCategory } from "@/lib/inventory/types";
-import { sizeLabels } from "@/lib/products/labels";
 import type { Category } from "@/lib/products/categories";
 import { rangeText, seasonOf, type Concept } from "@/lib/products/concepts";
 import { productPriceCheck } from "@/lib/products/pricing";
@@ -44,7 +43,7 @@ export function productSection(products: Product[], categories: Category[], disc
     .map((p) => ({
       id: p.id,
       name: p.name,
-      meta: [name.get(p.categoryId), p.scent, `Cỡ ${sizeLabels[p.size].toLowerCase()}`, p.burnTime ? `cháy ~${p.burnTime} giờ` : ""].filter(Boolean).join(" · "),
+      meta: [name.get(p.categoryId), p.scent, p.dimensions, p.burnTime ? `cháy ~${p.burnTime} giờ` : ""].filter(Boolean).join(" · "),
       image: p.images[0],
       retail: p.price,
       wholesale: wholesaleOf(p.price, discount),

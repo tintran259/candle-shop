@@ -719,9 +719,11 @@ Mẫu nến hiện trên web. Không có số tồn thành phẩm: khách đặt
 | `images` | string[] | Ảnh đầu là ảnh chính. URL hoặc data URL |
 | `categoryId` | string | |
 | `conceptIds` | string[] | Concept (dịp lễ), theo thứ tự ở trang Concept. Có thể rỗng |
-| `size` | `"small"` \| `"medium"` \| `"big"` | Cỡ trên web |
+| `size` | `"small"` \| `"medium"` \| `"big"` | Cỡ lọc ở BO, BO tự suy ra theo dung tích hũ (không còn chọn tay, web không hiện) |
 | `scent`, `waxType` | string? | Nốt hương (BO tự điền tên tinh dầu đã chọn, sửa được; tối đa 120 ký tự), loại sáp. Mô tả (`description`) tối đa 2000 ký tự |
 | `burnTime` | number? | Giờ cháy |
+| `dimensions` | string? | Kích thước ghi tự do, tối đa 60 ký tự (vd "8 × 8 × 9 cm") |
+| `weight` | number? | Trọng lượng (gram, số nguyên 1–100000) |
 | `recipe` | `{ materialId, quantity }[]`? | Công thức 1 cây. Không có = "Chưa có công thức" |
 | `build` | object? | `{ selection, extras }`: lựa chọn để mở lại form, BE lưu nguyên |
 | `status` | `"active"` \| `"hidden"` | Đang bán / Tạm ẩn |
@@ -752,7 +754,7 @@ Mẫu nến hiện trên web. Không có số tồn thành phẩm: khách đặt
 | `conceptIds` | | Concept có thật (trùng thì bỏ), tối đa 20. `PUT` không gửi thì sản phẩm rời mọi concept. Lỗi 400 `"Có concept không còn — tải lại trang rồi chọn lại."` |
 | `size`, `status`, `isNew`, `isFeatured` | ✔ | |
 | `recipe` | | Nguyên liệu có thật, không trùng, lượng > 0 |
-| `description`, `scent`, `waxType`, `burnTime`, `build` | | `description` ≤ 2000, `scent` và `waxType` ≤ 120 ký tự; `burnTime` 1–1000 |
+| `description`, `scent`, `waxType`, `burnTime`, `dimensions`, `weight`, `build` | | `description` ≤ 2000, `scent` và `waxType` ≤ 120 ký tự; `burnTime` 1–1000; `dimensions` ≤ 60 ký tự (bỏ khoảng trắng đầu cuối, trống = xóa), `weight` số nguyên 1–100000 |
 
 ```json
 {
@@ -1291,7 +1293,7 @@ Trạng thái phụ của BO, lưu trên máy chủ thay vì từng trình duy�
 
 ### `GET` / `PUT` / `DELETE /admin/product-draft`
 
-Sản phẩm đang thêm dở trong form Thêm sản phẩm ([docs/pages/products.md#sản-phẩm-nháp](pages/products.md#sản-phẩm-nháp)), giống đơn nháp: `PUT` gửi `{ "values": { "name": "…", "size": "small", "build": { … }, … } }` (giá trị form, BE lưu nguyên, ảnh chưa lưu là data URL), `GET` trả `{ "values", "savedAt" }` hoặc rỗng, `DELETE` trả 204. Chung bảng `OrderDraft` với đơn nháp nhưng riêng bản (id `product`): xóa đơn nháp không xóa sản phẩm nháp. Nháp không lên web.
+Sản phẩm đang thêm dở trong form Thêm sản phẩm ([docs/pages/products.md#sản-phẩm-nháp](pages/products.md#sản-phẩm-nháp)), giống đơn nháp: `PUT` gửi `{ "values": { "name": "…", "dimensions": "8 × 8 × 9 cm", "build": { … }, … } }` (giá trị form, BE lưu nguyên, ảnh chưa lưu là data URL), `GET` trả `{ "values", "savedAt" }` hoặc rỗng, `DELETE` trả 204. Chung bảng `OrderDraft` với đơn nháp nhưng riêng bản (id `product`): xóa đơn nháp không xóa sản phẩm nháp. Nháp không lên web.
 
 ### `GET /admin/notifications/read`
 
@@ -1494,14 +1496,14 @@ Sản phẩm **Đang bán** (`status: "active"`) thuộc danh mục **không ẩ
     {
       "id": "brown-relac", "name": "Brown Relac", "slug": "brown-relac", "description": "…",
       "price": 925000, "salePrice": 825000, "images": ["https://res.cloudinary.com/…"], "categoryId": "nature", "conceptIds": ["noel"],
-      "size": "medium", "scent": "Gỗ đàn hương, vani", "waxType": "Sáp đậu nành", "burnTime": 35,
+      "size": "medium", "scent": "Gỗ đàn hương, vani", "waxType": "Sáp đậu nành", "burnTime": 35, "dimensions": "8 × 8 × 9 cm", "weight": 200,
       "isNew": false, "isFeatured": true, "rating": 4.8, "reviewCount": 12
     }
   ]
 }
 ```
 
-Trường không có giá trị thì bỏ khỏi kết quả (`description`, `salePrice`, `scent`, `waxType`, `burnTime`).
+Trường không có giá trị thì bỏ khỏi kết quả (`description`, `salePrice`, `scent`, `waxType`, `burnTime`, `dimensions`, `weight`).
 
 ### `GET /shop/home`
 

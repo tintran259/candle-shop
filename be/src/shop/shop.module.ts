@@ -26,6 +26,8 @@ const toProduct = (p: Product & { concepts: { id: string }[] }) => ({
   scent: opt(p.scent),
   waxType: opt(p.waxType),
   burnTime: opt(p.burnTime),
+  dimensions: opt(p.dimensions),
+  weight: opt(p.weight),
   isNew: p.isNew,
   isFeatured: p.isFeatured,
   rating: p.rating,

@@ -1,4 +1,4 @@
-import { Button, Col, Form, Input, InputNumber, Radio, Row, Select, Typography } from "antd";
+import { Button, Col, Form, Input, InputNumber, Row, Select, Typography } from "antd";
 import { useEffect, useRef } from "react";
 import { Link } from "react-router";
 import { FormSection } from "@/components/form/form-section";
@@ -9,10 +9,8 @@ import { cleanBuild, type ProductFormValues } from "@/components/products/produc
 import { slugify } from "@/lib/craft/groups";
 import { useCategories } from "@/hooks/use-categories";
 import { useCraftConfig } from "@/hooks/use-craft-config";
-import { useInventory } from "@/hooks/use-inventory";
-import { toMap } from "@/lib/inventory/stock";
-import { buildCapacity, scentOf, sizeFromCapacity } from "@/lib/products/build";
-import { discountPercent, sizeLabels, toOptions } from "@/lib/products/labels";
+import { scentOf } from "@/lib/products/build";
+import { discountPercent } from "@/lib/products/labels";
 
 // Các khối của drawer sản phẩm (product-drawer.tsx), tách riêng cho gọn
 
@@ -49,40 +47,6 @@ export function ProductPriceSection() {
       </Row>
       <PriceCheckLine />
     </FormSection>
-  );
-}
-
-// Cỡ trên web (bộ lọc Nhỏ / Vừa / Lớn): chủ shop tự chọn; gợi ý theo dung tích hũ đã chọn ở phần Nguyên liệu
-function SizeField() {
-  const form = Form.useFormInstance<ProductFormValues>();
-  const build = Form.useWatch("build", form);
-  const size = Form.useWatch("size", form);
-  const { config } = useCraftConfig();
-  const { materials } = useInventory();
-  const capacity = build ? buildCapacity(cleanBuild(build), config, toMap(materials)) : undefined;
-  const hint = capacity ? sizeFromCapacity(capacity) : undefined;
-  return (
-    <Form.Item
-      name="size"
-      label="Kích cỡ trên web"
-      rules={[{ required: true, message: "Chọn kích cỡ." }]}
-      extra={
-        hint ? (
-          <>
-            Gợi ý theo hũ {capacity}ml: {sizeLabels[hint]}
-            {hint !== size && (
-              <Button type="link" size="small" style={{ paddingInline: 6, height: "auto" }} onClick={() => form.setFieldValue("size", hint)}>
-                Dùng gợi ý
-              </Button>
-            )}
-          </>
-        ) : (
-          "Khách lọc theo cỡ này trên web."
-        )
-      }
-    >
-      <Radio.Group optionType="button" options={toOptions(sizeLabels)} />
-    </Form.Item>
   );
 }
 
@@ -176,14 +140,21 @@ export function ProductClassifySection() {
       </Form.Item>
       <Row gutter={16}>
         <Col xs={24} sm={12}>
-          <SizeField />
+          <ScentField />
         </Col>
         <Col xs={24} sm={12}>
-          <ScentField />
+          <Form.Item name="dimensions" label="Kích thước" extra="Dài × rộng × cao hoặc đường kính × cao — hiện trên web, bảng giá.">
+            <Input maxLength={60} placeholder="VD: 8 × 8 × 9 cm" />
+          </Form.Item>
         </Col>
         <Col xs={24} sm={12}>
           <Form.Item name="burnTime" label="Thời gian cháy" style={{ marginBottom: 0 }}>
             <InputNumber min={1} precision={0} suffix="giờ" placeholder="Chưa đo" style={{ width: "100%" }} />
+          </Form.Item>
+        </Col>
+        <Col xs={24} sm={12}>
+          <Form.Item name="weight" label="Trọng lượng" style={{ marginBottom: 0 }}>
+            <InputNumber min={1} max={100000} precision={0} suffix="g" placeholder="VD: 200" style={{ width: "100%" }} />
           </Form.Item>
         </Col>
       </Row>

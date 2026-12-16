@@ -165,15 +165,9 @@ test("Thêm sản phẩm: slug theo tên, nguyên liệu chọn giống nến t�
   const summary = d.getByRole("group", { name: "Tóm tắt nguyên liệu" });
   await expect(summary).toContainText("Thủy tinh trong 150ml");
   await expect(summary).toContainText("Hũ 150ml, 120 g sáp");
-  // Kích cỡ trên web do chủ shop chọn: chưa chọn thì báo lỗi, có gợi ý theo dung tích hũ
-  const sizeItem = d.locator(".ant-form-item").filter({ hasText: "Kích cỡ trên web" });
-  await expect(sizeItem).toContainText("Chọn kích cỡ.");
-  await expect(sizeItem).toContainText("Gợi ý theo hũ 150ml: Nhỏ");
-  await sizeItem.getByText("Vừa", { exact: true }).click();
-  await expect(d.getByRole("region", { name: "Xem trước" })).toContainText("150ml · cỡ vừa");
-  await sizeItem.getByRole("button", { name: "Dùng gợi ý" }).click();
-  await expect(d.getByRole("region", { name: "Xem trước" })).toContainText("150ml · cỡ nhỏ");
-  await expect(sizeItem.getByRole("button", { name: "Dùng gợi ý" })).toHaveCount(0);
+  // Không còn ô Nhỏ / Vừa / Lớn: cỡ lọc tự theo dung tích hũ (150ml → nhỏ); xem trước hiện dung tích
+  await expect(d.getByText("Kích cỡ trên web")).toHaveCount(0);
+  await expect(d.getByRole("region", { name: "Xem trước" })).toContainText("150ml");
   await expect(summary.getByRole("list", { name: "Công thức 1 cây" })).toContainText("Sáp đậu nành");
   await expect(summary.getByRole("status")).toContainText("Kho đủ làm");
   await expect(d.getByRole("group", { name: "Giá vốn 1 cây" })).toContainText("Vốn");
@@ -181,8 +175,13 @@ test("Thêm sản phẩm: slug theo tên, nguyên liệu chọn giống nến t�
   await d.locator("input[type=file]").setInputFiles({ name: "nen.png", mimeType: "image/png", buffer: PNG });
   await expect(d.getByRole("button", { name: "Ảnh 1 đang là ảnh chính" })).toBeVisible();
 
+  // Kích thước (chữ tự do), trọng lượng (gram) — hiện ở xem trước
+  await d.getByLabel("Trọng lượng", { exact: true }).fill("200");
+  await d.getByRole("textbox", { name: "Kích thước", exact: true }).fill("8 × 8 × 9 cm");
+
   // Xem trước đi theo form
   await expect(d.getByRole("region", { name: "Xem trước" })).toContainText("Nến Hoa Nhài Trắng");
+  await expect(d.getByRole("region", { name: "Xem trước" })).toContainText("200 g · 8 × 8 × 9 cm");
 
   await d.locator(".ant-drawer-footer").getByRole("button", { name: "Thêm sản phẩm" }).click();
   await expect(page.getByText("Đã thêm Nến Hoa Nhài Trắng")).toBeVisible();
@@ -192,7 +191,7 @@ test("Thêm sản phẩm: slug theo tên, nguyên liệu chọn giống nến t�
     price: 500_000,
     salePrice: 400_000,
     categoryId: "nature",
-    // Công thức suy ra từ lựa chọn; cỡ trên web theo lựa chọn ở trên, loại sáp theo tên sáp, giờ cháy theo cỡ
+    // Công thức suy ra từ lựa chọn; cỡ lọc theo dung tích hũ, loại sáp theo tên sáp, giờ cháy theo cỡ
     recipe: [
       { materialId: "jar-clear-glass-150", quantity: 1 },
       { materialId: "wax-soy", quantity: 120 },
@@ -201,6 +200,8 @@ test("Thêm sản phẩm: slug theo tên, nguyên liệu chọn giống nến t�
     size: "small",
     waxType: "Sáp đậu nành",
     burnTime: 25,
+    dimensions: "8 × 8 × 9 cm",
+    weight: 200,
     status: "active",
     isNew: true,
   });
@@ -238,7 +239,6 @@ test("Slug trùng sản phẩm khác bị chặn", async ({ page }) => {
   await d.locator(".ant-drawer-footer").getByRole("button", { name: "Thêm sản phẩm" }).click();
   // Thiếu ảnh và công thức báo trước; slug trùng báo khi các ô khác hợp lệ
   await pickBasics(d, "Hũ thiếc", "Sáp dừa");
-  await d.locator(".ant-form-item").filter({ hasText: "Kích cỡ trên web" }).getByText("Lớn", { exact: true }).click();
   await d.locator("#price").fill("300000");
   await d.locator("input[type=file]").setInputFiles({ name: "nen.png", mimeType: "image/png", buffer: PNG });
   await d.locator(".ant-drawer-footer").getByRole("button", { name: "Thêm sản phẩm" }).click();

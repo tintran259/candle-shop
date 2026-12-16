@@ -8,7 +8,6 @@ import { PriceFlag, PriceText, ProductBadges, ProductThumb, RatingText, RecipeTa
 import type { ProductsApi } from "@/hooks/use-products";
 import type { ProductReview } from "@/lib/products/pricing";
 import { formatNumber } from "@/lib/format";
-import { sizeLabels } from "@/lib/products/labels";
 import type { Product } from "@/lib/products/types";
 import { brand } from "@/theme";
 
@@ -49,9 +48,11 @@ function ProductTableView({ items, api, onEdit, pagination, review }: Props) {
         <Flex vertical gap={4} align="flex-start">
           <CategoryTag id={p.categoryId} />
           <ConceptTags ids={p.conceptIds} active={p.status === "active"} />
-          <Typography.Text type="secondary" style={{ fontSize: 12, whiteSpace: "nowrap" }}>
-            Cỡ {sizeLabels[p.size].toLowerCase()}
-          </Typography.Text>
+          {p.dimensions && (
+            <Typography.Text type="secondary" style={{ fontSize: 12, whiteSpace: "nowrap" }}>
+              {p.dimensions}
+            </Typography.Text>
+          )}
           {p.scent && (
             <Typography.Text type="secondary" ellipsis={{ tooltip: p.scent }} style={{ fontSize: 12, maxWidth: 200 }}>
               {p.scent}

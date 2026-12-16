@@ -5,7 +5,6 @@ import { CategoryTag } from "@/components/products/category-tag";
 import { PriceFlag, PriceText, ProductBadges, RatingText, RecipeTag } from "@/components/products/product-view";
 import type { ProductsApi } from "@/hooks/use-products";
 import type { ProductReview } from "@/lib/products/pricing";
-import { sizeLabels } from "@/lib/products/labels";
 import type { Product } from "@/lib/products/types";
 import { brand, radius } from "@/theme";
 import { imageUrl } from "@/lib/craft/image";
@@ -37,7 +36,7 @@ function ProductGridView({ items, api, onEdit, review }: Props) {
               <Flex gap={6} align="center" wrap>
                 <CategoryTag id={p.categoryId} />
                 <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                  Cỡ {sizeLabels[p.size].toLowerCase()} · {p.sold} đã bán
+                  {[p.dimensions, `${p.sold} đã bán`].filter(Boolean).join(" · ")}
                 </Typography.Text>
               </Flex>
               <div style={{ marginTop: "auto", paddingTop: 4 }}>
