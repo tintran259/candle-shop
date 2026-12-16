@@ -1,8 +1,8 @@
 // Tự nhận tỉnh / (quận, huyện) / phường từ ô địa chỉ khách nhập (docs/pages/address.md#tự-nhận-địa-chỉ), như ô địa chỉ của SPX:
 // so tên đầy đủ ("phường bến thành"), tên không có loại đơn vị khi đứng riêng một đoạn ("…, Bến Thành, …"), tên nhiều chữ nằm giữa câu, tên viết tắt tỉnh.
 // Ưu tiên khớp chắc hơn, rồi đoạn nằm sau (địa chỉ viết từ nhỏ tới lớn), rồi tên dài hơn. Địa chỉ có quận / huyện (hoặc tỉnh cũ đã sáp nhập) → địa chỉ cũ
-import { unitsOf, type Admin, type AddressArea, type AddressKind, type District, type Province, type Unit, type Ward } from "@/lib/address/admin";
-import { prepare, splitParts, words, type Prepared } from "@/lib/address/text";
+import { isComplete, unitsOf, type Admin, type AddressArea, type AddressKind, type District, type Province, type Unit, type Ward } from "@/lib/address/admin";
+import { expand, prepare, words, type Prepared } from "@/lib/address/text";
 
 type Hit<T> = { unit: T; score: number; pos: number; end: number };
 type Span = [number, number];
@@ -91,15 +91,83 @@ export function compose(admin: Admin | undefined, text: string, area: Partial<Ad
   return [base, ...missing.map((u) => u.name)].filter(Boolean).join(", ");
 }
 
-// Bỏ các đoạn là tên phường / quận / tỉnh đã chọn trước đó (khi đổi lựa chọn), giữ phần số nhà, tên đường
+// Loại đơn vị viết đứng trước tên (bỏ cùng tên): "P." / "Phường", "TP" / "Thành phố", "Q." …
+const PREFIX = new Set(["phuong", "p", "f", "ph", "quan", "q", "huyen", "h", "xa", "x", "tinh", "tp", "tx", "tt", "thanh pho", "thi xa", "thi tran", "dac khu"]);
+const numeric = (s: string) => /^\d+$/.test(s);
+
+// Bỏ tên phường / quận / tỉnh đã chọn khỏi chữ (có hay không có dấu phẩy: "45 Tân Lập Đông Hòa Hồ Chí Minh" → "45 Tân Lập"), giữ số nhà, tên đường.
+// Tên đứng ngay sau số nhà trong cùng một đoạn ("45 Tân Lập", không có "Phường") là tên đường → giữ
 export function stripUnits(admin: Admin | undefined, text: string, area: Partial<AddressArea>) {
   if (!admin) return text;
   const { province, district, ward } = unitsOf(admin, area);
   const units = [ward, district, province].filter((u): u is Unit => !!u);
   if (!units.length) return text;
-  const keep = splitParts(text).filter((part) => {
-    const t = prepare(part);
-    return !units.some((u) => t.segments.length === 1 && (t.segments[0] === words(u.name) || has(t, u, u === province ? province.aliases : [])));
+  let seg = 0;
+  let prev = 0;
+  const tokens = [...text.matchAll(/[^\s,;|]+/g)].map((m) => {
+    if (/[,;|\n]/.test(text.slice(prev, m.index))) seg++;
+    prev = m.index + m[0].length;
+    return { start: m.index, end: prev, seg, gone: false };
   });
-  return keep.join(", ");
+  const list: { w: string; tok: number }[] = [];
+  tokens.forEach((t, i) =>
+    words(expand(text.slice(t.start, t.end)))
+      .split(" ")
+      .filter(Boolean)
+      .forEach((w) => list.push({ w, tok: i })),
+  );
+  const used = new Set<number>();
+  const find = (seq: string[]) => {
+    for (let i = list.length - seq.length; i >= 0; i--) if (seq.every((w, k) => !used.has(i + k) && list[i + k].w === w)) return i;
+    return -1;
+  };
+  for (const u of units) {
+    const names = [u.norm, ...(numeric(u.core) ? [] : [u.core]), ...(u === province ? province.aliases : [])].filter((n) => n.length >= 2);
+    for (const name of names) {
+      const at = find(name.split(" "));
+      if (at < 0) continue;
+      let from = at;
+      while (from > 0 && !used.has(from - 1)) {
+        const one = list[from - 1].w;
+        if (from > 1 && !used.has(from - 2) && PREFIX.has(`${list[from - 2].w} ${one}`)) from -= 2;
+        else if (PREFIX.has(one)) from -= 1;
+        else break;
+      }
+      const to = at + name.split(" ").length;
+      const before = list[from - 1];
+      if (from === at && name !== u.norm && before && /\d/.test(before.w) && tokens[before.tok].seg === tokens[list[at].tok].seg) continue;
+      const toks = new Set(list.slice(from, to).map((x) => x.tok));
+      // Chỉ bỏ cả token (không cắt đôi "Q3", "TP.HCM")
+      if (list.some((x, k) => toks.has(x.tok) && (k < from || k >= to))) continue;
+      for (let k = from; k < to; k++) used.add(k);
+      toks.forEach((t) => (tokens[t].gone = true));
+      break;
+    }
+  }
+  let out = "";
+  let last = 0;
+  for (const t of tokens)
+    if (t.gone) {
+      out += text.slice(last, t.start);
+      last = t.end;
+    }
+  out += text.slice(last);
+  return out
+    .split(/\s*[,;\n|]\s*/)
+    .map((p) => p.replace(/\s+/g, " ").replace(/^[\s\-–]+|[\s\-–]+$/g, ""))
+    .filter(Boolean)
+    .join(", ");
+}
+
+// Lựa chọn hiện có đã chứa mọi thứ chữ nhận ra (cùng bộ, cùng tỉnh, quận / phường nếu có) → giữ lựa chọn
+export const covers = (sel: Partial<AddressArea> | undefined, a: Partial<AddressArea>) =>
+  !!sel && sel.kind === a.kind && sel.province === a.province && (!a.district || a.district === sel.district) && (!a.ward || a.ward === sel.ward);
+
+// Địa chỉ dán vào (Dán & nhập tự động): nhận tỉnh / phường, ghép lại thành "số nhà, tên đường, Phường …, Tỉnh …" + mã
+export function tidyAddress(admins: Partial<Record<AddressKind, Admin>>, text: string): { address: string; area?: AddressArea } {
+  const d = detect(admins, text);
+  if (!d?.province) return { address: text.trim() };
+  const area = areaOf(d);
+  const admin = admins[d.kind];
+  return { address: compose(admin, stripUnits(admin, text, area), area), area: isComplete(area) ? area : undefined };
 }

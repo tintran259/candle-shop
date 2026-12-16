@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { buildAdmin, unitsOf, type AddressKind } from "@/lib/address/admin";
-import { compose, detect, stripUnits, type Detected } from "@/lib/address/detect";
+import { areaOf, compose, covers, detect, stripUnits, tidyAddress, type Detected } from "@/lib/address/detect";
 
 const load = (kind: AddressKind) => buildAdmin(kind, readFileSync(new URL(`../../src/lib/address/data/${kind}.json`, import.meta.url), "utf-8"));
 const admins = { new: load("new"), old: load("old") };
@@ -60,4 +60,48 @@ test("Ghép chuỗi lưu đơn: thêm tên còn thiếu, không lặp; đổi l�
   expect(street).toBe("12 Lê Lợi");
   expect(compose(admins.new, street, { ...area, ward: other.code })).toBe("12 Lê Lợi, Phường Sài Gòn, Thành phố Hồ Chí Minh");
   expect(unitsOf(admins.new, area).ward?.name).toBe("Phường Bến Thành");
+});
+
+// Lỗi 16/12/2026: dán "45 Tân Lập Đông Hòa Hồ Chí Minh" (không dấu phẩy) → ô chữ vẫn giữ cả tên phường / tỉnh
+test("Cắt tên phường / quận / tỉnh khỏi ô chữ, kể cả không có dấu phẩy; giữ tên đường trùng tên phường", () => {
+  const cut = (text: string) => {
+    const d = detect(admins, text)!;
+    return stripUnits(admins[d.kind], text, areaOf(d));
+  };
+  const cases: [string, string][] = [
+    ["45 Tân Lập Đông Hòa Hồ Chí Minh", "45 Tân Lập"],
+    ["45 Tân Lập, Đông Hòa, Hồ Chí Minh", "45 Tân Lập"],
+    ["45 Tân Lập Phường Đông Hòa TP.HCM", "45 Tân Lập"],
+    ["45 tan lap dong hoa tphcm", "45 tan lap"],
+    ["12 Lê Lợi, P. Bến Thành, TP.HCM", "12 Lê Lợi"],
+    ["12 Lê Lợi Bến Thành Hồ Chí Minh", "12 Lê Lợi"],
+    ["12 Lê Lợi - Bến Thành - HCM", "12 Lê Lợi"],
+    ["45 Lê Văn Sỹ, P12, Q3, HCM", "45 Lê Văn Sỹ"],
+    ["ấp 2, xã Tân Thông Hội, huyện Củ Chi, tp hồ chí minh", "ấp 2"],
+    ["25 Hàng Bạc Phường Hoàn Kiếm Hà Nội", "25 Hàng Bạc"],
+    // Chỉ có tỉnh: bỏ tỉnh, giữ phần còn lại
+    ["12 Lê Lợi, Đà Nẵng", "12 Lê Lợi"],
+  ];
+  for (const [text, want] of cases) expect(cut(text), text).toBe(want);
+  // Tên đường trùng tên phường, đứng ngay sau số nhà ("12 Bến Thành") → là tên đường, giữ
+  const area = areaOf(detect(admins, "Phường Bến Thành, TP.HCM")!);
+  expect(stripUnits(admins.new, "12 Bến Thành", area)).toBe("12 Bến Thành");
+  expect(stripUnits(admins.new, "12 Bến Thành, Phường Bến Thành", area)).toBe("12 Bến Thành");
+});
+
+test("Dán & nhập tự động: ghép địa chỉ gọn + mã; lựa chọn giữ nguyên khi chữ bớt tên", () => {
+  const t = tidyAddress(admins, "45 Tân Lập Đông Hòa Hồ Chí Minh");
+  expect(t.address).toBe("45 Tân Lập, Phường Đông Hòa, Thành phố Hồ Chí Minh");
+  expect(t.area).toMatchObject({ kind: "new", province: 79 });
+  expect(unitsOf(admins.new, t.area!).ward?.name).toBe("Phường Đông Hòa");
+  // Chưa đủ phường → không có mã, chuỗi vẫn gọn
+  expect(tidyAddress(admins, "12 Lê Lợi Đà Nẵng")).toEqual({ address: "12 Lê Lợi, Thành phố Đà Nẵng", area: undefined });
+  expect(tidyAddress(admins, "12 Lê Lợi")).toEqual({ address: "12 Lê Lợi" });
+  // Xóa "Hồ Chí Minh" khỏi chữ: chữ không còn nhận ra tỉnh → giữ lựa chọn (ô địa chỉ không đổi lựa chọn)
+  expect(detect(admins, "45 Tân Lập Đông Hòa")?.province).toBeUndefined();
+  // Chữ nhận ra ít hơn lựa chọn → giữ; nhận ra phường / tỉnh khác → đổi
+  const sel = t.area!;
+  expect(covers(sel, areaOf(detect(admins, "45 Tân Lập, TP.HCM")!))).toBe(true);
+  expect(covers(sel, areaOf(detect(admins, "45 Tân Lập, Phường Bến Thành, TP.HCM")!))).toBe(false);
+  expect(covers(sel, areaOf(detect(admins, "45 Tân Lập, Đà Nẵng")!))).toBe(false);
 });

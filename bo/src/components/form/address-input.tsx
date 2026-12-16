@@ -1,9 +1,9 @@
 import { CheckCircleFilled, SnippetsOutlined } from "@ant-design/icons";
 import { App, Button, Col, Flex, Form, Input, Row, Segmented, Select, Typography, type FormInstance } from "antd";
 import type { NamePath } from "antd/es/form/interface";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { isComplete, KIND_HINT, KIND_LABEL, loadAdmin, unitsOf, type Admin, type AddressArea, type AddressKind, type Unit } from "@/lib/address/admin";
-import { areaOf, compose, detect, stripUnits } from "@/lib/address/detect";
+import { areaOf, compose, covers, detect, stripUnits } from "@/lib/address/detect";
 import { words } from "@/lib/address/text";
 import { readClipboard } from "@/lib/orders/paste";
 
@@ -18,23 +18,49 @@ const filter = (input: string, o?: { search?: string }) => {
 };
 
 // Ô địa chỉ (docs/pages/address.md): nhập / dán cả địa chỉ → tự nhận tỉnh, (quận / huyện), phường và điền vào các ô chọn (như SPX); hoặc chọn tay.
-// Chuỗi lưu = chữ đã nhập + tên phường / quận / tỉnh còn thiếu (compose). Mã hành chính đủ thì báo lên qua onArea
+// Ô chữ chỉ giữ số nhà, tên đường: tên phường / quận / tỉnh nhận ra được cắt khỏi ô khi dán hoặc khi rời ô (gõ tay); chuỗi lưu luôn ghép từ phần đã cắt.
+// Lựa chọn giữ nguyên khi chữ không còn tên (xóa "Hồ Chí Minh" không mất tỉnh); chỉ đổi khi chữ nhận ra tỉnh / phường khác, hoặc xóa trắng ô.
+// Chuỗi lưu = chữ + tên phường / quận / tỉnh còn thiếu (compose). Mã hành chính đủ thì báo lên qua onArea
 export function AddressInput({ id, value = "", onChange, area, onArea, placeholder, maxLength = 200, label }: Props) {
   const { message } = App.useApp();
   const [admins, setAdmins] = useState<Admins>({});
   const [failed, setFailed] = useState(false);
   const [text, setText] = useState(value);
-  // Lựa chọn tay (hoặc mã đã lưu); null = tự nhận từ chữ
-  const [manual, setManual] = useState<Partial<AddressArea> | null>(area ?? null);
+  // Tỉnh / (quận) / phường đang chọn — tự nhận từ chữ hoặc chọn tay (picked)
+  const [sel, setSel] = useState<Partial<AddressArea>>(area ?? { kind: "new" });
+  const [picked, setPicked] = useState(!!area);
   // Bộ địa chỉ người dùng đã bấm (hoặc của mã đã lưu); trống = tự chọn theo chữ
   const [forced, setForced] = useState<AddressKind | undefined>(area?.kind);
-  // Giá trị gần nhất đã biết — khác value tức là form đổi từ ngoài (chọn khách đã có, khôi phục nháp, mở đơn để sửa)
+  // Giá trị gần nhất đã biết — khác value tức là form đổi từ ngoài (chọn khách đã có, khôi phục nháp, mở đơn để sửa, Dán & nhập tự động)
   const [synced, setSynced] = useState(value);
+  // Chờ tải danh mục để tách chữ đã có thành số nhà + lựa chọn
+  const [pending, setPending] = useState(true);
+  const ready = !!admins.new;
+
+  // Chữ từ ngoài: lấy mã đã lưu hoặc tự nhận, ô chữ chỉ còn số nhà / tên đường; không tự sửa chuỗi của đơn (chỉ đổi khi người dùng sửa)
+  const load = (v: string) => {
+    const d = detect(admins, v);
+    // Mã truyền vào (useWatch) có thể còn là mã cũ một nhịp → chỉ dùng khi khớp chữ
+    const saved = area && (!d?.province || covers(area, areaOf(d))) ? area : undefined;
+    const s = saved ?? (d?.province ? areaOf(d) : { kind: "new" as const });
+    setSel(s);
+    setPicked(!!saved);
+    setForced(saved?.kind);
+    setText(stripUnits(admins[s.kind ?? "new"], v, s));
+  };
   if (value !== synced) {
     setSynced(value);
-    setText(value);
-    setManual(area ?? null);
-    setForced(area?.kind);
+    if (ready) load(value);
+    else {
+      setText(value);
+      setSel(area ?? { kind: "new" });
+      setPicked(!!area);
+      setForced(area?.kind);
+      setPending(true);
+    }
+  } else if (pending && ready) {
+    setPending(false);
+    load(value);
   }
 
   useEffect(() => {
@@ -47,15 +73,9 @@ export function AddressInput({ id, value = "", onChange, area, onArea, placehold
     };
   }, []);
 
-  const autoArea = (t: string, k = forced): Partial<AddressArea> => {
-    const d = admins.new ? detect(admins, t, k) : undefined;
-    return d?.province ? areaOf(d) : { kind: k ?? "new" };
-  };
-  const auto = useMemo(() => (admins.new && !manual ? detect(admins, text, forced) : undefined), [admins, manual, text, forced]);
-  const sel: Partial<AddressArea> = manual ?? (auto?.province ? areaOf(auto) : { kind: forced ?? "new" });
   const kind = sel.kind ?? "new";
   const admin = admins[kind];
-  const switched = !forced && !manual && auto?.kind === "old" && !!auto.province;
+  const switched = !forced && !picked && kind === "old" && !!sel.province;
 
   const emit = (t: string, s: Partial<AddressArea>) => {
     const next = compose(admins[s.kind ?? "new"], t, s);
@@ -65,30 +85,38 @@ export function AddressInput({ id, value = "", onChange, area, onArea, placehold
   };
 
   // Chữ đã lưu (đơn cũ chưa có mã) nhận ra đủ tỉnh / phường và đã ghi đủ tên → báo mã, không tự sửa chữ của đơn
-  const complete = !area && isComplete(sel) && compose(admin, value, sel) === value.trim() ? sel : undefined;
+  const complete = !area && !picked && isComplete(sel) && compose(admin, value, sel) === value.trim() ? sel : undefined;
   const key = complete && `${complete.kind}-${complete.province}-${complete.district ?? ""}-${complete.ward}`;
   useEffect(() => {
     if (complete) onArea(complete);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ báo khi mã nhận được đổi
   }, [key]);
 
-  const typed = (t: string) => {
-    let m = manual;
-    // Đang chọn tay mà chữ mới nhận ra tỉnh khác / có phường → theo chữ (như SPX)
-    if (m) {
-      const d = admins.new ? detect(admins, t, forced) : undefined;
-      if (d?.province && (d.province.code !== m.province || d.ward)) m = null;
+  // Gõ / dán: chữ nhận ra tỉnh / phường khác lựa chọn → theo chữ; không nhận ra gì → giữ lựa chọn; xóa trắng → bỏ lựa chọn
+  const typed = (t: string, cut = false) => {
+    const d = ready ? detect(admins, t, forced) : undefined;
+    let s = sel;
+    if (!t.trim()) s = { kind: forced ?? "new" };
+    else if (d?.province && !covers(sel, areaOf(d))) s = areaOf(d);
+    if (s !== sel) {
+      setSel(s);
+      setPicked(false);
     }
-    setText(t);
-    setManual(m);
-    emit(t, m ?? autoArea(t));
+    // Chuỗi lưu ghép gọn ngay khi gõ (số nhà + tên đủ); ô chữ giữ chữ đang gõ, dán thì gọn luôn
+    const street = stripUnits(admins[s.kind ?? "new"], t, s);
+    setText(cut ? street : t);
+    emit(street, s);
   };
+
+  // Rời ô: chỉ gọn ô chữ (chuỗi lưu đã gọn khi gõ) — không đổi giá trị form, bấm Tạo đơn / Lưu ngay sau đó không bị ghi lại
+  const blur = () => setText(stripUnits(admin, text, sel));
 
   // Đổi lựa chọn: bỏ tên phường / quận / tỉnh cũ khỏi chữ rồi ghép tên mới
   const pick = (next: Partial<AddressArea>) => {
     const street = stripUnits(admin, text, sel);
     setText(street);
-    setManual(next);
+    setSel(next);
+    setPicked(true);
     emit(street, next);
   };
 
@@ -101,16 +129,23 @@ export function AddressInput({ id, value = "", onChange, area, onArea, placehold
           .trim()
           .replace(/\s*\n\s*/g, ", ")
           .slice(0, maxLength),
+        true,
       );
     else message.info("Trình duyệt chưa cho đọc bộ nhớ tạm — bấm vào ô địa chỉ rồi nhấn Ctrl + V (điện thoại: giữ ô → Dán).");
   };
+  // Ctrl + V vào ô chữ: cắt tên ngay như nút Dán
+  const pasted = useRef(false);
 
+  // Đổi bộ địa chỉ: tự nhận lại trong bộ mới từ chuỗi đầy đủ hiện có
   const switchKind = (k: AddressKind) => {
+    const d = ready ? detect(admins, value, k) : undefined;
+    const s = d?.province ? areaOf(d) : { kind: k };
     const street = stripUnits(admin, text, sel);
     setForced(k);
-    setManual(null);
+    setPicked(false);
+    setSel(s);
     setText(street);
-    emit(street, autoArea(street, k));
+    emit(street, s);
   };
 
   const { province, district, ward } = admin ? unitsOf(admin, sel) : {};
@@ -137,7 +172,12 @@ export function AddressInput({ id, value = "", onChange, area, onArea, placehold
       </div>
       <Input.TextArea
         value={text}
-        onChange={(e) => typed(e.target.value)}
+        onChange={(e) => {
+          typed(e.target.value, pasted.current);
+          pasted.current = false;
+        }}
+        onPaste={() => (pasted.current = true)}
+        onBlur={blur}
         autoSize={{ minRows: 1, maxRows: 3 }}
         maxLength={maxLength}
         placeholder={placeholder ?? "VD: 12 Lê Lợi, Phường Bến Thành, TP.HCM"}
@@ -194,7 +234,7 @@ export function AddressInput({ id, value = "", onChange, area, onArea, placehold
       <div className="address-input-note" aria-live="polite">
         {failed && <Typography.Text type="danger">Không tải được danh sách tỉnh / phường — vẫn lưu được địa chỉ đã nhập.</Typography.Text>}
         {switched && <Typography.Text type="secondary">Địa chỉ có quận / huyện hoặc tỉnh cũ — đã chuyển sang {KIND_LABEL[kind].toLowerCase()}.</Typography.Text>}
-        {!manual && ward && province && (
+        {!picked && ward && province && (
           <Typography.Text type="success">
             <CheckCircleFilled aria-hidden /> Đã tự nhận:{" "}
             {[ward, district, province]

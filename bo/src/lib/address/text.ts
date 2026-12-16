@@ -27,7 +27,7 @@ const ABBR: [RegExp, string][] = [
   [/\bx\.\s*/g, " xa "],
 ];
 
-const expand = (s: string) => ABBR.reduce((acc, [re, to]) => acc.replace(re, to), fold(s));
+export const expand = (s: string) => ABBR.reduce((acc, [re, to]) => acc.replace(re, to), fold(s));
 
 // Đoạn (theo dấu phẩy, chấm phẩy, xuống dòng, " - ") đã chuẩn hóa + chuỗi nối có dấu cách hai đầu để tìm theo từ
 export type Prepared = { segments: string[]; starts: number[]; joined: string };
@@ -45,6 +45,3 @@ export function prepare(text: string): Prepared {
   }
   return { segments, starts, joined };
 }
-
-// Đoạn chữ gốc (giữ dấu) theo dấu phẩy — dùng khi bỏ tên phường / tỉnh cũ khỏi ô địa chỉ
-export const splitParts = (text: string) => text.split(/\s*[,;]\s*/).filter((p) => p.trim());

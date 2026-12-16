@@ -1,6 +1,8 @@
 import { Alert, App, Col, Flex, Form, Input, Row, Select, Typography, type FormInstance } from "antd";
 import { useState } from "react";
 import { AddressField } from "@/components/form/address-input";
+import { loadAdmin } from "@/lib/address/admin";
+import { tidyAddress } from "@/lib/address/detect";
 import { PasteButton, PasteCustomer } from "@/components/orders/order-form/paste-customer";
 import type { PastedCustomer } from "@/lib/orders/paste";
 import { FormSection } from "@/components/form/form-section";
@@ -28,14 +30,18 @@ type Props = {
 export function CustomerFields({ form, customers, fromCustomer, editing, profile, phone, previous }: Props) {
   const { message } = App.useApp();
   const [pasting, setPasting] = useState(false);
-  // Điền các ô nhận ra được; địa chỉ mới thì bỏ mã cũ để ô địa chỉ tự nhận lại
-  const apply = (v: PastedCustomer) => {
+  // Điền các ô nhận ra được; địa chỉ ghép gọn "số nhà, tên đường, Phường …, Tỉnh …" + mã (ô địa chỉ hiện số nhà + các ô chọn)
+  const apply = async (v: PastedCustomer) => {
+    const admins = await Promise.all([loadAdmin("new"), loadAdmin("old")])
+      .then(([n, o]) => ({ new: n, old: o }))
+      .catch(() => ({}));
+    const addr = v.address ? tidyAddress(admins, v.address) : undefined;
     const values: Partial<OrderFormValues> = {
       ...(v.name && { name: v.name }),
       ...(v.phone && { phone: v.phone, customerId: undefined }),
       ...(v.email && { email: v.email }),
       ...(v.channel && !editing && { channel: v.channel }),
-      ...(v.address && { address: v.address, area: undefined }),
+      ...(addr && { address: addr.address, area: addr.area }),
     };
     form.setFieldsValue(values);
     form.validateFields(Object.keys(values).filter((k) => k !== "customerId" && k !== "area") as (keyof OrderFormValues)[]).catch(() => undefined);
