@@ -2,23 +2,12 @@
 // Tông thương hiệu: dải đầu nền nâu của logo, chữ kem, chữ Be Vietnam Pro (bo/public/fonts, OFL).
 // Concept (lên đầu) rồi Nến thơm: danh sách dạng bảng (ảnh, tên, mô tả, giá lẻ / giá sỉ). Nguyên liệu: bảng gọn theo nhóm, giá kèm đơn vị.
 // Ảnh đã đổi sẵn sang JPEG data URL (react-pdf không đọc WebP)
-import { Document, Font, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { Document, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
+import "@/components/pdf/pdf-fonts";
 import { formatMoney } from "@/lib/format";
 import { Fragment } from "react";
 import { ContactLine } from "./price-list-pdf-contact";
 import type { PriceRow, PriceSection } from "@/lib/price-list";
-
-const origin = typeof window !== "undefined" ? window.location.origin : "";
-Font.register({
-  family: "Body",
-  fonts: [
-    { src: `${origin}/fonts/BeVietnamPro-Regular.ttf`, fontWeight: 400 },
-    { src: `${origin}/fonts/BeVietnamPro-Medium.ttf`, fontWeight: 500 },
-    { src: `${origin}/fonts/BeVietnamPro-SemiBold.ttf`, fontWeight: 600 },
-  ],
-});
-// Không ngắt chữ tiếng Việt giữa từ
-Font.registerHyphenationCallback((word) => [word]);
 
 // Màu thương hiệu. brown: nâu chủ đạo của logo (logo-2510-icon.png) — nền dải đầu trang; chữ kem trên nền này ~4,4–4,7 : 1
 const C = {

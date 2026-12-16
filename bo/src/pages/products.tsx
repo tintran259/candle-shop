@@ -24,6 +24,7 @@ import { usePageQuery } from "@/lib/use-page-query";
 import { useTitle } from "@/lib/use-title";
 import { defaultShippingFee } from "@/lib/settings/types";
 import { PriceListButton } from "@/components/price-list/price-list-button";
+import { ProductCardsButton } from "@/components/product-cards/product-cards-button";
 
 // Sản phẩm trưng bày: mẫu nến hiện trên web để khách đặt, có công thức nguyên liệu, không giữ số tồn thành phẩm
 export function ProductsPage() {
@@ -91,6 +92,7 @@ export function ProductsPage() {
         </div>
         <Flex gap={8} wrap>
           <PriceListButton />
+          <ProductCardsButton />
           <Button type="primary" icon={draft ? <EditOutlined /> : <PlusOutlined />} onClick={() => setEditing("new")}>
             {draft ? "Tiếp tục sản phẩm nháp" : "Thêm sản phẩm"}
           </Button>

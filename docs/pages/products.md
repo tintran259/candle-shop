@@ -131,3 +131,7 @@ Cách chạy và độ phủ chung ở [testing.md](../testing.md).
 ## Xuất bảng giá sỉ (PDF)
 
 Nút **Xuất bảng giá** ở đầu trang: xuất PDF dạng menu cho khách sỉ / đại lý (nến thơm đang bán, nguyên liệu bán lại; giá lẻ / giá sỉ). Xem [price-list.md](./price-list.md).
+
+## Xuất thẻ sản phẩm (PDF)
+
+Nút **Xuất thẻ sản phẩm** ở đầu trang: PDF A4 ngang, mỗi trang một mẫu (ảnh, logo, tên, giá, kích thước, trọng lượng, nốt hương, giờ cháy, loại sáp). Xem [product-cards.md](./product-cards.md).
