@@ -82,6 +82,12 @@ export class OrdersController {
     return this.flow.redeliver(id, by(req));
   }
 
+  @Post(':id/unship')
+  @HttpCode(200)
+  unship(@Param('id') id: string, @Req() req: AuthedRequest) {
+    return this.flow.unship(id, by(req));
+  }
+
   @Post(':id/return')
   @HttpCode(200)
   startReturn(@Param('id') id: string, @Req() req: AuthedRequest) {

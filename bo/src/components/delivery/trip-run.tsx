@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { StopActions } from "@/components/delivery/stop-actions";
 import { StopList } from "@/components/delivery/stop-list";
 import { DeliveryFailModal } from "@/components/orders/order-delivery";
-import { useDeliveryTrips } from "@/hooks/use-delivery";
+import { unship, useDeliveryTrips } from "@/hooks/use-delivery";
 import { useOrders } from "@/hooks/use-orders";
 import { useSettings } from "@/hooks/use-settings";
 import { formatDistance, formatDuration } from "@/lib/delivery/distance";
@@ -13,7 +13,7 @@ import type { Order } from "@/lib/orders/types";
 
 // Chuyến đang giao (docs/pages/delivery.md#đi-giao): từng đơn theo thứ tự kèm trạng thái, Đã trả đủ / Cần thu, nút Google Maps, Gọi khách, Đã giao, Giao không được (stop-actions.tsx).
 // Giao không được → Giao không thành (còn lượt: nút Giao lại ngay trong chuyến, và đơn trở lại danh sách Lập chuyến mới cho chuyến sau; hết lượt: Đang hoàn về).
-// Xử lý hết các đơn thì Kết thúc chuyến
+// Xử lý hết các đơn thì Kết thúc chuyến; kết thúc khi còn đơn Đang giao → các đơn đó trả về Chờ giao (unship), trở lại danh sách Lập chuyến
 export function TripRun({ trip, carrier }: { trip: Trip; carrier: string }) {
   const { message, modal } = App.useApp();
   const mobile = Grid.useBreakpoint().md === false;
@@ -23,20 +23,23 @@ export function TripRun({ trip, carrier }: { trip: Trip; carrier: string }) {
   const [failing, setFailing] = useState<Order>();
   const byId = useMemo(() => new Map(orders.map((o) => [o.id, o])), [orders]);
 
-  const left = trip.stops.filter((s) => byId.get(s.orderId)?.status === "shipping").length;
+  const shipping = trip.stops.filter((s) => byId.get(s.orderId)?.status === "shipping");
+  const left = shipping.length;
   const done = trip.stops.length - left;
   // Giao không thành còn lượt — vẫn chờ giao lại
   const retry = trip.stops.filter((s) => byId.get(s.orderId)?.status === "delivery_failed").length;
 
   const finish = () => {
+    shipping.forEach((s) => void unship(s.orderId));
     void save({ ...trip, status: "done" });
-    message.success(`Đã kết thúc chuyến giao.${retry ? ` ${retry} đơn giao không thành nằm ở Lập chuyến mới để giao lần sau.` : ""}`);
+    const later = left + retry;
+    message.success(`Đã kết thúc chuyến giao.${later ? ` ${later} đơn chưa giao xong nằm ở Lập chuyến mới để giao lần sau.` : ""}`);
   };
   const askFinish = () =>
     left
       ? modal.confirm({
-          title: `Còn ${left} đơn đang giao — vẫn kết thúc chuyến?`,
-          content: "Các đơn này vẫn ở Đang giao, xử lý tiếp ở trang Đơn hàng.",
+          title: `Còn ${left} đơn chưa giao — vẫn kết thúc chuyến?`,
+          content: "Các đơn này trả về Chờ giao (không tính lượt giao hỏng) và trở lại danh sách Lập chuyến mới để giao lần sau.",
           okText: "Kết thúc",
           cancelText: "Quay lại",
           centered: true,
@@ -45,7 +48,7 @@ export function TripRun({ trip, carrier }: { trip: Trip; carrier: string }) {
       : finish();
 
   const finishButton = (
-    <Button type={left ? "default" : "primary"} icon={<FlagOutlined />} onClick={askFinish} block={mobile} style={mobile ? { height: 44 } : undefined}>
+    <Button type={left ? "default" : "primary"} icon={<FlagOutlined />} onClick={askFinish} block={mobile}>
       Kết thúc chuyến
     </Button>
   );

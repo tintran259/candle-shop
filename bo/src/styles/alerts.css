@@ -1,0 +1,46 @@
+/* Khung thông báo trong trang (Alert) — một kiểu cho mọi nơi, docs/pages/common.md#nút-và-thông-báo
+   Tiêu đề 14px đậm, mô tả 13px, icon 18px; nút kèm theo (action) bên phải trên máy tính, xuống hàng riêng dưới nội dung trên điện thoại */
+.ant-alert {
+  border-radius: 12px;
+  gap: 0;
+}
+.ant-alert-with-description .ant-alert-title {
+  margin-bottom: 2px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ant-alert-with-description .ant-alert-description {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.ant-alert-with-description .ant-alert-icon {
+  font-size: 18px;
+  margin-top: 1px;
+}
+.ant-alert-actions {
+  align-self: center;
+}
+@media (max-width: 575px) {
+  .ant-alert:has(> .ant-alert-actions) {
+    flex-wrap: wrap;
+  }
+  .ant-alert > .ant-alert-actions {
+    flex-basis: 100%;
+    margin-inline-start: 0;
+    margin-top: 10px;
+    align-self: stretch;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  /* Thẳng cột với chữ (sau icon) */
+  .ant-alert:has(> .ant-alert-icon) > .ant-alert-actions {
+    padding-inline-start: 22px;
+  }
+  .ant-alert-with-description:has(> .ant-alert-icon) > .ant-alert-actions {
+    padding-inline-start: 30px;
+  }
+  .ant-alert > .ant-alert-actions .ant-btn {
+    flex: 1 1 auto;
+  }
+}

@@ -18,31 +18,32 @@ type Props = {
 
 // Đủ 2 nút xử lý quan trọng hơn cột phụ: màn hẹp ẩn bớt cột (vẫn xem được trong drawer), không để bảng cuộn ngang
 function CancelledTableView({ items, onOpen, onCreate, onDiscard, pagination }: Props) {
-  const screens = Grid.useBreakpoint();
+  const phone = Grid.useBreakpoint().sm === false;
+  const product = (c: CancelledProduct) => (
+    <Flex align="center" gap={12} style={phone ? { minWidth: 0 } : { minWidth: 150, maxWidth: 240 }}>
+      <Avatar shape="square" size={48} src={imageUrl(c.images[0], 48)} alt="" style={{ borderRadius: 12, flexShrink: 0, background: brand.emberLight }} />
+      <Flex vertical gap={4} align="flex-start" style={{ minWidth: 0 }}>
+        <Typography.Link strong onClick={() => onOpen(c.id)} style={{ color: "inherit" }}>
+          {c.name}
+        </Typography.Link>
+        {c.custom && (
+          <Typography.Text type="secondary" ellipsis={{ tooltip: c.custom }} style={{ fontSize: 12, maxWidth: "100%" }}>
+            {c.custom}
+          </Typography.Text>
+        )}
+        {c.personalized && (
+          <Tag color="orange" style={{ marginInlineEnd: 0 }}>
+            Có chữ riêng
+          </Tag>
+        )}
+      </Flex>
+    </Flex>
+  );
   const columns: TableProps<CancelledProduct>["columns"] = [
     {
       title: "Sản phẩm",
       key: "product",
-      render: (_, c) => (
-        <Flex align="center" gap={12} style={{ minWidth: 150, maxWidth: screens.sm === false ? 150 : 240 }}>
-          <Avatar shape="square" size={48} src={imageUrl(c.images[0], 48)} alt="" style={{ borderRadius: 12, flexShrink: 0, background: brand.emberLight }} />
-          <Flex vertical gap={4} align="flex-start" style={{ minWidth: 0 }}>
-            <Typography.Link strong onClick={() => onOpen(c.id)} style={{ color: "inherit" }}>
-              {c.name}
-            </Typography.Link>
-            {c.custom && (
-              <Typography.Text type="secondary" ellipsis={{ tooltip: c.custom }} style={{ fontSize: 12, maxWidth: "100%" }}>
-                {c.custom}
-              </Typography.Text>
-            )}
-            {c.personalized && (
-              <Tag color="orange" style={{ marginInlineEnd: 0 }}>
-                Có chữ riêng
-              </Tag>
-            )}
-          </Flex>
-        </Flex>
-      ),
+      render: (_, c) => product(c),
     },
     {
       title: "Đơn gốc",
@@ -132,7 +133,39 @@ function CancelledTableView({ items, onOpen, onCreate, onDiscard, pagination }: 
     },
   ];
 
-  return <Table rowKey="id" size="middle" columns={columns} dataSource={items} pagination={pagination} scroll={{ x: "max-content" }} />;
+  // Điện thoại: một nến một thẻ — sản phẩm ở trên, dưới là đơn gốc · số lượng · trạng thái; bấm tên mở drawer (có nút Tạo / Bỏ)
+  const cards: TableProps<CancelledProduct>["columns"] = [
+    {
+      key: "card",
+      render: (_, c) => (
+        <Flex vertical gap={8} style={{ minWidth: 0 }}>
+          {product(c)}
+          <Flex gap={8} align="center" wrap>
+            <Typography.Text type="secondary" className="tabular" style={{ fontSize: 12 }}>
+              {c.orderCode} · ×{c.quantity}
+            </Typography.Text>
+            <Tag color={statusMeta[c.status].color} style={{ marginInlineEnd: 0, marginInlineStart: "auto", whiteSpace: "nowrap" }}>
+              {statusMeta[c.status].label}
+            </Tag>
+          </Flex>
+        </Flex>
+      ),
+    },
+  ];
+
+  return (
+    <Table
+      rowKey="id"
+      size="middle"
+      columns={phone ? cards : columns}
+      showHeader={!phone}
+      tableLayout={phone ? "fixed" : undefined}
+      dataSource={items}
+      pagination={pagination}
+      scroll={phone ? undefined : { x: "max-content" }}
+      onRow={phone ? (c) => ({ onClick: () => onOpen(c.id), style: { cursor: "pointer" } }) : undefined}
+    />
+  );
 }
 
 export const CancelledTable = memo(CancelledTableView);

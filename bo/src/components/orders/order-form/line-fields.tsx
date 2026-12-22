@@ -128,7 +128,7 @@ export function LineFields({ form, lines, locked, products, config, map, onCraft
                   </div>
                 );
               })}
-              <Flex gap={8} wrap style={{ marginTop: 4 }}>
+              <Flex gap={8} wrap className="order-line-add" style={{ marginTop: 4 }}>
                 <Button icon={<PlusOutlined />} onClick={() => add({ kind: "product", quantity: 1 })}>
                   Nến có sẵn
                 </Button>

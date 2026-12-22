@@ -41,9 +41,11 @@ export function SuppliersPage() {
           </Typography.Title>
           <Typography.Text type="secondary">Danh bạ nơi mua sỉ nguyên liệu: sáp, hũ, bấc, hương liệu, bao bì… Bấm số để gọi hoặc nhắn Zalo, bấm link để mở shop.</Typography.Text>
         </div>
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing(null)}>
-          Thêm nguồn sỉ
-        </Button>
+        <div className="mobile-dock">
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing(null)}>
+            Thêm nguồn sỉ
+          </Button>
+        </div>
       </Flex>
 
       <Card styles={{ body: { padding: 12 } }}>

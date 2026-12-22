@@ -1,5 +1,5 @@
 import { CheckOutlined, DownloadOutlined, ReloadOutlined, SaveOutlined } from "@ant-design/icons";
-import { Alert, App, Button, Card, Col, Empty, Flex, Grid, Popconfirm, Row, Statistic, Typography } from "antd";
+import { Alert, App, Button, Card, Col, Empty, Flex, Grid, Popconfirm, Row, Typography } from "antd";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { AddStepModal } from "@/components/craft/add-step-modal";
@@ -7,6 +7,7 @@ import { OptionDrawer } from "@/components/craft/option-drawer";
 import { ChangesDrawer, SaveBar } from "@/components/craft/save-bar";
 import { StepList } from "@/components/craft/step-list";
 import { CraftSkeleton } from "@/components/skeletons";
+import { StatStrip, type PageStat } from "@/components/stat-strip";
 import { CraftAlerts } from "@/components/craft/craft-alerts";
 import { StepEditorCard } from "@/components/craft/step-editor-card";
 import { blockedOptions, cheapestPrice, countLowMargins, downloadJson } from "@/lib/craft/overview";
@@ -114,7 +115,8 @@ export function CraftPage() {
     });
   };
 
-  const stats = [
+  const phone = screens.sm === false;
+  const stats: PageStat[] = [
     { label: "Bước đang hiện", value: `${config.steps.filter((s) => s.enabled).length}/${config.steps.length}` },
     { label: "Lựa chọn đang bán", value: rows.filter(({ option }) => option.available).length },
     {
@@ -122,20 +124,21 @@ export function CraftPage() {
       value: blocked.length,
       color: blocked.length ? "#cf1322" : undefined,
       note: blocked.length ? <Link to="/inventory?status=out">Mở Kho nguyên liệu</Link> : undefined,
+      tone: "secondary",
     },
-    { label: "Giá thấp nhất", value: cheapest ? formatMoneyShort(cheapest) : "—", note: <span style={{ color: "#6b6b6b" }}>Hũ rẻ nhất có thể đặt</span> },
+    { label: "Giá thấp nhất", value: cheapest ? formatMoneyShort(cheapest) : "—", note: "Hũ rẻ nhất có thể đặt", tone: "secondary" },
   ];
 
   return (
-    <Flex vertical gap={16}>
-      <Flex justify="space-between" align="flex-end" wrap gap={16}>
+    <Flex vertical gap={phone ? 12 : 16}>
+      <Flex justify="space-between" align="flex-end" wrap gap={phone ? 12 : 16}>
         <div>
-          <Typography.Title level={3} style={{ marginBottom: 4 }}>
+          <Typography.Title level={3} style={{ marginBottom: phone ? 0 : 4 }}>
             Trình dựng Thủ công
           </Typography.Title>
-          <Typography.Text type="secondary">Các bước khách đi qua khi tự phối nến trên web — mỗi bước dùng một component.</Typography.Text>
+          {!phone && <Typography.Text type="secondary">Các bước khách đi qua khi tự phối nến trên web — mỗi bước dùng một component.</Typography.Text>}
         </div>
-        <Flex gap={8} wrap>
+        <Flex gap={8} wrap className="page-actions">
           <Popconfirm title="Dùng cấu hình mẫu?" description="Cấu hình mẫu được đưa vào bản nháp — chỉ lên web khi bấm Lưu." okText="Dùng mẫu" cancelText="Hủy" onConfirm={api.reset}>
             <Button icon={<ReloadOutlined />}>Cấu hình mẫu</Button>
           </Popconfirm>
@@ -148,9 +151,11 @@ export function CraftPage() {
           >
             Xuất JSON
           </Button>
-          <Button type="primary" icon={api.dirty ? <SaveOutlined /> : <CheckOutlined />} disabled={!api.dirty} onClick={commit}>
-            {api.dirty ? "Lưu thay đổi" : "Đã lưu"}
-          </Button>
+          <div className="mobile-dock">
+            <Button type="primary" icon={api.dirty ? <SaveOutlined /> : <CheckOutlined />} disabled={!api.dirty} onClick={commit}>
+              {api.dirty ? "Lưu thay đổi" : "Đã lưu"}
+            </Button>
+          </div>
         </Flex>
       </Flex>
 
@@ -158,16 +163,7 @@ export function CraftPage() {
 
       <CraftAlerts issues={issues} errors={errors.length} lowMargins={lowMargins} minMargin={settings.minMargin} onSelectStep={selectStep} />
 
-      <Row gutter={[16, 16]}>
-        {stats.map((s) => (
-          <Col key={s.label} xs={12} lg={6}>
-            <Card style={{ height: "100%" }}>
-              <Statistic title={s.label} value={s.value} styles={{ content: { color: s.color } }} />
-              {s.note && <Typography.Text style={{ fontSize: 13 }}>{s.note}</Typography.Text>}
-            </Card>
-          </Col>
-        ))}
-      </Row>
+      <StatStrip stats={stats} label="Tổng quan Thủ công" />
 
       <Row gutter={[16, 16]} align="top">
         <Col xs={24} lg={9} xl={7}>

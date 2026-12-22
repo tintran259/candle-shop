@@ -1,6 +1,6 @@
 import { ReloadOutlined } from "@ant-design/icons";
 import { AddressField } from "@/components/form/address-input";
-import { App, Button, Col, Flex, Form, Input, InputNumber, Popconfirm, Row, Typography } from "antd";
+import { App, Button, Col, Flex, Form, Grid, Input, InputNumber, Popconfirm, Row, Typography } from "antd";
 import { useEffect, useState } from "react";
 import { useBlocker } from "react-router";
 import { FormSection } from "@/components/form/form-section";
@@ -9,6 +9,7 @@ import { SettingsSkeleton } from "@/components/skeletons";
 import { useSettings } from "@/hooks/use-settings";
 import { defaultSettings, type ShopSettings } from "@/lib/settings/types";
 import { useTitle } from "@/lib/use-title";
+import { PageHeader } from "@/components/page-header";
 import { Preview } from "@/components/settings/settings-preview";
 import { BackupSection } from "@/components/settings/backup-section";
 import { ResetSection } from "@/components/settings/reset-section";
@@ -28,6 +29,7 @@ function SettingsForm({ settings, save }: { settings: ShopSettings; save: (s: Sh
   const { message, modal } = App.useApp();
   const [form] = Form.useForm<ShopSettings>();
   const [dirty, setDirty] = useState(false);
+  const phone = Grid.useBreakpoint().sm === false;
   const values = (Form.useWatch([], { form, preserve: true }) ?? settings) as ShopSettings;
 
   // Rời trang khi còn thay đổi chưa lưu thì hỏi lại
@@ -67,36 +69,36 @@ function SettingsForm({ settings, save }: { settings: ShopSettings; save: (s: Sh
   return (
     <Form form={form} layout="vertical" initialValues={settings} onFinish={finish} onValuesChange={() => setDirty(true)} scrollToFirstError={{ behavior: "smooth", block: "center", focus: true }}>
       <Flex vertical gap={16}>
-        <Flex justify="space-between" align="flex-end" wrap gap={16}>
-          <div>
-            <Typography.Title level={3} style={{ marginBottom: 4 }}>
-              Cài đặt
-            </Typography.Title>
-            <Typography.Text type="secondary">Tiền cọc, công suất xưởng, giá bán, giao hàng và phí vận chuyển. Đổi ở đây chỉ áp dụng cho đơn mới, đơn cũ giữ nguyên.</Typography.Text>
-          </div>
-          <Flex gap={8} align="center" wrap>
-            {dirty && (
-              <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-                Có thay đổi chưa lưu
-              </Typography.Text>
-            )}
-            <Popconfirm
-              title="Khôi phục mặc định?"
-              description="Điền lại các giá trị mặc định. Chỉ có hiệu lực khi bấm Lưu."
-              okText="Khôi phục"
-              cancelText="Hủy"
-              onConfirm={() => {
-                form.setFieldsValue(defaultSettings);
-                setDirty(true);
-              }}
-            >
-              <Button icon={<ReloadOutlined />}>Mặc định</Button>
-            </Popconfirm>
-            <Button type="primary" htmlType="submit" disabled={!dirty}>
-              {dirty ? "Lưu cài đặt" : "Đã lưu"}
-            </Button>
-          </Flex>
-        </Flex>
+        <PageHeader
+          title="Cài đặt"
+          description={<>Tiền cọc, công suất xưởng, giá bán, giao hàng và phí vận chuyển. Đổi ở đây chỉ áp dụng cho đơn mới, đơn cũ giữ nguyên.</>}
+          actions={
+            <>
+              {dirty && !phone && (
+                <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+                  Có thay đổi chưa lưu
+                </Typography.Text>
+              )}
+              <div className="mobile-dock">
+                <Popconfirm
+                  title="Khôi phục mặc định?"
+                  description="Điền lại các giá trị mặc định. Chỉ có hiệu lực khi bấm Lưu."
+                  okText="Khôi phục"
+                  cancelText="Hủy"
+                  onConfirm={() => {
+                    form.setFieldsValue(defaultSettings);
+                    setDirty(true);
+                  }}
+                >
+                  <Button icon={<ReloadOutlined />}>Mặc định</Button>
+                </Popconfirm>
+                <Button type="primary" htmlType="submit" disabled={!dirty}>
+                  {dirty ? "Lưu cài đặt" : "Đã lưu"}
+                </Button>
+              </div>
+            </>
+          }
+        />
 
         <Row gutter={[16, 16]} align="top">
           <Col xs={24} lg={16}>
@@ -108,7 +110,7 @@ function SettingsForm({ settings, save }: { settings: ShopSettings; save: (s: Sh
               </FormSection>
 
               <FormSection title="Xưởng" description="Dùng để gợi ý ngày làm xong khi tạo, sửa đơn và báo ngày quá tải. Chỉ cảnh báo, không chặn nhận đơn.">
-                <Row gutter={16}>
+                <Row gutter={[16, 16]}>
                   <Col xs={24} sm={12}>
                     <Form.Item
                       name="dailyCapacity"
@@ -135,7 +137,7 @@ function SettingsForm({ settings, save }: { settings: ShopSettings; save: (s: Sh
               </FormSection>
 
               <FormSection title="Giá bán" description="So giá bán ở trang Thủ công với giá vốn nguyên liệu trong Kho. Chỉ cảnh báo và gợi ý, không tự đổi giá.">
-                <Row gutter={16}>
+                <Row gutter={[16, 16]}>
                   <Col xs={24} sm={12}>
                     <Form.Item
                       name="minMargin"

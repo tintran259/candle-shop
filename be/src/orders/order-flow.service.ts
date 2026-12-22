@@ -145,6 +145,32 @@ export class OrderFlowService {
     );
   }
 
+  // Kết thúc chuyến Shop tự giao mà đơn chưa giao (chưa Đã giao / Giao không được): Đang giao → Chờ giao, bỏ lượt giao hiện tại
+  // (phí lượt này trừ khỏi tổng phí đã trả), không tính lượt giao hỏng — đơn trở lại danh sách Lập chuyến (docs/pages/delivery.md)
+  unship(id: string, by: string) {
+    return this.run(
+      id,
+      ['shipping'],
+      async (_tx, o) => {
+        if (o.shipCarrierId !== 'self') throw new BadRequestException('Chỉ trả về Chờ giao được đơn Shop tự giao.');
+        return {
+          data: {
+            status: 'ready',
+            shipCarrierId: null,
+            shipCarrier: null,
+            trackingCode: null,
+            trackingUrl: null,
+            shipCost: null,
+            shippedAt: null,
+            shippingCost: (o.shippingCost ?? 0) - (o.shipCost ?? 0) || null,
+          },
+          event: { status: 'ready', kind: 'delivery', note: 'Chưa giao — kết thúc chuyến, trả về Chờ giao' },
+        };
+      },
+      by,
+    );
+  }
+
   startReturn(id: string, by: string) {
     return this.run(id, ['delivery_failed'], async () => ({ data: { status: 'returning' }, event: { status: 'returning' } }), by);
   }

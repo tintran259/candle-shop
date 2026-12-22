@@ -66,9 +66,11 @@ export function SiteThemesPage() {
             Thanh thông báo, logo và hero của trang chủ. Thêm giao diện cho từng dịp (Noel, Tết…) và gắn concept — web tự dùng khi concept đang trong mùa, hết mùa quay về Mặc định.
           </Typography.Text>
         </div>
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => (form.resetFields(), setAdding(true))}>
-          Thêm giao diện
-        </Button>
+        <div className="mobile-dock">
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => (form.resetFields(), setAdding(true))}>
+            Thêm giao diện
+          </Button>
+        </div>
       </Flex>
 
       <Alert

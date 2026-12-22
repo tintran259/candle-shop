@@ -1,5 +1,5 @@
 import { GiftOutlined, PlusOutlined, ReloadOutlined } from "@ant-design/icons";
-import { Button, Card, Flex, Popconfirm, Typography } from "antd";
+import { Button, Card, Flex, Popconfirm } from "antd";
 import { useState } from "react";
 import { TaxonomyModal } from "@/components/products/taxonomy-modal";
 import { TaxonomyTable } from "@/components/products/taxonomy-table";
@@ -10,6 +10,7 @@ import { REMOTE } from "@/lib/data-mode";
 import { missingPresets } from "@/lib/products/concept-presets";
 import { conceptKind, rangeText } from "@/lib/products/concepts";
 import { useTitle } from "@/lib/use-title";
+import { PageHeader } from "@/components/page-header";
 
 // Concept (dịp lễ: Noel, Tết…) — phân loại thứ hai bên cạnh danh mục. Gắn vào sản phẩm ở drawer Sản phẩm (nhiều, không bắt buộc).
 // Thứ tự ở đây là thứ tự hàng lọc Concept trên web
@@ -29,46 +30,43 @@ export function ConceptsPage() {
 
   return (
     <Flex vertical gap={16}>
-      <Flex justify="space-between" align="flex-end" wrap gap={16}>
-        <div>
-          <Typography.Title level={3} style={{ marginBottom: 4 }}>
-            Concept
-          </Typography.Title>
-          <Typography.Text type="secondary">
-            Bộ sưu tập theo dịp lễ (Noel, Tết…). Một sản phẩm có thể thuộc nhiều concept — chọn ở drawer Sản phẩm. Kéo thả để sắp xếp thứ tự trong bộ lọc của web.
-          </Typography.Text>
-        </div>
-        {/* Điện thoại: nút xuống dòng thay vì tràn khỏi màn hình */}
-        <Flex gap={8} wrap>
-          {!REMOTE && (
-            <Popconfirm title="Khôi phục concept mẫu?" description="Các thay đổi trên trình duyệt này sẽ mất." okText="Khôi phục" cancelText="Hủy" onConfirm={api.reset}>
-              <Button icon={<ReloadOutlined />}>Dữ liệu mẫu</Button>
-            </Popconfirm>
-          )}
-          {presets.length > 0 && (
-            <Popconfirm
-              title="Tạo nhanh concept lễ"
-              description={
-                <ul style={{ margin: 0, paddingLeft: 18 }}>
-                  {presets.map((c) => (
-                    <li key={c.id}>
-                      {c.name.vi}: {rangeText(c)}
-                    </li>
-                  ))}
-                </ul>
-              }
-              okText="Thêm"
-              cancelText="Hủy"
-              onConfirm={() => presets.forEach((c) => api.save(c))}
-            >
-              <Button icon={<GiftOutlined />}>Tạo nhanh concept lễ</Button>
-            </Popconfirm>
-          )}
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing("new")}>
-            Thêm concept
-          </Button>
-        </Flex>
-      </Flex>
+      <PageHeader
+        title="Concept"
+        description={<>Bộ sưu tập theo dịp lễ (Noel, Tết…). Một sản phẩm có thể thuộc nhiều concept — chọn ở drawer Sản phẩm. Kéo thả để sắp xếp thứ tự trong bộ lọc của web.</>}
+        actions={
+          <>
+            {!REMOTE && (
+              <Popconfirm title="Khôi phục concept mẫu?" description="Các thay đổi trên trình duyệt này sẽ mất." okText="Khôi phục" cancelText="Hủy" onConfirm={api.reset}>
+                <Button icon={<ReloadOutlined />}>Dữ liệu mẫu</Button>
+              </Popconfirm>
+            )}
+            {presets.length > 0 && (
+              <Popconfirm
+                title="Tạo nhanh concept lễ"
+                description={
+                  <ul style={{ margin: 0, paddingLeft: 18 }}>
+                    {presets.map((c) => (
+                      <li key={c.id}>
+                        {c.name.vi}: {rangeText(c)}
+                      </li>
+                    ))}
+                  </ul>
+                }
+                okText="Thêm"
+                cancelText="Hủy"
+                onConfirm={() => presets.forEach((c) => api.save(c))}
+              >
+                <Button icon={<GiftOutlined />}>Tạo nhanh concept lễ</Button>
+              </Popconfirm>
+            )}
+            <div className="mobile-dock">
+              <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing("new")}>
+                Thêm concept
+              </Button>
+            </div>
+          </>
+        }
+      />
 
       <Card styles={{ body: { padding: 12 } }}>
         <TaxonomyTable api={api} kind={conceptKind} count={count} onEdit={setEditing} />

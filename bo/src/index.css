@@ -1,11 +1,15 @@
 /* Style chung của BO, chia theo khu vực — thứ tự import giữ thứ tự ưu tiên */
 @import "./styles/base.css";
+@import "./styles/controls.css";
+@import "./styles/alerts.css";
+@import "./styles/mobile.css";
 @import "./styles/layout.css";
 @import "./styles/layout-header.css";
 @import "./styles/craft.css";
 @import "./styles/order-lines.css";
 @import "./styles/settings.css";
 @import "./styles/order-create.css";
+@import "./styles/order-process.css";
 @import "./styles/forms.css";
 @import "./styles/print.css";
 @import "./styles/orders-list.css";

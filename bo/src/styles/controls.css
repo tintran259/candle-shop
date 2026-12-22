@@ -1,0 +1,28 @@
+/* Một chiều cao cho mọi nút — docs/pages/common.md#nút-và-thông-báo
+   Nút thường / chính / nguy hiểm / chỉ icon cao bằng ô nhập (theme controlHeight): 36px máy tính, 40px điện thoại (App.tsx đổi theo màn hình).
+   size="small" / "large" không đổi chiều cao nữa (chỉ để dành cho nút chữ / link nằm trong dòng chữ). Không áp cho nút chữ, link, tab, lịch chọn ngày */
+:root {
+  --btn-h: 36px;
+}
+@media (max-width: 767px) {
+  :root {
+    --btn-h: 40px;
+  }
+}
+
+.ant-btn:not(.ant-btn-variant-link):not(.ant-btn-variant-text):not(.ant-picker-ok .ant-btn) {
+  height: var(--btn-h);
+  font-size: 14px;
+  border-radius: 10px;
+}
+/* Nút nhỏ (trong bảng, cạnh dòng chữ) cao như mọi nút nhưng giữ lề ngang hẹp của antd (7px) để vừa cột; nút lớn như nút thường */
+.ant-btn.ant-btn-sm:not(.ant-btn-variant-link):not(.ant-btn-variant-text):not(.ant-picker-ok .ant-btn) {
+  padding-inline: 7px;
+}
+.ant-btn.ant-btn-lg:not(.ant-btn-variant-link):not(.ant-btn-variant-text) {
+  padding-inline: 15px;
+}
+.ant-btn.ant-btn-icon-only:not(.ant-btn-variant-link):not(.ant-btn-variant-text):not(.ant-picker-ok .ant-btn) {
+  width: var(--btn-h);
+  padding-inline: 0;
+}

@@ -16,12 +16,13 @@ export const dot: Record<Order["status"], string> = {
   cancelled: "#bfbfbf",
 };
 
-// Mốc thời gian dưới mỗi bước: đã qua thì giờ thực tế, chưa tới thì ngày dự kiến
-export function stepTime(order: Order, step: (typeof orderFlow)[number]) {
+// Mốc thời gian dưới mỗi bước: đã qua thì giờ thực tế, chưa tới thì ngày dự kiến. short (điện thoại, 6 bước nằm ngang): chỉ ngày, dự kiến ghi "~"
+export function stepTime(order: Order, step: (typeof orderFlow)[number], short = false) {
   const reached = order.history.find((e) => e.status === step);
-  if (reached) return dayjs(reached.at).format("HH:mm DD/MM");
+  if (reached) return dayjs(reached.at).format(short ? "DD/MM" : "HH:mm DD/MM");
   const ready = dayjs(order.readyDate);
-  if (step === "ready") return `Dự kiến ${ready.format("DD/MM")}`;
-  if (step === "completed") return `Dự kiến ${ready.add(shippingDays(order), "day").format("DD/MM")}`;
+  const plan = (d: dayjs.Dayjs) => (short ? `~${d.format("DD/MM")}` : `Dự kiến ${d.format("DD/MM")}`);
+  if (step === "ready") return plan(ready);
+  if (step === "completed") return plan(ready.add(shippingDays(order), "day"));
   return undefined;
 }

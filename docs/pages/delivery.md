@@ -83,8 +83,8 @@ Mỗi đơn (cả ở lộ trình vừa lập lẫn chuyến đang giao) hiện 
 | **Giao không được** | (đơn Đang giao, trong chuyến) Nhập lý do → đơn **Giao không thành**, số lần giao cộng dồn qua mọi chuyến. Lần thứ 3 (tối đa ở Cài đặt) → **Đang hoàn về** |
 | **Giao lại** | (đơn Giao không thành còn lượt, trong chuyến) Chuyển lại **Đang giao** để giao tiếp trong chuyến này — không bỏ sót đơn. Không bấm thì đơn vẫn nằm trong danh sách **Lập chuyến mới** để giao chuyến sau |
 
-- Xử lý hết các đơn thì bấm **Kết thúc chuyến** (chuyến `done`). Còn đơn giao không thành thì báo "n đơn giao không thành nằm ở Lập chuyến mới để giao lần sau".
-- Kết thúc khi còn đơn Đang giao thì hỏi lại; các đơn đó vẫn Đang giao.
+- Xử lý hết các đơn thì bấm **Kết thúc chuyến** (chuyến `done`). Còn đơn chưa giao xong thì báo "n đơn chưa giao xong nằm ở Lập chuyến mới để giao lần sau".
+- Kết thúc khi còn đơn **Đang giao** (chưa bấm Đã giao / Giao không được) thì hỏi lại; các đơn đó **trả về Chờ giao** (`POST /admin/orders/:id/unship`): bỏ lượt giao hiện tại (cả phí lượt đó), **không** tính lượt giao hỏng (số lần đã hỏng trước đó giữ nguyên), lịch sử ghi "Chưa giao — kết thúc chuyến, trả về Chờ giao", và đơn trở lại danh sách **Lập chuyến mới**.
 - Tab Chuyến đã lưu giữ 10 chuyến xong gần nhất.
 
 ## Trên điện thoại

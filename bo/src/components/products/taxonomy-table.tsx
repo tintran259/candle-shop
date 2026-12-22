@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { DeleteOutlined, EditOutlined } from "@ant-design/icons";
 import { App, Button, Flex, Popconfirm, Switch, Table, Tag, Typography, type TableProps } from "antd";
 import { Tooltip } from "@/components/tooltip";
@@ -59,7 +60,7 @@ export function TaxonomyTable({ api, kind, count, onEdit }: Props) {
                 ↳
               </Typography.Text>
             )}
-            <Flex vertical gap={4} align="flex-start">
+            <Flex vertical gap={4} align="flex-start" style={{ minWidth: 0 }}>
               <Tag color={c.color} style={{ marginInlineEnd: 0 }}>
                 {c.name.vi}
               </Tag>
@@ -133,7 +134,7 @@ export function TaxonomyTable({ api, kind, count, onEdit }: Props) {
         const n = count(c.id);
         const kids = childCount(c.id);
         return (
-          <Flex gap={4} justify="flex-end">
+          <Flex gap={compact ? 0 : 4} justify="flex-end">
             <Button type="text" icon={<EditOutlined />} aria-label={`Sửa ${c.name.vi}`} onClick={() => onEdit(c.id)} />
             {kids ? (
               <Tooltip title={`Còn ${kids} ${kind.noun} con. Chuyển ${kind.noun} con sang mục khác hoặc xóa chúng trước.`}>
@@ -162,14 +163,40 @@ export function TaxonomyTable({ api, kind, count, onEdit }: Props) {
     },
   ];
 
+  // Điện thoại: tay kéo / công tắc / nút hẹp lại, thời gian bán + số sản phẩm gộp một hàng dưới tên — cột tên rộng hơn, không bị ép chữ
+  const compactCols = (cols: TableProps<Taxonomy>["columns"]) =>
+    compactColumns(cols, "name", [], ["sort", "hidden", "actions"])!.map((c) => {
+      if (c.key === "sort") return { ...c, width: 32 };
+      if (c.key === "hidden") return { ...c, width: 60, title: "Web" };
+      if (c.key === "actions") return { ...c, width: 76 };
+      const head = cols!.find((x) => x.key === "name")!;
+      const season = cols!.find((x) => x.key === "season");
+      return {
+        ...c,
+        render: (_: unknown, t: Taxonomy, i: number) => (
+          <Flex vertical gap={6} style={{ minWidth: 0 }}>
+            {"render" in head && (head.render?.(undefined, t, i) as ReactNode)}
+            {(season || !kind.nested) && (
+              <Flex gap={8} wrap align="center">
+                {season && "render" in season && (season.render?.(undefined, t, i) as ReactNode)}
+                {!kind.nested && products(t)}
+              </Flex>
+            )}
+          </Flex>
+        ),
+      };
+    });
+
   return (
     <SortableList ids={items.map((c) => c.id)} name={(id) => api.byId.get(id)?.name.vi ?? ""} onMove={move}>
       <Table
         rowKey="id"
-        columns={compact ? compactColumns(columns, "name", kind.nested ? ["season"] : ["season", "products"], ["sort", "hidden", "actions"]) : columns}
+        columns={compact ? compactCols(columns) : columns}
         dataSource={items}
         components={{ body: { row: SortableRow } }}
         size={compact ? "small" : undefined}
+        // Điện thoại: bề rộng cột cố định (compactCols) — cột tên lấy phần còn lại
+        tableLayout={compact ? "fixed" : undefined}
         pagination={false}
         scroll={compact ? undefined : { x: "max-content" }}
       />

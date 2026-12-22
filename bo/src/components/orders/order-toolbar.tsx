@@ -1,27 +1,47 @@
 import { SearchOutlined } from "@ant-design/icons";
-import { Button, DatePicker, Flex, Input, Select } from "antd";
+import { Button, DatePicker, Flex, Grid, Input, Select } from "antd";
 import dayjs from "dayjs";
-import { defaultOrderFilters, type OrderFilters } from "@/lib/orders/filters";
+import { useState } from "react";
+import { FilterButton } from "@/components/filter-sheet";
+import { OrderFilterSheet } from "@/components/orders/order-filter-sheet";
+import { activeFilters, defaultOrderFilters, SORTS, type OrderFilters } from "@/lib/orders/filters";
 import { paymentStateMeta, type PaymentState } from "@/lib/orders/labels";
 
-type Props = { filters: OrderFilters; onChange: (f: OrderFilters) => void };
+type Props = { filters: OrderFilters; onChange: (f: OrderFilters) => void; count: number };
 
-// Hàng lọc phụ dưới tab trạng thái: tìm kiếm, thanh toán, khoảng ngày đặt, sắp xếp
-export function OrderToolbar({ filters, onChange }: Props) {
+// Hàng lọc phụ dưới tab trạng thái: tìm kiếm, thanh toán, khoảng ngày đặt, sắp xếp.
+// Điện thoại: ô tìm + nút Lọc (số bộ lọc đang bật) mở bảng lọc từ dưới lên — không chiếm 4 hàng màn hình
+export function OrderToolbar({ filters, onChange, count }: Props) {
+  const mobile = Grid.useBreakpoint().sm === false;
+  const [sheet, setSheet] = useState(false);
   const set = (patch: Partial<OrderFilters>) => onChange({ ...filters, ...patch });
   const dirty = filters.q || filters.payment || filters.range;
+  const search = (
+    <Input
+      allowClear
+      prefix={<SearchOutlined style={{ color: "#6b6b6b" }} />}
+      placeholder={mobile ? "Mã đơn, tên khách, SĐT…" : "Mã đơn, mã vận đơn, tên khách hoặc SĐT…"}
+      aria-label="Tìm đơn hàng"
+      value={filters.q}
+      onChange={(e) => set({ q: e.target.value })}
+      style={{ flex: "1 1 260px", minWidth: 0 }}
+    />
+  );
+
+  if (mobile) {
+    const n = activeFilters(filters);
+    return (
+      <Flex gap={8} align="center">
+        {search}
+        <FilterButton active={n} onClick={() => setSheet(true)} />
+        <OrderFilterSheet open={sheet} onClose={() => setSheet(false)} filters={filters} onChange={onChange} count={count} />
+      </Flex>
+    );
+  }
 
   return (
     <Flex wrap gap={12} align="center">
-      <Input
-        allowClear
-        prefix={<SearchOutlined style={{ color: "#6b6b6b" }} />}
-        placeholder="Mã đơn, mã vận đơn, tên khách hoặc SĐT…"
-        aria-label="Tìm đơn hàng"
-        value={filters.q}
-        onChange={(e) => set({ q: e.target.value })}
-        style={{ flex: "1 1 260px" }}
-      />
+      {search}
       <Select<PaymentState>
         allowClear
         placeholder="Thanh toán"
@@ -44,17 +64,7 @@ export function OrderToolbar({ filters, onChange }: Props) {
         ]}
         style={{ flex: "1 1 240px", maxWidth: 300 }}
       />
-      <Select<OrderFilters["sort"]>
-        aria-label="Sắp xếp"
-        value={filters.sort}
-        onChange={(sort) => set({ sort })}
-        options={[
-          { value: "newest", label: "Mới đặt nhất" },
-          { value: "ready-soon", label: "Sắp tới hạn làm" },
-          { value: "total-desc", label: "Giá trị cao nhất" },
-        ]}
-        style={{ flex: "1 1 150px", maxWidth: 220 }}
-      />
+      <Select<OrderFilters["sort"]> aria-label="Sắp xếp" value={filters.sort} onChange={(sort) => set({ sort })} options={SORTS} style={{ flex: "1 1 150px", maxWidth: 220 }} />
       {dirty && (
         <Button type="link" onClick={() => onChange({ ...defaultOrderFilters, status: filters.status, sort: filters.sort })} style={{ paddingInline: 4 }}>
           Xóa bộ lọc

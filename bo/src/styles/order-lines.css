@@ -51,15 +51,32 @@
   border-radius: 12px;
   text-align: center;
 }
-/* Màn hẹp: tên chiếm hàng trên, số lượng / thành tiền / xóa xuống hàng dưới */
+/* Màn hẹp: ảnh + tên hàng trên; số lượng thẳng cột với tên, thành tiền + xóa bên phải ở hàng dưới */
 @media (max-width: 575px) {
   .order-line {
-    grid-template-columns: 44px minmax(0, 1fr) auto 32px;
+    grid-template-columns: 44px 104px minmax(0, 1fr) 40px;
     grid-template-areas:
       "thumb main main main"
-      "qty qty total remove";
+      ". qty total remove";
+    row-gap: 8px;
+    column-gap: 10px;
+    padding: 10px;
+    align-items: start;
   }
-  .order-line-qty {
-    max-width: 128px;
+  /* Ảnh 44px cùng tâm với ô chọn 40px (dòng Đơn giá nằm dưới không kéo lệch) */
+  .order-line-main {
+    padding-top: 2px;
+  }
+  .order-line-qty,
+  .order-line-total,
+  .order-line-remove {
+    align-self: center;
+    padding-top: 0;
+    margin-top: 0;
+  }
+  /* Hai nút thêm chia đều bề ngang */
+  .order-line-add > .ant-btn {
+    flex: 1 1 0;
+    min-width: 0;
   }
 }

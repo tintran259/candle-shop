@@ -136,3 +136,27 @@ it('chuyến giao: tạo, sửa thứ tự / trạng thái, danh sách, xóa; đ
   await t.post('/api/admin/reset', { confirm: 'XÓA HẾT' }).expect(204);
   expect((await t.get('/api/admin/delivery/trips').expect(200)).body).toEqual([]);
 });
+
+it('kết thúc chuyến khi đơn còn Đang giao: trả về Chờ giao, bỏ lượt giao + phí lượt đó, không tính lượt hỏng; đơn vị khác / sai trạng thái 400', async () => {
+  const toReady = async () => {
+    const o = (await t.post('/api/admin/orders', order()).expect(201)).body.order;
+    for (let i = 0; i < 3; i++) await t.post(`/api/admin/orders/${o.id}/advance`).expect(200);
+    return o.id as string;
+  };
+  const id = await toReady();
+  await t.post(`/api/admin/orders/${id}/unship`).expect(400); // đang Chờ giao
+  await t.post(`/api/admin/orders/${id}/ship`, { carrierId: 'self', cost: 10000 }).expect(200);
+  const back = (await t.post(`/api/admin/orders/${id}/unship`).expect(200)).body;
+  expect(back).toMatchObject({ status: 'ready' });
+  expect(back.shipment).toBeUndefined();
+  expect(back.shippingCost ?? 0).toBe(0);
+  expect(back.deliveryAttempts ?? 0).toBe(0);
+  expect(back.history.at(-1)).toMatchObject({ status: 'ready', kind: 'delivery' });
+  // Giao lại được như đơn Chờ giao
+  await t.post(`/api/admin/orders/${id}/ship`, { carrierId: 'self' }).expect(200);
+
+  await t.put('/api/admin/settings', { ...settings({}), carriers: [...settings({}).carriers, { id: 'ghn', name: 'GHN', requireCode: false, enabled: true }] }).expect(200);
+  const other = await toReady();
+  await t.post(`/api/admin/orders/${other}/ship`, { carrierId: 'ghn' }).expect(200);
+  await t.post(`/api/admin/orders/${other}/unship`).expect(400);
+});

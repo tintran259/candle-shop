@@ -1,10 +1,9 @@
-import { DownloadOutlined, SearchOutlined, SwapOutlined } from "@ant-design/icons";
-import { App, Button, Card, Col, DatePicker, Flex, Input, Pagination, Row, Select, Statistic, Typography } from "antd";
-import dayjs from "dayjs";
+import { DownloadOutlined, SwapOutlined } from "@ant-design/icons";
+import { App, Button, Card, Col, Flex, Grid, Pagination, Row, Statistic, Typography } from "antd";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { MaterialSelect } from "@/components/inventory/material-select";
 import { MovementList } from "@/components/inventory/movement-list";
+import { MovementToolbar } from "@/components/inventory/movement-toolbar";
 import { MovementModal, type ManualMovement } from "@/components/inventory/movement-modal";
 import { ListPageSkeleton, ToolbarSkeleton } from "@/components/skeletons";
 import { useInventory } from "@/hooks/use-inventory";
@@ -23,6 +22,7 @@ export function StockMovementsPage() {
   const { message } = App.useApp();
   const api = useInventory();
   const navigate = useNavigate();
+  const phone = Grid.useBreakpoint().sm === false;
   const [params] = useSearchParams();
   const type = (movementTypes as string[]).includes(params.get("type") ?? "") ? (params.get("type") as MovementType) : undefined;
   const filters: MovementFilters = {
@@ -72,9 +72,11 @@ export function StockMovementsPage() {
           <Button icon={<DownloadOutlined />} disabled={!items.length} onClick={() => exportMovementsXlsx(items, api.materials)}>
             Xuất Excel
           </Button>
-          <Button type="primary" icon={<SwapOutlined />} onClick={() => setMoving({})}>
-            Ghi phiếu kho
-          </Button>
+          <div className="mobile-dock">
+            <Button type="primary" icon={<SwapOutlined />} onClick={() => setMoving({})}>
+              Ghi phiếu kho
+            </Button>
+          </div>
         </Flex>
       </Flex>
 
@@ -91,47 +93,8 @@ export function StockMovementsPage() {
         ))}
       </Row>
 
-      <Card>
-        <Flex gap={12} wrap role="search" aria-label="Lọc phiếu kho">
-          <Input
-            allowClear
-            prefix={<SearchOutlined />}
-            placeholder="Tìm nguyên liệu, ghi chú, mã đơn, mã mẻ…"
-            aria-label="Tìm phiếu kho"
-            defaultValue={filters.q}
-            onChange={(e) => setFilter({ q: e.target.value || null })}
-            style={{ flex: "1 1 260px" }}
-          />
-          <Select
-            allowClear
-            placeholder="Mọi loại phiếu"
-            aria-label="Loại phiếu"
-            value={filters.type}
-            onChange={(v?: MovementType) => setFilter({ type: v ?? null })}
-            options={movementTypes.map((t) => ({ value: t, label: movementLabels[t] }))}
-            style={{ width: 170 }}
-          />
-          <div style={{ width: 220 }}>
-            <MaterialSelect
-              materials={api.materials}
-              allowNone={false}
-              ariaLabel="Nguyên liệu"
-              placeholder="Mọi nguyên liệu"
-              allowClear
-              value={filters.materialId}
-              onChange={(v) => setFilter({ material: v || null })}
-              style={{ width: "100%" }}
-            />
-          </div>
-          <DatePicker.RangePicker
-            aria-label="Khoảng ngày"
-            format="DD/MM/YYYY"
-            value={filters.from && filters.to ? [dayjs(filters.from), dayjs(filters.to)] : null}
-            onChange={(r) => setFilter({ from: r?.[0]?.format("YYYY-MM-DD") ?? null, to: r?.[1]?.format("YYYY-MM-DD") ?? null })}
-            style={{ width: 250 }}
-          />
-          {filtered && <Button onClick={() => setFilter({ type: null, material: null, from: null, to: null, q: null })}>Xóa bộ lọc</Button>}
-        </Flex>
+      <Card styles={{ body: { padding: phone ? 12 : 24 } }}>
+        <MovementToolbar filters={filters} setFilter={setFilter} materials={api.materials} count={items.length} />
       </Card>
 
       <Card styles={{ body: { paddingTop: 4 } }}>
@@ -144,7 +107,7 @@ export function StockMovementsPage() {
           empty={filtered ? "Không có phiếu khớp bộ lọc." : undefined}
         />
         {items.length > 0 && (
-          <Flex justify="flex-end" style={{ marginTop: 16 }}>
+          <Flex justify="center" style={{ marginTop: 16 }}>
             <Pagination {...pager.paginationProps(items.length, "phiếu")} />
           </Flex>
         )}

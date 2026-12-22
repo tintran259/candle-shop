@@ -1,5 +1,6 @@
 import { EyeInvisibleOutlined, PlusOutlined, SearchOutlined } from "@ant-design/icons";
-import { Button, Card, Empty, Flex, Input, Select, Table, Tag, Typography } from "antd";
+import { Button, Card, Empty, Flex, Grid, Input, Select, Table, Tag, Typography } from "antd";
+import { FilterButton, FilterField, FilterSheet } from "@/components/filter-sheet";
 import { useMemo, useState } from "react";
 import { CategoriesSkeleton } from "@/components/skeletons";
 import { ScentDrawer } from "@/components/scents/scent-drawer";
@@ -10,6 +11,7 @@ import { imageUrl } from "@/lib/craft/image-url";
 import { formatNumber } from "@/lib/format";
 import { familyName, productsOfScent, SCENT_FAMILIES, type Scent } from "@/lib/scents/types";
 import { useTitle } from "@/lib/use-title";
+import { PageHeader } from "@/components/page-header";
 
 const plain = (s = "") =>
   s
@@ -31,6 +33,8 @@ export function ScentsPage() {
   const [show, setShow] = useState<Show>("all");
   // undefined: drawer đóng; null: thêm mới
   const [editing, setEditing] = useState<Scent | null | undefined>(undefined);
+  const phone = Grid.useBreakpoint().sm === false;
+  const [sheet, setSheet] = useState(false);
   const oilNames = useMemo(() => new Map(materials.map((m) => [m.id, m.name])), [materials]);
 
   const shown = useMemo(() => {
@@ -45,22 +49,50 @@ export function ScentsPage() {
 
   if (loading) return <CategoriesSkeleton />;
 
+  const familySelect = (
+    <Select
+      allowClear
+      aria-label="Lọc nhóm hương"
+      placeholder="Mọi nhóm hương"
+      value={family}
+      onChange={setFamily}
+      options={SCENT_FAMILIES.map((f) => ({ value: f.id, label: f.name }))}
+      style={phone ? undefined : { width: 180 }}
+    />
+  );
+  const showSelect = (
+    <Select<Show>
+      aria-label="Lọc trạng thái"
+      value={show}
+      onChange={setShow}
+      options={[
+        { value: "all", label: "Mọi trạng thái" },
+        { value: "shown", label: "Đang hiện trên web" },
+        { value: "hidden", label: "Đang ẩn" },
+      ]}
+      style={phone ? undefined : { width: 180 }}
+    />
+  );
+
   return (
     <Flex vertical gap={16}>
-      <Flex justify="space-between" align="flex-end" wrap gap={16}>
-        <div>
-          <Typography.Title level={3} style={{ marginBottom: 4 }}>
-            Mùi hương
-          </Typography.Title>
-          <Typography.Text type="secondary">Giới thiệu từng mùi trên trang web “Mùi hương”. Chọn tinh dầu trong Kho để web tự hiện các mẫu nến đang bán có mùi này.</Typography.Text>
-        </div>
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing(null)}>
-          Thêm mùi hương
-        </Button>
-      </Flex>
+      <PageHeader
+        title="Mùi hương"
+        description={<>Giới thiệu từng mùi trên trang web “Mùi hương”. Chọn tinh dầu trong Kho để web tự hiện các mẫu nến đang bán có mùi này.</>}
+        actions={
+          <>
+            <div className="mobile-dock">
+              <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing(null)}>
+                Thêm mùi hương
+              </Button>
+            </div>
+          </>
+        }
+      />
 
       <Card styles={{ body: { padding: 12 } }}>
-        <Flex gap={8} wrap>
+        {/* Điện thoại: ô tìm + nút Lọc (nhóm hương, trạng thái trong bảng lọc từ dưới lên) */}
+        <Flex gap={8} wrap={!phone} align="center">
           <Input
             allowClear
             prefix={<SearchOutlined />}
@@ -68,28 +100,32 @@ export function ScentsPage() {
             aria-label="Tìm mùi hương"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            style={{ flex: "1 1 240px", maxWidth: 360 }}
+            style={{ flex: "1 1 240px", maxWidth: phone ? undefined : 360, minWidth: 0 }}
           />
-          <Select
-            allowClear
-            aria-label="Lọc nhóm hương"
-            placeholder="Mọi nhóm hương"
-            value={family}
-            onChange={setFamily}
-            options={SCENT_FAMILIES.map((f) => ({ value: f.id, label: f.name }))}
-            style={{ width: 180 }}
-          />
-          <Select<Show>
-            aria-label="Lọc trạng thái"
-            value={show}
-            onChange={setShow}
-            options={[
-              { value: "all", label: "Mọi trạng thái" },
-              { value: "shown", label: "Đang hiện trên web" },
-              { value: "hidden", label: "Đang ẩn" },
-            ]}
-            style={{ width: 180 }}
-          />
+          {phone ? (
+            <>
+              <FilterButton active={[family, show !== "all"].filter(Boolean).length} onClick={() => setSheet(true)} />
+              <FilterSheet
+                open={sheet}
+                onClose={() => setSheet(false)}
+                title="Lọc mùi hương"
+                result={`${formatNumber(shown.length)} mùi hương`}
+                active={[family, show !== "all"].filter(Boolean).length}
+                onClear={() => {
+                  setFamily(undefined);
+                  setShow("all");
+                }}
+              >
+                <FilterField label="Nhóm hương">{familySelect}</FilterField>
+                <FilterField label="Trạng thái">{showSelect}</FilterField>
+              </FilterSheet>
+            </>
+          ) : (
+            <>
+              {familySelect}
+              {showSelect}
+            </>
+          )}
         </Flex>
         <Typography.Text type="secondary" style={{ display: "block", marginTop: 8, fontSize: 13 }}>
           {shown.length === scents.length ? `${formatNumber(scents.length)} mùi hương` : `${formatNumber(shown.length)} / ${formatNumber(scents.length)} mùi hương`}
@@ -112,57 +148,102 @@ export function ScentsPage() {
             rowKey="id"
             dataSource={shown}
             pagination={false}
-            scroll={{ x: 720 }}
+            // Điện thoại: một mùi một thẻ (ảnh, tên, câu giới thiệu, nhóm · số mẫu nến · trạng thái), không dòng tiêu đề, không cuộn ngang
+            showHeader={!phone}
+            tableLayout={phone ? "fixed" : undefined}
+            scroll={phone ? undefined : { x: 720 }}
             onRow={(s) => ({ onClick: () => setEditing(s), style: { cursor: "pointer" } })}
-            columns={[
-              {
-                title: "Mùi hương",
-                key: "name",
-                render: (_, s) => (
-                  <Flex gap={12} align="center">
-                    {s.image ? (
-                      <img src={imageUrl(s.image, 96)} alt="" width={40} height={50} style={{ objectFit: "cover", borderRadius: 6, flex: "none" }} />
-                    ) : (
-                      <span aria-hidden style={{ width: 40, height: 50, borderRadius: 6, background: "#f3ece4", flex: "none" }} />
-                    )}
-                    <span>
-                      <Typography.Text strong>{s.name}</Typography.Text>
-                      {s.tagline && (
-                        <Typography.Text type="secondary" style={{ display: "block", fontSize: 12 }} ellipsis>
-                          {s.tagline}
-                        </Typography.Text>
-                      )}
-                    </span>
-                  </Flex>
-                ),
-              },
-              { title: "Nhóm", key: "family", width: 130, render: (_, s) => <Tag>{familyName(s.family)}</Tag> },
-              {
-                title: "Tinh dầu",
-                key: "oils",
-                render: (_, s) =>
-                  s.materialIds.length ? s.materialIds.map((id) => <Tag key={id}>{oilNames.get(id) ?? "Đã xóa khỏi Kho"}</Tag>) : <Typography.Text type="secondary">Chưa chọn</Typography.Text>,
-              },
-              { title: "Mẫu nến", key: "products", width: 90, align: "right", render: (_, s) => formatNumber(productsOfScent(s, products).length) },
-              {
-                title: "Trên web",
-                key: "published",
-                width: 110,
-                render: (_, s) =>
-                  s.published ? (
-                    <Tag color="green">Đang hiện</Tag>
-                  ) : (
-                    <Tag icon={<EyeInvisibleOutlined />} color="default">
-                      Ẩn
-                    </Tag>
-                  ),
-              },
-            ]}
+            columns={
+              phone
+                ? [{ key: "card", render: (_, s) => <ScentCard s={s} products={productsOfScent(s, products).length} /> }]
+                : [
+                    {
+                      title: "Mùi hương",
+                      key: "name",
+                      render: (_, s) => (
+                        <Flex gap={12} align="center">
+                          {s.image ? (
+                            <img src={imageUrl(s.image, 96)} alt="" width={40} height={50} style={{ objectFit: "cover", borderRadius: 6, flex: "none" }} />
+                          ) : (
+                            <span aria-hidden style={{ width: 40, height: 50, borderRadius: 6, background: "#f3ece4", flex: "none" }} />
+                          )}
+                          <span>
+                            <Typography.Text strong>{s.name}</Typography.Text>
+                            {s.tagline && (
+                              <Typography.Text type="secondary" style={{ display: "block", fontSize: 12 }} ellipsis>
+                                {s.tagline}
+                              </Typography.Text>
+                            )}
+                          </span>
+                        </Flex>
+                      ),
+                    },
+                    { title: "Nhóm", key: "family", width: 130, render: (_, s) => <Tag>{familyName(s.family)}</Tag> },
+                    {
+                      title: "Tinh dầu",
+                      key: "oils",
+                      render: (_, s) =>
+                        s.materialIds.length ? s.materialIds.map((id) => <Tag key={id}>{oilNames.get(id) ?? "Đã xóa khỏi Kho"}</Tag>) : <Typography.Text type="secondary">Chưa chọn</Typography.Text>,
+                    },
+                    { title: "Mẫu nến", key: "products", width: 90, align: "right", render: (_, s) => formatNumber(productsOfScent(s, products).length) },
+                    {
+                      title: "Trên web",
+                      key: "published",
+                      width: 110,
+                      render: (_, s) =>
+                        s.published ? (
+                          <Tag color="green">Đang hiện</Tag>
+                        ) : (
+                          <Tag icon={<EyeInvisibleOutlined />} color="default">
+                            Ẩn
+                          </Tag>
+                        ),
+                    },
+                  ]
+            }
           />
         </Card>
       )}
 
       <ScentDrawer open={editing !== undefined} scent={editing ?? null} onClose={() => setEditing(undefined)} />
+    </Flex>
+  );
+}
+
+// Thẻ một mùi hương trên điện thoại
+function ScentCard({ s, products }: { s: Scent; products: number }) {
+  return (
+    <Flex gap={12} align="center" style={{ minWidth: 0 }}>
+      {s.image ? (
+        <img src={imageUrl(s.image, 96)} alt="" width={48} height={60} style={{ objectFit: "cover", borderRadius: 8, flex: "none" }} />
+      ) : (
+        <span aria-hidden style={{ width: 48, height: 60, borderRadius: 8, background: "#f3ece4", flex: "none" }} />
+      )}
+      <Flex vertical gap={4} style={{ flex: 1, minWidth: 0 }}>
+        <Typography.Text strong ellipsis>
+          {s.name}
+        </Typography.Text>
+        {s.tagline && (
+          <Typography.Text type="secondary" ellipsis style={{ fontSize: 12 }}>
+            {s.tagline}
+          </Typography.Text>
+        )}
+        <Flex gap={6} wrap align="center">
+          <Tag style={{ marginInlineEnd: 0 }}>{familyName(s.family)}</Tag>
+          {s.published ? (
+            <Tag color="green" style={{ marginInlineEnd: 0 }}>
+              Đang hiện
+            </Tag>
+          ) : (
+            <Tag icon={<EyeInvisibleOutlined />} style={{ marginInlineEnd: 0 }}>
+              Ẩn
+            </Tag>
+          )}
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            {formatNumber(products)} mẫu nến
+          </Typography.Text>
+        </Flex>
+      </Flex>
     </Flex>
   );
 }

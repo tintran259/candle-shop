@@ -68,7 +68,10 @@ export const theme: ThemeConfig = {
     Tabs: { itemColor: text.secondary, titleFontSize: 15 },
     Drawer: { colorBgElevated: brand.page, footerPaddingBlock: 16, footerPaddingInline: 24 },
     Tag: { defaultBg: brand.emberLight, defaultColor: brand.emberDark },
-    Segmented: { itemSelectedBg: "#fff", trackBg: brand.page, borderRadius: 999, borderRadiusSM: 999 },
+    // Rãnh đậm hơn nền trang / drawer (#f6f6f3) một chút — trước đây trùng màu nên chỉ thấy viên trắng, mất viền ngoài
+    Segmented: { itemSelectedBg: "#fff", trackBg: "#ebe9e3", borderRadius: 999, borderRadiusSM: 999 },
     Progress: { remainingColor: brand.page },
+    // Khung thông báo: một kiểu cho mọi nơi (styles/alerts.css)
+    Alert: { withDescriptionPadding: "12px 16px", defaultPadding: "8px 12px", withDescriptionIconSize: 18 },
   },
 };

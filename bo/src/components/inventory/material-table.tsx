@@ -10,7 +10,8 @@ import { formatNumber, formatUnitCost } from "@/lib/format";
 import { isMade } from "@/lib/inventory/production";
 import { categoryLabels, materialLevel, type Usage } from "@/lib/inventory/stock";
 import type { Material } from "@/lib/inventory/types";
-import { compactColumns, useCompactTable } from "@/components/compact-columns";
+import { useCompactTable } from "@/components/compact-columns";
+import { MaterialCard } from "@/components/inventory/material-card";
 
 type Props = {
   items: Material[];
@@ -27,7 +28,7 @@ type Props = {
 
 const barColor = { out: "#ff7875", low: "#ffc069", ok: "#95de64", untracked: "#d9d9d9" } as const;
 
-// Bảng nguyên liệu — bấm dòng để mở chi tiết; nút + để ghi nhận nhập kho nhanh
+// Bảng nguyên liệu — bấm dòng để mở chi tiết; nút + để ghi nhận nhập kho nhanh. Điện thoại: thẻ gọn (MaterialCard)
 function MaterialTableView({ items, usage, unsaved, held, pagination, onOpen, onReceive }: Props) {
   const compact = useCompactTable();
   const columns: TableProps<Material>["columns"] = [
@@ -35,7 +36,7 @@ function MaterialTableView({ items, usage, unsaved, held, pagination, onOpen, on
       title: "Nguyên liệu",
       key: "name",
       render: (_, m) => (
-        <Flex align="center" gap={12} style={{ minWidth: compact ? 0 : 220 }}>
+        <Flex align="center" gap={12} style={{ minWidth: 220 }}>
           <MaterialAvatar item={m} />
           <Flex vertical style={{ minWidth: 0 }}>
             <Typography.Link strong onClick={() => onOpen(m.id)}>
@@ -163,11 +164,20 @@ function MaterialTableView({ items, usage, unsaved, held, pagination, onOpen, on
     },
   ];
 
+  // Điện thoại: mỗi nguyên liệu một thẻ (material-card.tsx), không dòng tiêu đề; bảng cố định bề ngang để tên dài không đẩy tràn
+  const cardColumns: TableProps<Material>["columns"] = [
+    {
+      key: "card",
+      render: (_, m) => <MaterialCard m={m} held={held.get(m.id)} draftOnly={!usage.get(m.id)?.length && !!unsaved.get(m.id)?.length} onReceive={() => onReceive({ materialId: m.id, type: "in" })} />,
+    },
+  ];
+
   return (
     <Table
       rowKey="id"
-      // Điện thoại: tồn kho hiện dưới tên, giữ nút nhập thêm / mở
-      columns={compact ? compactColumns(columns, "name", ["stock"], ["actions"]) : columns}
+      columns={compact ? cardColumns : columns}
+      showHeader={!compact}
+      tableLayout={compact ? "fixed" : undefined}
       dataSource={items}
       pagination={pagination}
       scroll={compact ? undefined : { x: "max-content" }}

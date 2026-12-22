@@ -106,6 +106,48 @@
   outline: 2px solid #b5652e;
   outline-offset: 2px;
 }
+/* Điện thoại: các ô "Cần nhập thêm" thành dải cuộn ngang (components/inventory/restock-panel.tsx) */
+.restock-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 12px -14px 0;
+  padding: 0 14px 2px;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 14px;
+  scrollbar-width: none;
+}
+.restock-strip::-webkit-scrollbar {
+  display: none;
+}
+.restock-strip-item {
+  flex: 0 0 min(240px, 78%);
+  scroll-snap-align: start;
+}
+.restock-strip .restock-tile {
+  height: 100%;
+  padding: 12px;
+}
+/* Thẻ nguyên liệu trong bảng Kho trên điện thoại (components/inventory/material-card.tsx) */
+.material-card {
+  min-width: 0;
+}
+.material-card-bar {
+  margin-top: 8px;
+  height: 4px;
+  border-radius: 999px;
+  background: #ececea;
+  overflow: hidden;
+}
+.material-card-bar > div {
+  height: 100%;
+}
+@media (max-width: 575px) {
+  .ant-table-cell:has(> .material-card) {
+    padding: 12px 8px !important;
+    overflow: hidden;
+  }
+}
 .restock-tile-arrow {
   transition: transform 0.2s ease-out;
 }

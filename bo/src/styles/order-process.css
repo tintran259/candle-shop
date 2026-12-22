@@ -1,0 +1,40 @@
+/* Thẻ tiến trình đầu chi tiết đơn (components/orders/order-process.tsx) */
+.order-process {
+  padding: 24px;
+}
+.process-meta {
+  column-gap: 16px;
+  row-gap: 4px;
+}
+
+@media (max-width: 575px) {
+  .order-process {
+    padding: 16px;
+  }
+  /* Nút: hai nút một hàng, cùng chiều cao; nút bước tiếp theo lên đầu, chiếm cả hàng; nút lẻ cũng giãn hết hàng */
+  .process-actions {
+    width: 100%;
+  }
+  .process-actions > .ant-btn {
+    flex: 1 1 calc(50% - 4px);
+    min-width: 0;
+  }
+  .process-actions > .process-main {
+    flex-basis: 100%;
+    order: -1;
+  }
+
+  /* 6 bước nằm ngang: chữ nhỏ, chỉ ngày; tên bước dài ("Thanh toán") xuống 2 dòng thay vì dính sang bước bên */
+  .process-steps-compact .ant-steps-item-title {
+    font-size: 11px !important;
+    line-height: 1.25 !important;
+    white-space: normal !important;
+    text-align: center;
+    padding-inline: 1px;
+  }
+  .process-steps-compact .ant-steps-item-content,
+  .process-steps-compact .ant-steps-item-description {
+    font-size: 11px !important;
+    white-space: nowrap;
+  }
+}

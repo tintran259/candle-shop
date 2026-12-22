@@ -1,22 +1,25 @@
 import { SearchOutlined } from "@ant-design/icons";
-import { App, Button, Card, Col, Empty, Flex, Input, Row, Segmented, Statistic, Typography } from "antd";
+import { App, Button, Card, Empty, Flex, Grid, Input, Segmented } from "antd";
 import { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { CancelledDrawer } from "@/components/cancelled/cancelled-drawer";
 import { CancelledTable } from "@/components/cancelled/cancelled-table";
 import { CancelledSkeleton } from "@/components/skeletons";
+import { StatStrip } from "@/components/stat-strip";
 import { useCancelledProducts } from "@/hooks/use-cancelled-products";
 import { applyFilters, defaultFilters, statusMeta, type CancelledFilters } from "@/lib/cancelled/labels";
 import { cancelledStatuses, type CancelledProduct } from "@/lib/cancelled/types";
 import { useDrawerTarget, useOpenParam } from "@/lib/use-open-param";
 import { usePageQuery } from "@/lib/use-page-query";
 import { useTitle } from "@/lib/use-title";
+import { PageHeader } from "@/components/page-header";
 
 // Nến thủ công đã làm xong nhưng đơn bị hủy — tự sinh khi hủy đơn, admin tạo sản phẩm trưng bày hoặc bỏ đi
 export function CancelledProductsPage() {
   useTitle("Sản phẩm hủy đơn");
   const { message } = App.useApp();
   const navigate = useNavigate();
+  const phone = Grid.useBreakpoint().sm === false;
   const api = useCancelledProducts();
   const { save } = api;
   const [filters, setFiltersState] = useState<CancelledFilters>(defaultFilters);
@@ -48,28 +51,13 @@ export function CancelledProductsPage() {
   const stats = [{ label: "Tổng sản phẩm", value: api.items.length }, ...cancelledStatuses.map((s) => ({ label: statusMeta[s].label, value: count(s) }))];
 
   return (
-    <Flex vertical gap={16}>
-      <Flex justify="space-between" align="flex-end" wrap gap={16}>
-        <div>
-          <Typography.Title level={3} style={{ marginBottom: 4 }}>
-            Sản phẩm hủy đơn
-          </Typography.Title>
-          <Typography.Text type="secondary">Nến thủ công đã làm xong nhưng đơn bị hủy. Chỉ quản lý ở BO, không hiện trên web.</Typography.Text>
-        </div>
-      </Flex>
+    <Flex vertical gap={phone ? 12 : 16}>
+      <PageHeader title="Sản phẩm hủy đơn" description={<>Nến thủ công đã làm xong nhưng đơn bị hủy. Chỉ quản lý ở BO, không hiện trên web.</>} />
 
-      <Row gutter={[16, 16]}>
-        {stats.map((s) => (
-          <Col key={s.label} xs={12} lg={6}>
-            <Card>
-              <Statistic title={s.label} value={s.value} />
-            </Card>
-          </Col>
-        ))}
-      </Row>
+      <StatStrip stats={stats} label="Tổng quan sản phẩm hủy đơn" />
 
-      <Card styles={{ body: { padding: 16 } }}>
-        <Flex wrap gap={12} align="center">
+      <Card styles={{ body: { padding: phone ? 12 : 16 } }}>
+        <Flex wrap gap={phone ? 10 : 12} align="center">
           <div style={{ maxWidth: "100%", overflowX: "auto" }}>
             <Segmented<CancelledFilters["status"]>
               value={filters.status}
@@ -85,7 +73,7 @@ export function CancelledProductsPage() {
             aria-label="Tìm sản phẩm hủy đơn"
             value={filters.q}
             onChange={(e) => setFilters({ ...filters, q: e.target.value })}
-            style={{ flex: "1 1 240px" }}
+            style={{ flex: "1 1 240px", minWidth: 0 }}
           />
         </Flex>
       </Card>

@@ -1241,6 +1241,12 @@ Tăng `deliveryAttempts`; lịch sử ghi "Lần 1/3: …". Đủ số lần gia
 
 Giao lại, `delivery_failed` → `shipping`. **Trả về 200:** `Order`.
 
+### `POST /admin/orders/:id/unship`
+
+Trả về Chờ giao, `shipping` → `ready` — dùng khi **Kết thúc chuyến** ở trang Giao đơn mà đơn chưa giao. Chỉ đơn đang giao bằng **Shop tự giao** (`shipment.carrierId = "self"`). Bỏ lượt giao hiện tại (`shipment`), trừ phí lượt đó khỏi `shippingCost`; **không** tăng `deliveryAttempts`. Lịch sử (`kind: "delivery"`) ghi "Chưa giao — kết thúc chuyến, trả về Chờ giao".
+
+**Lỗi:** 400 đơn không ở Đang giao, hoặc `"Chỉ trả về Chờ giao được đơn Shop tự giao."`. **Trả về 200:** `Order`.
+
 ### `POST /admin/orders/:id/return`
 
 Cho hoàn về, `delivery_failed` → `returning`. **Trả về 200:** `Order`.

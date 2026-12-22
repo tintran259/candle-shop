@@ -1,4 +1,5 @@
-import { App as AntdApp, ConfigProvider } from "antd";
+import { App as AntdApp, ConfigProvider, Grid } from "antd";
+import { useMemo } from "react";
 import { NotifyBridge } from "@/lib/notify";
 import viVN from "antd/locale/vi_VN";
 import { createBrowserRouter, redirect, RouterProvider } from "react-router";
@@ -68,10 +69,17 @@ const router = createBrowserRouter([
 ]);
 
 export function App() {
+  // Ô nhập / nút cao 36px trên máy tính, 40px trên điện thoại (dễ chạm) — nút cùng chiều cao ở styles/controls.css
+  const mobile = Grid.useBreakpoint().md === false;
+  // Thông báo (message) trên điện thoại: chữ nhỏ, đệm mỏng — một dòng gọn, không che nửa màn hình
+  const themed = useMemo(
+    () => (mobile ? { ...theme, token: { ...theme.token, controlHeight: 40 }, components: { ...theme.components, Message: { contentPadding: "6px 12px", fontSize: 13, fontSizeLG: 14 } } } : theme),
+    [mobile],
+  );
   return (
-    <ConfigProvider theme={theme} locale={viVN}>
+    <ConfigProvider theme={themed} locale={viVN}>
       {/* Thông báo nằm dưới vạch header của drawer (~57px) — không che nút đóng và tiêu đề */}
-      <AntdApp message={{ top: 72 }}>
+      <AntdApp message={{ top: mobile ? 64 : 72, maxCount: 2 }}>
         <NotifyBridge />
         <RouterProvider router={router} />
       </AntdApp>

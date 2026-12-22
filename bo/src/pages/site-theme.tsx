@@ -69,15 +69,7 @@ export function SiteThemePage() {
       await (kind === "draft" ? themes.saveDraft(theme.id, clean) : themes.publish(theme.id, clean));
       setEdited(null);
       setVersion((v) => v + 1);
-      message.success(
-        kind === "draft"
-          ? "Đã lưu nháp"
-          : plan?.off
-            ? "Đã đăng — giao diện chưa lên web"
-            : notice
-              ? "Đã đăng — giao diện đang chờ tới thời gian áp dụng"
-              : "Đã đăng giao diện lên web",
-      );
+      message.success(kind === "draft" ? "Đã lưu nháp" : plan?.off ? "Đã đăng — giao diện chưa lên web" : notice ? "Đã đăng — giao diện đang chờ tới thời gian áp dụng" : "Đã đăng giao diện lên web");
     } catch (e) {
       message.error(uploadError(e));
     } finally {
@@ -162,12 +154,14 @@ export function SiteThemePage() {
             </Popconfirm>
           )}
           {dirty && <Button onClick={reload}>Hủy thay đổi</Button>}
-          <Button disabled={!dirty} loading={saving === "draft"} onClick={() => run("draft")}>
-            Lưu nháp
-          </Button>
-          <Button type="primary" disabled={!dirty && !theme.draft} loading={saving === "publish"} onClick={publish}>
-            Lưu và đăng lên web
-          </Button>
+          <div className="mobile-dock">
+            <Button disabled={!dirty} loading={saving === "draft"} onClick={() => run("draft")}>
+              Lưu nháp
+            </Button>
+            <Button type="primary" disabled={!dirty && !theme.draft} loading={saving === "publish"} onClick={publish}>
+              Lưu và đăng lên web
+            </Button>
+          </div>
         </Flex>
       </Flex>
 

@@ -48,6 +48,30 @@ Bấm một thông báo để mở đúng đơn hoặc đúng bộ lọc.
 - **Khung tải:** mỗi trang có skeleton đúng bố cục, chạy hết chiều rộng màn hình.
 - **Điện thoại (dưới 576px):** không trang nào cuộn ngang. Bảng Đơn hàng, Khách hàng, Mã giảm giá, đơn gần đây ở Tổng quan, Kho, Danh mục, lựa chọn Thủ công gộp cột phụ xuống dưới cột chính — mỗi dòng một ô gọn (vd đơn: mã, tổng tiền, khách, trạng thái, thanh toán, ngày làm xong), chỉ giữ công tắc và nút thao tác (`bo/src/components/compact-columns.tsx`). Bảng Đơn hàng trên điện thoại bỏ ô chọn in nhiều đơn. Màn cảm ứng nới vùng chạm của công tắc nhỏ, ô tích, nút sao chép, nút phân trang lên ~40px. Ô tiêu đề cột ghim (khi bảng cuộn ngang trên màn vừa) có nền, không lộ chữ cột khác.
 
+## Nút và thông báo
+
+Cập nhật 22/12/2026 (`bo/src/styles/controls.css`, `bo/src/App.tsx`):
+
+- **Một chiều cao cho mọi nút:** nút thường / chính / nguy hiểm / chỉ icon (cả nút trong hộp xác nhận, Popconfirm) cao bằng ô nhập — **36px trên máy tính, 40px trên điện thoại** (dưới 768px, theme `controlHeight` đổi theo màn hình nên ô nhập / ô chọn cũng 40px). `size="small"` / `"large"` không còn đổi chiều cao nút. Không áp cho nút chữ / link nằm trong dòng chữ, tab, nút OK của lịch chọn ngày. Trang Giao đơn bỏ chiều cao 44px riêng, dùng chung quy định này.
+- **Thông báo (message) trên điện thoại:** chữ 13px, đệm mỏng — một dòng gọn; cùng lúc tối đa 2 thông báo.
+- **Khung cảnh báo trong trang (Alert) — một kiểu cho mọi nơi** (`bo/src/styles/alerts.css` + token `Alert` ở `theme.ts`): bo góc 12px, tiêu đề 14px đậm, mô tả 13px, icon 18px, đệm 12px 16px. Nút kèm theo (vd "Chỉ xem các sản phẩm này") nằm bên phải trên máy tính; **trên điện thoại xuống hàng riêng dưới nội dung**, thẳng cột với chữ — trước đây nút chiếm bên phải làm chữ bị ép thành cột hẹp.
+
+## Mẫu dùng chung trên điện thoại
+
+Dưới 576px (`bo/src/styles/mobile.css`), dùng ở Đơn hàng, Sản phẩm trưng bày, Khách hàng (Lọc: loại khách, nhãn, sắp xếp), Kho nguyên liệu (Lọc: loại, sắp xếp — `components/inventory/inventory-toolbar.tsx`) và Thủ công (đầu trang + số liệu):
+
+- **Đầu trang:** bỏ dòng mô tả. Nút đầu trang trong `.page-actions`: nút chính cả hàng ở trên, các nút phụ chia đôi hàng dưới.
+- **Số liệu:** `components/stat-strip.tsx` (`StatStrip`) — máy tính thẻ lớn, điện thoại một dải thẻ nhỏ cuộn ngang. Ghi chú dưới số có màu theo `tone` (đỏ / cam / xám), số có thể tô màu (`color`, vd Hết hàng đỏ).
+- **Nhóm / trạng thái (Segmented)** nhiều mục thì cuộn ngang trong thẻ lọc.
+- **Đầu trang:** `components/page-header.tsx` (`PageHeader`: tiêu đề, mô tả ẩn trên điện thoại, nút trong `.page-actions`) — dùng ở Concept, Danh mục, Mùi hương, Sản phẩm hủy đơn, Cài đặt.
+- **Bảng thành thẻ:** Kho (`inventory/material-card.tsx`: tồn + trạng thái + ngưỡng, thanh mức tồn, nút **Nhập**), Mùi hương (ảnh, tên, câu giới thiệu, nhóm · trạng thái · số mẫu nến), Sản phẩm hủy đơn (sản phẩm + mã đơn · số lượng · trạng thái; bấm thẻ mở drawer có nút Tạo / Bỏ), Concept / Danh mục (cột cố định: tay kéo, tên + thời gian bán + số sản phẩm một hàng, công tắc "Web", Sửa / Xóa). Không dòng tiêu đề (trừ Concept / Danh mục), bảng `tableLayout="fixed"` để tên dài không đẩy tràn.
+- **Kho › Cần nhập thêm:** các ô thành dải cuộn ngang.
+- **Lọc:** Phiếu kho (Loại phiếu, Nguyên liệu, Từ ngày / Đến ngày — `inventory/movement-toolbar.tsx`), Mùi hương (Nhóm hương, Trạng thái).
+- **Nút xác nhận gắn đáy màn hình:** trên điện thoại (< 576px) nút chính của trang (Tạo đơn, Thêm sản phẩm / nguyên liệu / mùi hương / concept / danh mục / nguồn sỉ, Tạo mã, Viết bài, Thêm giao diện, Ghi phiếu kho, Lưu nháp / Đăng, Mặc định + Lưu cài đặt, Lưu Thủ công) bọc trong `<div className="mobile-dock">` — thanh cố định ở đáy, cuộn không đổi chỗ, nút chia đều chiều ngang, chừa vùng an toàn của máy. Trang có thanh này thì nội dung tự đệm đáy 84px (`.app-content:has(.mobile-dock)`); thanh "thay đổi chưa lưu" của Thủ công nằm ngay trên. Máy tính: `display: contents`, nút vẫn ở đầu trang như cũ. CSS ở `styles/mobile.css`.
+- **Cài đặt:** Mặc định + Lưu cài đặt nằm trên thanh đáy (điện thoại); dòng "Có thay đổi chưa lưu" chỉ hiện trên máy tính. Khối form (`FormSection`) đệm 16px. **Đơn vị vận chuyển** trên điện thoại: mỗi đơn vị là một thẻ — hàng 1 tên + nút xóa, hàng 2 link tra cứu, hàng 3 hai công tắc có chữ "Đang dùng" / "Bắt buộc mã vận đơn" (máy tính vẫn là một hàng, chữ ẩn).
+- **Phân trang** luôn ở giữa (mọi màn hình); trên điện thoại dòng "1–10 / 25 …" nằm hàng riêng, các nút trang một hàng bên dưới.
+- **Bộ lọc:** ô tìm + nút **Lọc** (huy hiệu số bộ lọc đang bật) → bảng lọc trượt từ dưới lên (`components/filter-sheet.tsx`: `FilterSheet`, `FilterField`, `FilterButton`); đổi là lọc ngay, nút **Xem n …** đóng bảng, **Xóa bộ lọc**.
+
 ## Kiểm thử
 
 Cách chạy và độ phủ chung ở [testing.md](../testing.md).

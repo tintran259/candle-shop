@@ -1,0 +1,120 @@
+/* Mẫu dùng chung trên điện thoại — docs/pages/common.md#điện-thoại */
+
+/* Dải số liệu cuộn ngang (components/stat-strip.tsx) — thẻ nhỏ thay các thẻ số liệu lớn */
+.stat-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  /* Thẳng mép với nút / thẻ trên dưới (không tràn ra sát mép màn hình); thẻ cuối bị cắt ở mép để biết còn cuộn được */
+  padding-bottom: 2px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.stat-strip::-webkit-scrollbar {
+  display: none;
+}
+.stat-chip {
+  flex: 0 0 auto;
+  min-width: 108px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff;
+  scroll-snap-align: start;
+}
+.stat-chip-label {
+  font-size: 12px;
+  color: #454545;
+  white-space: nowrap;
+}
+.stat-chip-value {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.stat-chip-note {
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.stat-chip-note-danger {
+  color: #cf1322;
+}
+.stat-chip-note-warning {
+  color: #d46b08;
+}
+.stat-chip-note-secondary {
+  color: #6b6b6b;
+  font-weight: 400;
+}
+
+/* Nút đầu trang (.page-actions): điện thoại — nút chính cả hàng ở trên, nút phụ chia đôi hàng dưới */
+@media (max-width: 575px) {
+  .page-actions {
+    width: 100%;
+  }
+  .page-actions > .ant-btn,
+  .page-actions > * {
+    flex: 1 1 calc(50% - 4px);
+    min-width: 0;
+  }
+  .page-actions > .ant-btn-variant-solid {
+    flex-basis: 100%;
+    order: -1;
+  }
+}
+
+/* Phân trang luôn ở giữa (mọi bảng, mọi màn hình) */
+.ant-table-wrapper .ant-table-pagination.ant-pagination {
+  justify-content: center;
+}
+
+/* Phân trang: dòng "1–10 / 25 …" lên hàng riêng, các nút trang canh giữa một hàng — không để mũi tên rớt xuống dòng lẻ */
+@media (max-width: 575px) {
+  .ant-pagination {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 8px;
+  }
+  .ant-pagination .ant-pagination-total-text {
+    flex-basis: 100%;
+    margin-inline-end: 0;
+    text-align: center;
+  }
+}
+
+/* Nút xác nhận của trang (.mobile-dock: Thêm…, Tạo đơn, Lưu / Mặc định…) — máy tính: nằm như thường trong đầu trang.
+   Điện thoại: thanh gắn cố định đáy màn hình, cuộn trang không đổi vị trí; nội dung chừa chỗ dưới để không bị che */
+.mobile-dock {
+  display: contents;
+}
+@media (max-width: 575px) {
+  .mobile-dock {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 90;
+    display: flex;
+    gap: 8px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    background: rgba(255, 255, 255, 0.97);
+    border-top: 1px solid #ece7df;
+    box-shadow: 0 -6px 20px rgba(60, 35, 15, 0.08);
+  }
+  .mobile-dock > * {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .mobile-dock .ant-btn {
+    width: 100%;
+  }
+  /* Thanh "thay đổi chưa lưu" (Thủ công) nằm trên thanh nút đáy */
+  .app-content:has(.mobile-dock) .save-bar {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  .app-content:has(.mobile-dock) {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important;
+  }
+}

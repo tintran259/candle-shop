@@ -6,6 +6,8 @@ import type { Geo, Trip } from "@/lib/delivery/types";
 import { createLocalStore, upsert, useLocalStore } from "@/lib/local-store";
 import type { Order, Shipment } from "@/lib/orders/types";
 import { patch } from "@/hooks/use-orders";
+import { staffName } from "@/lib/auth";
+import { orderAction } from "@/lib/orders/remote";
 
 // Trang Giao đơn: chuyến giao (/api/admin/delivery/trips) + tọa độ địa chỉ giao của đơn — docs/api.md#giao-đơn
 const store = createLocalStore<Trip[]>("bo-delivery-trips-v1", [], undefined, () => api<Trip[]>("GET", "/admin/delivery/trips"));
@@ -62,6 +64,21 @@ export function startTrip(trip: Trip, orders: Order[], { ship, redeliver }: Trip
   setTimeout(() => document.getElementById(`trip-${trip.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
   return shipped.length;
 }
+
+// Kết thúc chuyến mà đơn còn Đang giao (chưa Đã giao / Giao không được): trả về Chờ giao, bỏ lượt giao hiện tại (cả phí lượt đó),
+// không tính lượt giao hỏng — đơn trở lại danh sách Lập chuyến. BE: POST /admin/orders/:id/unship (chỉ đơn Shop tự giao)
+export const unship = (id: string) =>
+  patch(
+    id,
+    (o) => ({
+      ...o,
+      status: "ready",
+      shipment: undefined,
+      shippingCost: (o.shippingCost ?? 0) - (o.shipment?.cost ?? 0) || undefined,
+      history: [...o.history, { at: now(), kind: "delivery", status: "ready", note: "Chưa giao — kết thúc chuyến, trả về Chờ giao", by: staffName() }],
+    }),
+    () => orderAction(id, "POST", "unship"),
+  );
 
 export function useDeliveryTrips() {
   const { data: trips, loading } = useLocalStore(store);

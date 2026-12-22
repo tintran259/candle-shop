@@ -1,6 +1,5 @@
-import { UploadOutlined } from "@ant-design/icons";
-import { Alert, Button, Flex, Modal, Table, Tag, Typography, Upload } from "antd";
-import { useState } from "react";
+import { Alert, Button, Flex, Modal, Table, Tag, Typography } from "antd";
+import { useState, type ReactNode } from "react";
 import { useOrders } from "@/hooks/use-orders";
 import { useProducts } from "@/hooks/use-products";
 import { useSettings } from "@/hooks/use-settings";
@@ -89,7 +88,11 @@ function Results({ list }: { list: ImportResult[] }) {
   );
 }
 
-export function OrderImport() {
+// trigger: nút / mục menu mở hộp chọn file (máy tính: nút Nhập Excel; điện thoại: mục trong menu Excel)
+export function OrderImport({ trigger }: { trigger: (open: () => void) => ReactNode }) {
+  // Ô chọn file ẩn (callback ref vào state — gọi click từ nút / mục menu)
+  const [input, setInput] = useState<HTMLInputElement | null>(null);
+  const openPicker = () => input?.click();
   const ordersApi = useOrders();
   const { products } = useProducts();
   const { settings } = useSettings();
@@ -152,16 +155,20 @@ export function OrderImport() {
 
   return (
     <>
-      <Upload
+      <input
+        ref={setInput}
+        type="file"
+        hidden
         accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        showUploadList={false}
-        beforeUpload={(f) => {
-          void pick(f);
-          return false;
+        aria-label="Chọn file Excel đơn hàng"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          // Chọn lại cùng file vẫn nhận
+          e.target.value = "";
+          if (f) void pick(f);
         }}
-      >
-        <Button icon={<UploadOutlined />}>Nhập Excel</Button>
-      </Upload>
+      />
+      {trigger(openPicker)}
       <Modal open={!!file} title={`Nhập đơn từ Excel — ${file ?? ""}`} width={1040} onCancel={busy ? undefined : close} closable={!busy} maskClosable={false} footer={footer} destroyOnHidden>
         <Flex vertical gap={12}>
           {error && <Alert type="error" showIcon title={error} />}

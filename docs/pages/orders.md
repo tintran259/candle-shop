@@ -30,6 +30,12 @@
 - **Bảng:** mã đơn, khách, sản phẩm, ngày làm xong kèm cảnh báo hạn, thanh toán, trạng thái (kèm đơn vị vận chuyển và mã vận đơn), tổng tiền.
 - **Chọn nhiều đơn** bằng ô đầu dòng: hiện thanh "Đã chọn N đơn" với nút **In N đơn** (phiếu đơn hoặc nhãn giao hàng), **Xuất Excel** và **Bỏ chọn**. Bấm ô chọn không mở đơn. Đổi tab hoặc bộ lọc thì bỏ chọn.
 - **Xuất Excel** ở đầu trang: xuất danh sách đang lọc, xem [Xuất Excel](#xuất-excel).
+- **Trên điện thoại (dưới 576px):**
+  - Đầu trang: bỏ dòng mô tả; nút **Excel** (menu Xuất Excel / Tải file mẫu / Nhập Excel) + **Tạo đơn hàng** một hàng.
+  - Thẻ thống kê thành **dải thẻ nhỏ cuộn ngang** (`components/stat-strip.tsx`, xem [common.md](./common.md#mẫu-dùng-chung-trên-điện-thoại)).
+  - Bộ lọc: ô tìm + nút **Lọc** (số bộ lọc đang bật) → bảng lọc trượt từ dưới lên: Thanh toán, Ngày đặt (Hôm nay / 7 ngày qua / Tháng này + Từ ngày / Đến ngày), Sắp xếp; đổi là lọc ngay, nút **Xem n đơn** đóng bảng, **Xóa bộ lọc** (`components/orders/order-filter-sheet.tsx`).
+  - Mỗi đơn một thẻ: mã + tổng tiền, khách + SĐT, ảnh nhỏ + sản phẩm "1× Moon Morning, 2× …" (tối đa 2 dòng), địa chỉ giao (một dòng), trạng thái + thanh toán + "Xong 25/12 · Còn 3 ngày". Bảng không có dòng tiêu đề.
+- **Chi tiết đơn trên điện thoại** (thẻ tiến trình, `components/orders/order-process.tsx` + `styles/order-process.css`): nút bước tiếp theo cả hàng trên cùng, các nút phụ (Sửa đơn, Hủy đơn, Giao không thành…) hai nút một hàng; 6 bước **nằm ngang** (tên bước chữ nhỏ, chỉ ngày; dự kiến ghi "~25/12"); mốc Đặt / Làm xong / Còn thu cách nhau bằng khoảng trắng (bỏ dấu chấm bị lơ lửng khi xuống dòng).
 
 ## Hình thức thanh toán
 

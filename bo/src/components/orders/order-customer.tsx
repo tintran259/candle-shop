@@ -1,4 +1,16 @@
-import { CarOutlined, CopyOutlined, EditOutlined, EnvironmentOutlined, ExportOutlined, MailOutlined, MessageOutlined, PhoneOutlined, RightOutlined } from "@ant-design/icons";
+import {
+  BarcodeOutlined,
+  CalendarOutlined,
+  CarOutlined,
+  CopyOutlined,
+  EditOutlined,
+  EnvironmentOutlined,
+  ExportOutlined,
+  MailOutlined,
+  MessageOutlined,
+  PhoneOutlined,
+  RightOutlined,
+} from "@ant-design/icons";
 import { App, Avatar, Button, Divider, Flex, Tag, Typography } from "antd";
 import { Tooltip } from "@/components/tooltip";
 import dayjs from "dayjs";
@@ -98,9 +110,11 @@ export function CustomerSection({ order, api }: { order: Order; api: OrdersApi }
         <Button icon={<MessageOutlined />} href={`https://zalo.me/${phone}`} target="_blank" rel="noopener noreferrer" style={{ flex: 1 }}>
           Zalo
         </Button>
-        <Button icon={<MailOutlined />} href={`mailto:${customer.email}?subject=${encodeURIComponent(`Đơn ${order.code}`)}`} style={{ flex: 1 }}>
-          Email
-        </Button>
+        {customer.email && (
+          <Button icon={<MailOutlined />} href={`mailto:${customer.email}?subject=${encodeURIComponent(`Đơn ${order.code}`)}`} style={{ flex: 1 }}>
+            Email
+          </Button>
+        )}
       </Flex>
 
       <Flex vertical gap={14} style={{ marginTop: 16 }}>
@@ -114,9 +128,12 @@ export function CustomerSection({ order, api }: { order: Order; api: OrdersApi }
             </Tooltip>
           </Flex>
         </InfoRow>
-        <InfoRow icon={<MailOutlined />} label="Email">
-          <Typography.Text ellipsis>{customer.email}</Typography.Text>
-        </InfoRow>
+        {/* Khách không có email thì không hiện dòng trống */}
+        {customer.email && (
+          <InfoRow icon={<MailOutlined />} label="Email">
+            <Typography.Text ellipsis>{customer.email}</Typography.Text>
+          </InfoRow>
+        )}
       </Flex>
 
       <Divider style={{ margin: "18px 0 14px" }} />
@@ -126,52 +143,55 @@ export function CustomerSection({ order, api }: { order: Order; api: OrdersApi }
       <Flex vertical gap={14}>
         <InfoRow icon={<EnvironmentOutlined />} label="Địa chỉ nhận">
           <Typography.Text>{order.shippingAddress}</Typography.Text>
-          <Flex gap={4} style={{ marginTop: 4 }}>
-            <Button size="small" icon={<CopyOutlined />} onClick={() => copy(`${customer.name} – ${customer.phone} – ${order.shippingAddress}`, "thông tin giao hàng")}>
+          {/* Hai nút chia đều bề ngang cột nội dung (tối đa 360px) */}
+          <Flex gap={8} style={{ marginTop: 8, maxWidth: 360 }}>
+            <Button icon={<CopyOutlined />} onClick={() => copy(`${customer.name} – ${customer.phone} – ${order.shippingAddress}`, "thông tin giao hàng")} style={{ flex: 1 }}>
               Sao chép
             </Button>
-            <Button size="small" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(order.shippingAddress)}`} target="_blank" rel="noopener noreferrer">
+            <Button
+              icon={<EnvironmentOutlined />}
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(order.shippingAddress)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ flex: 1 }}
+            >
               Mở bản đồ
             </Button>
           </Flex>
         </InfoRow>
-        <Flex gap={16} wrap>
-          <InfoRow icon={null} label="Hình thức">
-            <Typography.Text>{shippingName(order)}</Typography.Text>
-          </InfoRow>
-          {(shipment || order.carrier) && (
-            <InfoRow icon={null} label="Vận chuyển">
-              <Typography.Text>{shipment?.carrier ?? order.carrier?.name}</Typography.Text>
-            </InfoRow>
+        {/* Hình thức + đơn vị vận chuyển gộp một dòng; mỗi dòng có icon để thẳng cột với Địa chỉ nhận */}
+        <InfoRow icon={<CarOutlined />} label="Hình thức giao">
+          <Typography.Text>
+            {shippingName(order)}
+            {(shipment || order.carrier) && <Typography.Text type="secondary"> · {shipment?.carrier ?? order.carrier?.name}</Typography.Text>}
+          </Typography.Text>
+        </InfoRow>
+        <InfoRow icon={<CalendarOutlined />} label="Ngày làm xong">
+          {editable ? (
+            <CapacityDatePicker
+              workshop={workshop}
+              candles={candles}
+              aria-label="Ngày làm xong"
+              format="DD/MM/YYYY"
+              allowClear={false}
+              value={dayjs(order.readyDate)}
+              disabledDate={(d) => d.isBefore(dayjs(), "day")}
+              onChange={(d) => {
+                if (!d || Array.isArray(d)) return;
+                api.reschedule(order.id, d.format("YYYY-MM-DD"));
+                // Ngày đã quá công suất: vẫn đổi (chỉ cảnh báo, không chặn), lịch đã tô đỏ ngày đầy
+                const day = workshop.at(d.format("YYYY-MM-DD"), candles);
+                if (day.over) message.warning(`Đã đổi sang ${d.format("DD/MM")} — ngày này vượt công suất: ${day.load}/${day.capacity} cây. Nhớ báo khách.`);
+                else message.success(`Đã đổi ngày làm xong sang ${d.format("DD/MM")} — nhớ báo khách.`);
+              }}
+              style={{ width: "100%", maxWidth: 200, marginTop: 4 }}
+            />
+          ) : (
+            <Typography.Text>{dayjs(order.readyDate).format("DD/MM/YYYY")}</Typography.Text>
           )}
-          <InfoRow icon={null} label="Ngày làm xong">
-            {editable ? (
-              <CapacityDatePicker
-                workshop={workshop}
-                candles={candles}
-                aria-label="Ngày làm xong"
-                format="DD/MM/YYYY"
-                allowClear={false}
-                size="small"
-                value={dayjs(order.readyDate)}
-                disabledDate={(d) => d.isBefore(dayjs(), "day")}
-                onChange={(d) => {
-                  if (!d || Array.isArray(d)) return;
-                  api.reschedule(order.id, d.format("YYYY-MM-DD"));
-                  // Ngày đã quá công suất: vẫn đổi (chỉ cảnh báo, không chặn), lịch đã tô đỏ ngày đầy
-                  const day = workshop.at(d.format("YYYY-MM-DD"), candles);
-                  if (day.over) message.warning(`Đã đổi sang ${d.format("DD/MM")} — ngày này vượt công suất: ${day.load}/${day.capacity} cây. Nhớ báo khách.`);
-                  else message.success(`Đã đổi ngày làm xong sang ${d.format("DD/MM")} — nhớ báo khách.`);
-                }}
-                style={{ width: 140 }}
-              />
-            ) : (
-              <Typography.Text>{dayjs(order.readyDate).format("DD/MM/YYYY")}</Typography.Text>
-            )}
-          </InfoRow>
-        </Flex>
+        </InfoRow>
         {shipment && (
-          <InfoRow icon={<CarOutlined />} label="Mã vận đơn">
+          <InfoRow icon={<BarcodeOutlined />} label="Mã vận đơn">
             <Flex align="center" gap={4} wrap>
               {shipment.trackingCode ? (
                 <>

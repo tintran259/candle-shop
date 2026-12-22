@@ -43,7 +43,7 @@ export function StopActions({ order: o, carrier, onFail }: { order: Order; carri
   };
 
   // Đã giao chỉ là nút chính khi đang đi giao (onFail); ở lộ trình vừa lập nút chính là Bắt đầu giao
-  const tap = { block: true, style: { height: 44 } } as const;
+  const tap = { block: true } as const;
   const buttons = [
     <MapsButton key="maps" address={o.shippingAddress} {...tap} />,
     o.customer.phone && (

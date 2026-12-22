@@ -1,10 +1,11 @@
-import { DownloadOutlined, EditOutlined, FileExcelOutlined, PlusOutlined } from "@ant-design/icons";
-import { Button, Card, Col, Empty, Flex, Row, Statistic, Tabs, Typography } from "antd";
+import { DownloadOutlined, PlusOutlined } from "@ant-design/icons";
+import { Button, Card, Empty, Flex, Grid, Tabs, Typography } from "antd";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { OrderCreateDrawer } from "@/components/orders/order-create-drawer";
 import { OrderDrawer } from "@/components/orders/order-drawer";
-import { OrderImport } from "@/components/orders/order-import";
+import { OrderPageActions } from "@/components/orders/order-page-actions";
+import { StatStrip } from "@/components/stat-strip";
 import { PrintHost, PrintMenu } from "@/components/orders/order-print";
 import { OrderTable } from "@/components/orders/order-table";
 import { OrderToolbar } from "@/components/orders/order-toolbar";
@@ -25,6 +26,7 @@ const tabs: (OrderStatus | "all")[] = ["all", ...orderFlow, ...deliveryIssues, "
 // Quản lý đơn hàng làm theo đơn: thanh toán → làm → giao
 export function OrdersPage() {
   useTitle("Đơn hàng");
+  const mobile = Grid.useBreakpoint().sm === false;
   const api = useOrders();
   // Đơn đang tạo dở: nút Tạo đơn hàng thành Tiếp tục đơn nháp
   const { draft } = useOrderDraft();
@@ -94,44 +96,20 @@ export function OrdersPage() {
   ];
 
   return (
-    <Flex vertical gap={16}>
-      <Flex justify="space-between" align="flex-end" wrap gap={16}>
+    <Flex vertical gap={mobile ? 12 : 16}>
+      <Flex justify="space-between" align="flex-end" wrap gap={mobile ? 12 : 16}>
         <div>
-          <Typography.Title level={3} style={{ marginBottom: 4 }}>
+          <Typography.Title level={3} style={{ marginBottom: mobile ? 0 : 4 }}>
             Đơn hàng
           </Typography.Title>
-          <Typography.Text type="secondary">Theo dõi từ lúc khách thanh toán, xưởng làm (2–3 ngày) tới khi giao xong.</Typography.Text>
+          {!mobile && <Typography.Text type="secondary">Theo dõi từ lúc khách thanh toán, xưởng làm (2–3 ngày) tới khi giao xong.</Typography.Text>}
         </div>
-        <Flex gap={8} wrap>
-          <Button icon={<DownloadOutlined />} disabled={!items.length} onClick={() => exportXlsx(items)}>
-            Xuất Excel
-          </Button>
-          <Button icon={<FileExcelOutlined />} onClick={exportTemplate}>
-            Tải file mẫu
-          </Button>
-          <OrderImport />
-          <Button type="primary" icon={draft ? <EditOutlined /> : <PlusOutlined />} onClick={() => setOpenId("new")}>
-            {draft ? "Tiếp tục đơn nháp" : "Tạo đơn hàng"}
-          </Button>
-        </Flex>
+        <OrderPageActions canExport={!!items.length} onExport={() => exportXlsx(items)} onTemplate={exportTemplate} draft={!!draft} onCreate={() => setOpenId("new")} />
       </Flex>
 
-      <Row gutter={[16, 16]}>
-        {stats.map((s) => (
-          <Col key={s.label} flex="1 1 180px">
-            <Card style={{ height: "100%" }}>
-              <Statistic title={s.label} value={s.value} />
-              {s.note && (
-                <Typography.Text type="danger" strong style={{ fontSize: 13 }}>
-                  {s.note}
-                </Typography.Text>
-              )}
-            </Card>
-          </Col>
-        ))}
-      </Row>
+      <StatStrip stats={stats} label="Tổng quan đơn hàng" />
 
-      <Card styles={{ body: { padding: "4px 16px 16px" } }}>
+      <Card styles={{ body: { padding: mobile ? "0 12px 12px" : "4px 16px 16px" } }}>
         <Tabs
           activeKey={filters.status}
           onChange={(k) => setFilters({ ...filters, status: k as OrderFilters["status"] })}
@@ -140,7 +118,7 @@ export function OrdersPage() {
             label: `${s === "all" ? "Tất cả" : statusMeta[s].label} · ${count(s)}`,
           }))}
         />
-        <OrderToolbar filters={filters} onChange={setFilters} />
+        <OrderToolbar filters={filters} onChange={setFilters} count={items.length} />
       </Card>
 
       <Card styles={{ body: { padding: 12 } }}>

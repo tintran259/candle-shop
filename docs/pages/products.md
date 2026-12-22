@@ -16,6 +16,7 @@ Sản phẩm trưng bày **không có số tồn thành phẩm**. Khách đặt 
 - **Kiểu xem:** bảng hoặc lưới. Điện thoại mặc định lưới.
 - **Trên từng dòng:** bật/tắt bán, bật/tắt nổi bật, sửa. Xóa nằm trong drawer sửa hoặc khi chọn nhiều.
 - **Chọn nhiều:** hiện, ẩn hoặc xóa hàng loạt.
+- **Trên điện thoại (dưới 576px):** bỏ dòng mô tả; **Thêm sản phẩm** cả hàng, Xuất bảng giá / Xuất thẻ sản phẩm chia đôi hàng dưới; thẻ thống kê thành dải thẻ nhỏ cuộn ngang; trạng thái cả hàng, rồi ô tìm + nút **Lọc** (bảng lọc từ dưới lên: Sắp xếp, Danh mục, Concept, Kích thước; nút **Xem n sản phẩm**) + kiểu xem. Cảnh báo "n sản phẩm cần xem lại giá bán" có nút xuống hàng dưới nội dung. Xem [common.md](./common.md#mẫu-dùng-chung-trên-điện-thoại).
 
 ## Giá vốn
 

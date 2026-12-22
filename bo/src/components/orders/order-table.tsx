@@ -1,9 +1,10 @@
+import { EnvironmentOutlined } from "@ant-design/icons";
 import { Flex, Grid, Table, Tag, Typography, type TablePaginationConfig, type TableProps } from "antd";
 import { memo } from "react";
 import dayjs from "dayjs";
 import { ItemStack, PaymentTag, ReadyDate, StatusTag } from "@/components/orders/order-view";
 import { formatMoney } from "@/lib/format";
-import { planLabel, itemCount, providerLabels } from "@/lib/orders/labels";
+import { deadline, planLabel, itemCount, providerLabels } from "@/lib/orders/labels";
 import type { Order } from "@/lib/orders/types";
 
 type Props = { items: Order[]; onOpen: (id: string) => void; pagination: TablePaginationConfig; selected: string[]; onSelect: (ids: string[]) => void };
@@ -29,33 +30,59 @@ function CodeCell({ order: o, onOpen }: { order: Order; onOpen: (id: string) => 
   );
 }
 
-// Điện thoại: mỗi đơn một ô gọn (mã, tổng tiền, khách, trạng thái, thanh toán, ngày làm xong) — không phải vuốt ngang mới thấy trạng thái, tiền
+// Điện thoại: mỗi đơn một thẻ gọn — mã + tổng tiền, khách, sản phẩm, địa chỉ giao, trạng thái + thanh toán + hạn làm (styles/orders-list.css)
+const itemsText = (o: Order) => o.items.map((i) => `${i.quantity}× ${i.name}`).join(", ");
 const compactColumns = (onOpen: (id: string) => void): TableProps<Order>["columns"] => [
   {
     title: "Đơn hàng",
     key: "compact",
-    render: (_, o) => (
-      <Flex vertical gap={6}>
-        <Flex justify="space-between" align="flex-start" gap={8}>
-          <CodeCell order={o} onOpen={onOpen} />
-          <Typography.Text strong className="tabular" style={{ whiteSpace: "nowrap" }}>
-            {formatMoney(o.total)}
+    render: (_, o) => {
+      const due = deadline(o);
+      return (
+        <Flex vertical gap={6} className="order-card">
+          <Flex justify="space-between" align="flex-start" gap={8}>
+            <CodeCell order={o} onOpen={onOpen} />
+            <Typography.Text strong className="tabular" style={{ whiteSpace: "nowrap" }}>
+              {formatMoney(o.total)}
+            </Typography.Text>
+          </Flex>
+          <Typography.Text ellipsis>
+            {o.customer.name}
+            <Typography.Text type="secondary" className="tabular" style={{ fontSize: 13 }}>
+              {" "}
+              · {o.customer.phone}
+            </Typography.Text>
           </Typography.Text>
+          <Flex align="center" gap={8}>
+            <ItemStack order={o} size={28} />
+            <Typography.Paragraph ellipsis={{ rows: 2 }} style={{ margin: 0, fontSize: 13, flex: 1, minWidth: 0 }}>
+              {itemsText(o)}
+            </Typography.Paragraph>
+          </Flex>
+          {o.shippingAddress && (
+            <Flex gap={6} align="flex-start">
+              <EnvironmentOutlined aria-label="Địa chỉ giao" style={{ color: "#6b6b6b", marginTop: 3, fontSize: 13 }} />
+              <Typography.Text type="secondary" ellipsis style={{ fontSize: 13, flex: 1, minWidth: 0 }}>
+                {o.shippingAddress}
+              </Typography.Text>
+            </Flex>
+          )}
+          <Flex gap={6} wrap align="center">
+            <StatusTag status={o.status} order={o} />
+            <PaymentTag order={o} />
+            <Typography.Text className="tabular" style={{ fontSize: 12, marginInlineStart: "auto", whiteSpace: "nowrap" }}>
+              Xong {dayjs(o.readyDate).format("DD/MM")}
+              {due && (
+                <Typography.Text type={due.tone} strong={due.tone !== "secondary"} style={{ fontSize: 12 }}>
+                  {" "}
+                  · {due.label}
+                </Typography.Text>
+              )}
+            </Typography.Text>
+          </Flex>
         </Flex>
-        <Typography.Text>
-          {o.customer.name}
-          <Typography.Text type="secondary" className="tabular" style={{ fontSize: 12 }}>
-            {" "}
-            · {o.customer.phone} · {dayjs(o.createdAt).format("HH:mm DD/MM")}
-          </Typography.Text>
-        </Typography.Text>
-        <Flex gap={6} wrap align="center">
-          <StatusTag status={o.status} order={o} />
-          <PaymentTag order={o} />
-          <ReadyDate order={o} />
-        </Flex>
-      </Flex>
-    ),
+      );
+    },
   },
 ];
 
@@ -149,6 +176,9 @@ function OrderTableView({ items, onOpen, pagination, selected, onSelect }: Props
     <Table
       rowKey="id"
       columns={compact ? compactColumns(onOpen) : columns}
+      showHeader={!compact}
+      // Điện thoại: bề ngang cố định theo màn hình — tên / sản phẩm / địa chỉ dài rút gọn "…" thay vì kéo giãn thẻ ra ngoài
+      tableLayout={compact ? "fixed" : undefined}
       dataSource={items}
       pagination={pagination}
       scroll={compact ? undefined : { x: "max-content" }}

@@ -130,19 +130,21 @@ function PostEditor({ saved, posts }: { saved?: Post; posts: ReturnType<typeof u
               >
                 <Button disabled={busy}>Gỡ khỏi web</Button>
               </Popconfirm>
-              <Button type="primary" loading={busy} onClick={() => save(true, "Đã lưu — web cập nhật bài.")}>
-                Lưu
-              </Button>
+              <div className="mobile-dock">
+                <Button type="primary" loading={busy} onClick={() => save(true, "Đã lưu — web cập nhật bài.")}>
+                  Lưu
+                </Button>
+              </div>
             </>
           ) : (
-            <>
+            <div className="mobile-dock">
               <Button loading={busy} onClick={() => save(false, "Đã lưu nháp.")}>
                 Lưu nháp
               </Button>
               <Button type="primary" loading={busy} onClick={() => save(true, "Đã đăng bài lên web.")}>
                 Đăng lên web
               </Button>
-            </>
+            </div>
           )}
         </Flex>
       </Flex>

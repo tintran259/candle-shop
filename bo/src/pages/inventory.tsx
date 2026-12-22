@@ -1,20 +1,21 @@
-import { PlusOutlined, ReloadOutlined, SearchOutlined, SwapOutlined } from "@ant-design/icons";
-import { App, Button, Card, Col, Empty, Flex, Input, Popconfirm, Row, Segmented, Select, Statistic, Typography } from "antd";
+import { PlusOutlined, ReloadOutlined, SwapOutlined } from "@ant-design/icons";
+import { App, Button, Card, Empty, Flex, Grid, Popconfirm, Typography } from "antd";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
+import { InventoryToolbar } from "@/components/inventory/inventory-toolbar";
 import { MaterialDrawer } from "@/components/inventory/material-drawer";
 import { MaterialTable } from "@/components/inventory/material-table";
 import { MovementModal, type ManualMovement } from "@/components/inventory/movement-modal";
 import { RestockPanel } from "@/components/inventory/restock-panel";
 import { InventorySkeleton } from "@/components/skeletons";
+import { StatStrip, type PageStat } from "@/components/stat-strip";
 import { useCraftConfig, useCraftDraftConfig } from "@/hooks/use-craft-config";
 import { useInventory } from "@/hooks/use-inventory";
 import { useStockHold } from "@/hooks/use-stock-hold";
-import { applyInventoryFilters, defaultInventoryFilters, matchStatus, sortOptions, statusLabels, statusOrder, type InventoryFilters, type InventoryStatus } from "@/lib/inventory/filters";
+import { applyInventoryFilters, defaultInventoryFilters, matchStatus, statusOrder, type InventoryFilters, type InventoryStatus } from "@/lib/inventory/filters";
 import { lotTotal } from "@/lib/costs";
 import { formatMoneyShort } from "@/lib/format";
-import { categoryLabels, materialLevel, materialUsage, movementLabels, unsavedUsage } from "@/lib/inventory/stock";
-import { materialCategories } from "@/lib/inventory/types";
+import { materialLevel, materialUsage, movementLabels, unsavedUsage } from "@/lib/inventory/stock";
 import { useDrawerTarget, useOpenParam } from "@/lib/use-open-param";
 import { usePageQuery } from "@/lib/use-page-query";
 import { useTitle } from "@/lib/use-title";
@@ -29,6 +30,7 @@ export function InventoryPage() {
   const { held } = useStockHold();
   const craft = useCraftConfig();
   const loading = api.loading || craft.loading;
+  const phone = Grid.useBreakpoint().sm === false;
   const usage = useMemo(() => materialUsage(craft.config), [craft.config]);
   const draft = useCraftDraftConfig();
   const unsaved = useMemo(() => unsavedUsage(usage, draft), [usage, draft]);
@@ -66,84 +68,44 @@ export function InventoryPage() {
 
   // Giá trị tồn: tồn × giá nhập bình quân của nguyên liệu có theo dõi tồn và có giá
   const stockValue = materials.reduce((s, m) => s + (m.tracked && m.unitCost !== undefined ? Math.max(0, m.stock) * m.unitCost : 0), 0);
-  const stats = [
-    { label: "Nguyên liệu", value: materials.length, note: `Giá trị tồn ${formatMoneyShort(stockValue)}` },
+  const stats: PageStat[] = [
+    { label: "Nguyên liệu", value: materials.length, note: `Giá trị tồn ${formatMoneyShort(stockValue)}`, tone: "secondary" },
     { label: "Sắp hết", value: low.length, color: low.length ? "#d46b08" : undefined },
     { label: "Hết hàng", value: out.length, color: out.length ? "#cf1322" : undefined },
     { label: "Chưa dùng", value: count("unused") },
   ];
 
   return (
-    <Flex vertical gap={16}>
-      <Flex justify="space-between" align="flex-end" wrap gap={16}>
+    <Flex vertical gap={phone ? 12 : 16}>
+      <Flex justify="space-between" align="flex-end" wrap gap={phone ? 12 : 16}>
         <div>
-          <Typography.Title level={3} style={{ marginBottom: 4 }}>
+          <Typography.Title level={3} style={{ marginBottom: phone ? 0 : 4 }}>
             Kho nguyên liệu
           </Typography.Title>
-          <Typography.Text type="secondary">Tồn kho của xưởng — lựa chọn trên trang Thủ công trừ kho theo nguyên liệu gắn kèm.</Typography.Text>
+          {!phone && <Typography.Text type="secondary">Tồn kho của xưởng — lựa chọn trên trang Thủ công trừ kho theo nguyên liệu gắn kèm.</Typography.Text>}
         </div>
-        <Flex gap={8} wrap>
+        <Flex gap={8} wrap className="page-actions">
           <Popconfirm title="Khôi phục dữ liệu mẫu?" description="Số tồn và lịch sử kho trên trình duyệt này sẽ mất." okText="Khôi phục" cancelText="Hủy" onConfirm={api.reset}>
             <Button icon={<ReloadOutlined />}>Dữ liệu mẫu</Button>
           </Popconfirm>
           <PriceListButton />
-          <Button icon={<SwapOutlined />} onClick={() => setMoving({})}>
-            Phiếu kho
-          </Button>
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setOpenId("new")}>
-            Thêm nguyên liệu
-          </Button>
+          <div className="mobile-dock">
+            <Button icon={<SwapOutlined />} onClick={() => setMoving({})}>
+              Phiếu kho
+            </Button>
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => setOpenId("new")}>
+              Thêm nguyên liệu
+            </Button>
+          </div>
         </Flex>
       </Flex>
 
-      <Row gutter={[16, 16]}>
-        {stats.map((s) => (
-          <Col key={s.label} xs={12} lg={6}>
-            <Card style={{ height: "100%" }}>
-              <Statistic title={s.label} value={s.value} styles={{ content: { color: s.color } }} />
-              {"note" in s && s.note && (
-                <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-                  {s.note}
-                </Typography.Text>
-              )}
-            </Card>
-          </Col>
-        ))}
-      </Row>
+      <StatStrip stats={stats} label="Tổng quan kho" />
 
       {out.length + low.length > 0 && <RestockPanel out={out} low={low} usage={usage} onOpen={setOpenId} />}
 
-      <Card styles={{ body: { padding: 16 } }}>
-        <Flex vertical gap={12}>
-          <Segmented<InventoryStatus>
-            value={status}
-            onChange={setStatus}
-            aria-label="Trạng thái tồn"
-            options={statusOrder.map((s) => ({ value: s, label: `${statusLabels[s]} · ${count(s)}` }))}
-            style={{ maxWidth: "100%", overflowX: "auto", width: "fit-content" }}
-          />
-          <Flex wrap gap={12} align="center">
-            <Input
-              allowClear
-              prefix={<SearchOutlined style={{ color: "#6b6b6b" }} />}
-              placeholder="Tên hoặc mã nguyên liệu…"
-              aria-label="Tìm nguyên liệu"
-              value={filters.q}
-              onChange={(e) => setFilters({ ...filters, q: e.target.value })}
-              style={{ flex: "1 1 260px" }}
-            />
-            <Select
-              allowClear
-              aria-label="Loại nguyên liệu"
-              placeholder="Mọi loại"
-              value={filters.category}
-              onChange={(category) => setFilters({ ...filters, category })}
-              options={materialCategories.map((c) => ({ value: c, label: categoryLabels[c] }))}
-              style={{ flex: "0 1 180px", minWidth: 140 }}
-            />
-            <Select aria-label="Sắp xếp" value={filters.sort} onChange={(sort) => setFilters({ ...filters, sort })} options={sortOptions} style={{ flex: "0 1 180px", minWidth: 150 }} />
-          </Flex>
-        </Flex>
+      <Card styles={{ body: { padding: phone ? 12 : 16 } }}>
+        <InventoryToolbar status={status} onStatus={setStatus} count={count} filters={filters} onChange={setFilters} total={items.length} />
       </Card>
 
       <Card styles={{ body: { padding: 12 } }}>

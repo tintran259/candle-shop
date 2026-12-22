@@ -54,12 +54,12 @@ export function ItemThumb({ item, size = 40 }: { item: OrderItem; size?: number 
   );
 }
 
-export function ItemStack({ order }: { order: Order }) {
+export function ItemStack({ order, size = 36 }: { order: Order; size?: number }) {
   const shown = order.items.slice(0, 3);
   return (
-    <Avatar.Group max={{ count: 3 }} size={36}>
+    <Avatar.Group max={{ count: 3 }} size={size}>
       {shown.map((i) => (
-        <ItemThumb key={i.id} item={i} size={36} />
+        <ItemThumb key={i.id} item={i} size={size} />
       ))}
     </Avatar.Group>
   );

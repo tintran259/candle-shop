@@ -1,5 +1,6 @@
 // Trang Giao đơn (docs/pages/delivery.md): chỉ đơn Chờ giao + Shop tự giao, lập lộ trình (vị trí giả lập ở chế độ local), Bắt đầu giao → Đang giao,
-// từng đơn Đã giao / Giao không được / Giao lại (đơn giao hỏng còn lượt trở lại danh sách, hết lượt thì hoàn về), Kết thúc chuyến;
+// từng đơn Đã giao / Giao không được / Giao lại (đơn giao hỏng còn lượt trở lại danh sách, hết lượt thì hoàn về), Kết thúc chuyến
+// (còn đơn Đang giao thì trả về Chờ giao, không tính lượt hỏng);
 // Lưu chuyến rồi Bắt đầu giao từ danh sách; lộ trình vừa lập giữ khi tải lại trang.
 import { sampleOrders } from "./support/samples";
 import { expect, test } from "./support/harness.mjs";
@@ -207,7 +208,7 @@ test("Giao không được còn lượt: Giao lại trong chuyến, hoặc đơn
   await expect(tag(page, "Giao lại · đã hỏng 2/3")).toBeVisible();
   await expect(page.getByText("Lần trước: Không có ở nhà")).toBeVisible();
   await run.getByRole("button", { name: "Kết thúc chuyến" }).click();
-  await expect(page.getByText(/1 đơn giao không thành nằm ở Lập chuyến mới/)).toBeVisible();
+  await expect(page.getByText(/1 đơn chưa giao xong nằm ở Lập chuyến mới/)).toBeVisible();
 
   // Chuyến sau: Bắt đầu giao → Giao lại (Đang giao); lần 3 → hết lượt, Đang hoàn về, không còn trong danh sách
   await go();
@@ -218,4 +219,33 @@ test("Giao không được còn lượt: Giao lại trong chuyến, hoặc đơn
   expect(o.deliveryAttempts).toBe(3);
   await expect(page.getByRole("checkbox", { name: "Chọn đơn DH-G1" })).toHaveCount(0);
   await expect(run.getByRole("button", { name: "Giao lại" })).toHaveCount(0);
+});
+
+test("Kết thúc chuyến khi còn đơn Đang giao: hỏi lại, đơn trả về Chờ giao (bỏ lượt giao, không tính lượt hỏng) và trở lại danh sách", async ({ page }) => {
+  await page.getByRole("checkbox", { name: "Chọn đơn DH-G1" }).check();
+  await page.getByRole("checkbox", { name: "Chọn đơn DH-G2" }).check();
+  await page.getByRole("button", { name: "Lập lộ trình" }).click();
+  await page.locator(".ant-card", { hasText: "3. Lộ trình ngắn nhất" }).getByRole("button", { name: "Bắt đầu giao" }).click();
+  const run = page.locator(".ant-card", { hasText: "Đang giao" }).first();
+  await expect(run.getByText("0/2 đơn")).toBeVisible();
+  expect((await order(page, "ord-giao-1")).status).toBe("shipping");
+
+  // Đơn 1 giao xong, đơn 2 chưa bấm gì
+  await run.getByRole("button", { name: "Đã giao" }).first().click();
+  await page.locator(".ant-modal-confirm").getByRole("button", { name: "Đã giao" }).click();
+  await expect(run.getByText("1/2 đơn")).toBeVisible();
+  await run.getByRole("button", { name: "Kết thúc chuyến" }).click();
+  const confirm = page.locator(".ant-modal-confirm");
+  await expect(confirm.getByText("Còn 1 đơn chưa giao — vẫn kết thúc chuyến?")).toBeVisible();
+  await confirm.getByRole("button", { name: "Kết thúc" }).click();
+  await expect(page.getByText(/1 đơn chưa giao xong nằm ở Lập chuyến mới/)).toBeVisible();
+
+  const list = (await stored(page, "bo-orders-v4")) as Order[];
+  const pending = list.filter((o) => o.id === "ord-giao-1" || o.id === "ord-giao-2").find((o) => o.status !== "completed")!;
+  expect(pending.status).toBe("ready");
+  expect(pending.shipment).toBeUndefined();
+  expect(pending.deliveryAttempts ?? 0).toBe(0);
+  expect(pending.history.at(-1)).toMatchObject({ status: "ready", note: "Chưa giao — kết thúc chuyến, trả về Chờ giao" });
+  expect((await stored(page, "bo-delivery-trips-v1"))[0].status).toBe("done");
+  await expect(page.getByRole("checkbox", { name: `Chọn đơn ${pending.code}` })).toBeVisible();
 });

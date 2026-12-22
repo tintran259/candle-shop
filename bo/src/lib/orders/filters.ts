@@ -14,6 +14,15 @@ export type OrderFilters = {
 
 export const defaultOrderFilters: OrderFilters = { q: "", status: "all", sort: "newest" };
 
+export const SORTS: { value: OrderFilters["sort"]; label: string }[] = [
+  { value: "newest", label: "Mới đặt nhất" },
+  { value: "ready-soon", label: "Sắp tới hạn làm" },
+  { value: "total-desc", label: "Giá trị cao nhất" },
+];
+
+// Số bộ lọc phụ đang bật (thanh toán, ngày đặt, sắp xếp khác mặc định) — hiện trên nút Lọc ở điện thoại
+export const activeFilters = (f: OrderFilters) => [f.payment, f.range, f.sort !== defaultOrderFilters.sort].filter(Boolean).length;
+
 const digits = (s: string) => s.replace(/\D/g, "");
 
 // Tìm theo mã đơn, mã vận đơn, tên khách (không dấu) hoặc số điện thoại

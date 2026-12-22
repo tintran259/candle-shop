@@ -12,6 +12,17 @@
 .ship-switch {
   margin-top: 7px;
 }
+/* Công tắc kèm chữ — chữ chỉ hiện trên điện thoại (máy tính có đầu bảng) */
+.carrier-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.carrier-toggle-text {
+  display: none;
+  font-size: 13px;
+}
 .carrier-row {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.4fr) 84px 32px;
@@ -58,18 +69,19 @@
   .ship-remove {
     grid-area: remove;
   }
-  /* Đơn vị vận chuyển: công tắc + tên, link, bắt buộc mã + xóa */
+  /* Đơn vị vận chuyển: mỗi đơn vị một thẻ — tên + xóa, link tra cứu, hai công tắc có chữ (Đang dùng · Bắt buộc mã vận đơn) */
   .carrier-row {
-    grid-template-columns: 44px minmax(0, 1fr) 32px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px;
     grid-template-areas:
-      "switch name name"
+      "name name remove"
       "url url url"
-      "code . remove";
-    padding-bottom: 12px;
-    border-bottom: 1px solid #f1ece4;
-  }
-  .carrier-row .ship-switch {
-    grid-area: switch;
+      "use code code";
+    gap: 10px 12px;
+    align-items: center;
+    padding: 12px;
+    border: 1px solid #f1ece4;
+    border-radius: 12px;
+    background: #fcfaf7;
   }
   .carrier-name {
     grid-area: name;
@@ -77,8 +89,17 @@
   .carrier-url {
     grid-area: url;
   }
+  .carrier-row .carrier-use {
+    grid-area: use;
+  }
   .carrier-row .carrier-code {
     grid-area: code;
+  }
+  .carrier-row .ship-switch {
+    margin-top: 0;
+  }
+  .carrier-toggle-text {
+    display: inline !important;
   }
   /* Mạng xã hội: công tắc + nền tảng + xóa, tên hiện, link */
   .social-row {

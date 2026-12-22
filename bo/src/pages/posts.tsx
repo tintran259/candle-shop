@@ -38,11 +38,13 @@ export function PostsPage() {
           </Typography.Title>
           <Typography.Text type="secondary">Bài viết trên web (/cam-nang): mẹo dùng nến, chọn mùi, quà tặng — giúp khách tìm thấy shop trên Google.</Typography.Text>
         </div>
-        <Link to="/posts/new">
-          <Button type="primary" icon={<PlusOutlined />}>
-            Viết bài
-          </Button>
-        </Link>
+        <div className="mobile-dock">
+          <Link to="/posts/new">
+            <Button type="primary" icon={<PlusOutlined />}>
+              Viết bài
+            </Button>
+          </Link>
+        </div>
       </Flex>
 
       <Card styles={{ body: { padding: 12 } }}>

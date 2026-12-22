@@ -160,16 +160,16 @@ export function DeliveryPlanner({ carrier }: { carrier: string }) {
   const size = stacked ? "small" : "default";
   const canPlan = !!chosen.length && chosen.length <= MAX_STOPS;
   const planButton = (
-    <Button type="primary" icon={<NodeIndexOutlined />} loading={busy} disabled={!canPlan} onClick={() => void make()} block={stacked} style={stacked ? { height: 44 } : undefined}>
+    <Button type="primary" icon={<NodeIndexOutlined />} loading={busy} disabled={!canPlan} onClick={() => void make()} block={stacked}>
       Lập lộ trình{stacked && chosen.length ? ` · ${chosen.length} đơn` : ""}
     </Button>
   );
   const tripButtons = (
     <>
-      <Button type="primary" icon={<CarOutlined />} onClick={() => keep("active")} style={stacked ? { height: 44, flex: 2 } : undefined}>
+      <Button type="primary" icon={<CarOutlined />} onClick={() => keep("active")} style={stacked ? { flex: 2 } : undefined}>
         Bắt đầu giao
       </Button>
-      <Button icon={<SaveOutlined />} onClick={() => keep("planned")} style={stacked ? { height: 44, flex: 1 } : undefined}>
+      <Button icon={<SaveOutlined />} onClick={() => keep("planned")} style={stacked ? { flex: 1 } : undefined}>
         Lưu chuyến
       </Button>
     </>

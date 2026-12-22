@@ -1,5 +1,5 @@
 import { ArrowRightOutlined, CloseCircleOutlined, EditOutlined, InboxOutlined, MessageOutlined, RollbackOutlined, SendOutlined, WarningOutlined } from "@ant-design/icons";
-import { Alert, App, Button, Divider, Flex, Steps, Tag, Typography } from "antd";
+import { Alert, App, Button, Divider, Flex, Grid, Steps, Tag, Typography } from "antd";
 import dayjs from "dayjs";
 import { useState } from "react";
 import { Link } from "react-router";
@@ -25,6 +25,8 @@ type Props = { order: Order; api: OrdersApi; onCancel: () => void; onEdit?: () =
 // Thẻ tiến trình đầu drawer: trạng thái hiện tại + hạn + nút bước tiếp theo, rồi thanh 6 bước có mốc thời gian
 export function OrderProcess({ order, api, onCancel, onEdit }: Props) {
   const { message, modal } = App.useApp();
+  // Điện thoại: 6 bước nằm ngang gọn (chỉ ngày), nút xếp lưới — styles/order-process.css
+  const mobile = Grid.useBreakpoint().sm === false;
   const { settings } = useSettings();
   const { map, available, source } = useStockHold();
   const [dialog, setDialog] = useState<"fail" | "back" | "resend" | "complaint" | "ship" | null>(null);
@@ -90,7 +92,7 @@ export function OrderProcess({ order, api, onCancel, onEdit }: Props) {
   const close = () => setDialog(null);
 
   return (
-    <section aria-label="Tiến trình đơn" style={{ background: "#fff", borderRadius: radius.card, padding: 24 }}>
+    <section aria-label="Tiến trình đơn" className="order-process" style={{ background: "#fff", borderRadius: radius.card }}>
       <Flex justify="space-between" align="flex-start" gap={16} wrap>
         <Flex vertical gap={6} style={{ minWidth: 0, flex: "1 1 320px" }}>
           <Flex align="center" gap={10}>
@@ -100,13 +102,11 @@ export function OrderProcess({ order, api, onCancel, onEdit }: Props) {
             </Typography.Title>
           </Flex>
           <Typography.Text type="secondary">{meta.hint}</Typography.Text>
-          <Flex gap={8} align="center" wrap style={{ marginTop: 4 }}>
+          {/* Mốc thời gian / tiền: cách nhau bằng khoảng trắng (không dùng dấu chấm — xuống dòng thì chấm bị lơ lửng cuối dòng) */}
+          <Flex className="process-meta" align="center" wrap style={{ marginTop: 4 }}>
             <Typography.Text type="secondary" style={{ fontSize: 13 }}>
               Đặt {dayjs(order.createdAt).format("HH:mm DD/MM")}
             </Typography.Text>
-            <span aria-hidden style={{ color: "#d9d9d9" }}>
-              •
-            </span>
             <Typography.Text style={{ fontSize: 13 }}>Làm xong {dayjs(order.readyDate).format("DD/MM")}</Typography.Text>
             {due && due.tone !== "secondary" && (
               <Tag color={due.tone === "danger" ? "error" : "warning"} style={{ marginInlineEnd: 0 }}>
@@ -114,20 +114,15 @@ export function OrderProcess({ order, api, onCancel, onEdit }: Props) {
               </Tag>
             )}
             {left > 0 && order.status !== "cancelled" && (
-              <>
-                <span aria-hidden style={{ color: "#d9d9d9" }}>
-                  •
-                </span>
-                <Typography.Text style={{ fontSize: 13 }}>
-                  Còn thu <strong className="tabular">{formatMoney(left)}</strong>
-                </Typography.Text>
-              </>
+              <Typography.Text style={{ fontSize: 13 }}>
+                Còn thu <strong className="tabular">{formatMoney(left)}</strong>
+              </Typography.Text>
             )}
           </Flex>
         </Flex>
 
         {(action || issue || canCancel(order.status) || onEdit) && (
-          <Flex gap={8} align="center" wrap>
+          <Flex className="process-actions" gap={8} align="center" wrap>
             {onEdit && orderEditable(order.status) && (
               <Button icon={<EditOutlined />} onClick={onEdit}>
                 Sửa đơn
@@ -156,7 +151,7 @@ export function OrderProcess({ order, api, onCancel, onEdit }: Props) {
                 </Button>
                 <Button
                   type="primary"
-                  size="large"
+                  className="process-main"
                   icon={<SendOutlined />}
                   onClick={() => {
                     api.redeliver(order.id);
@@ -168,7 +163,7 @@ export function OrderProcess({ order, api, onCancel, onEdit }: Props) {
               </>
             )}
             {order.status === "returning" && (
-              <Button type="primary" size="large" icon={<InboxOutlined />} onClick={() => setDialog("back")}>
+              <Button type="primary" className="process-main" icon={<InboxOutlined />} onClick={() => setDialog("back")}>
                 Đã nhận lại hàng
               </Button>
             )}
@@ -178,12 +173,12 @@ export function OrderProcess({ order, api, onCancel, onEdit }: Props) {
               </Button>
             )}
             {to && action && (
-              <Button type="primary" size="large" icon={<ArrowRightOutlined />} iconPlacement="end" onClick={goNext}>
+              <Button type="primary" className="process-main" icon={<ArrowRightOutlined />} iconPlacement="end" onClick={goNext}>
                 {action}
               </Button>
             )}
             {order.status === "returned" && (
-              <Button type="primary" size="large" icon={<SendOutlined />} onClick={() => setDialog("resend")}>
+              <Button type="primary" className="process-main" icon={<SendOutlined />} onClick={() => setDialog("resend")}>
                 Gửi lại đơn
               </Button>
             )}
@@ -211,7 +206,7 @@ export function OrderProcess({ order, api, onCancel, onEdit }: Props) {
         <Alert type={order.returnCondition === "good" ? "info" : "warning"} showIcon style={{ marginTop: 16 }} title={returnConditionLabels[order.returnCondition]} description={order.returnNote} />
       )}
 
-      <Divider style={{ margin: "20px 0" }} />
+      <Divider style={{ margin: mobile ? "16px 0" : "20px 0" }} />
 
       {order.status === "cancelled" ? (
         <Alert
@@ -228,11 +223,12 @@ export function OrderProcess({ order, api, onCancel, onEdit }: Props) {
       ) : (
         <Steps
           size="small"
+          className={mobile ? "process-steps-compact" : undefined}
           current={current}
           status={issue ? "error" : current === orderFlow.length - 1 ? "finish" : "process"}
           titlePlacement="vertical"
-          responsive
-          items={orderFlow.map((s) => ({ title: stepLabels[s], content: stepTime(order, s) }))}
+          responsive={!mobile}
+          items={orderFlow.map((s) => ({ title: stepLabels[s], content: stepTime(order, s, mobile) }))}
         />
       )}
 

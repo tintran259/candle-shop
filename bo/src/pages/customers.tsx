@@ -1,11 +1,12 @@
 import { DownloadOutlined, ReloadOutlined } from "@ant-design/icons";
-import { Button, Card, Col, Empty, Flex, Popconfirm, Row, Statistic, Typography } from "antd";
+import { Button, Card, Empty, Flex, Grid, Popconfirm, Typography } from "antd";
 import dayjs from "dayjs";
 import { useMemo, useState } from "react";
 import { CustomerDrawer } from "@/components/customers/customer-drawer";
 import { CustomerTable } from "@/components/customers/customer-table";
 import { CustomerToolbar } from "@/components/customers/customer-toolbar";
 import { CustomersSkeleton } from "@/components/skeletons";
+import { StatStrip, type PageStat } from "@/components/stat-strip";
 import { useCustomers } from "@/hooks/use-customers";
 import { useOrders } from "@/hooks/use-orders";
 import { applyCustomerFilters, defaultCustomerFilters, exportCustomersXlsx, type CustomerFilters } from "@/lib/customers/filters";
@@ -21,6 +22,7 @@ export function CustomersPage() {
   const api = useCustomers();
   const { orders, loading: ordersLoading } = useOrders();
   const loading = api.loading || ordersLoading;
+  const phone = Grid.useBreakpoint().sm === false;
   const [filters, setFiltersState] = useState<CustomerFilters>(defaultCustomerFilters);
 
   // Gộp đơn theo số điện thoại một lần rồi tính số liệu từng khách
@@ -58,27 +60,28 @@ export function CustomersPage() {
   const spentTotal = buyers.reduce((s, r) => s + r.stats.spent, 0);
   const tags = [...new Set(rows.flatMap((r) => r.customer.tags))].sort((a, b) => a.localeCompare(b, "vi"));
 
-  const stats = [
-    { label: "Khách hàng", value: formatNumber(rows.length), note: `+${newIn30} trong 30 ngày` },
+  const stats: PageStat[] = [
+    { label: "Khách hàng", value: formatNumber(rows.length), note: `+${newIn30} trong 30 ngày`, tone: "secondary" },
     {
       label: "Tỷ lệ quay lại",
       value: buyers.length ? `${Math.round((returning / buyers.length) * 100)}%` : "—",
       note: `${returning}/${buyers.length} khách mua lại`,
+      tone: "secondary",
     },
-    { label: "Chi tiêu TB / khách", value: buyers.length ? formatMoneyShort(spentTotal / buyers.length) : "—", note: "Khách đã mua hàng" },
-    { label: "Lâu chưa mua", value: formatNumber(count("at-risk")), note: "Nên gửi ưu đãi", warn: count("at-risk") > 0 },
+    { label: "Chi tiêu TB / khách", value: buyers.length ? formatMoneyShort(spentTotal / buyers.length) : "—", note: "Khách đã mua hàng", tone: "secondary" },
+    { label: "Lâu chưa mua", value: formatNumber(count("at-risk")), note: "Nên gửi ưu đãi", tone: count("at-risk") > 0 ? "warning" : "secondary" },
   ];
 
   return (
-    <Flex vertical gap={16}>
-      <Flex justify="space-between" align="flex-end" wrap gap={16}>
+    <Flex vertical gap={phone ? 12 : 16}>
+      <Flex justify="space-between" align="flex-end" wrap gap={phone ? 12 : 16}>
         <div>
-          <Typography.Title level={3} style={{ marginBottom: 4 }}>
+          <Typography.Title level={3} style={{ marginBottom: phone ? 0 : 4 }}>
             Khách hàng
           </Typography.Title>
-          <Typography.Text type="secondary">Khách có tài khoản và khách đặt không đăng nhập, gộp theo số điện thoại.</Typography.Text>
+          {!phone && <Typography.Text type="secondary">Khách có tài khoản và khách đặt không đăng nhập, gộp theo số điện thoại.</Typography.Text>}
         </div>
-        <Flex gap={8}>
+        <Flex gap={8} wrap className="page-actions">
           <Popconfirm title="Khôi phục dữ liệu mẫu?" description="Nhãn, ghi chú và trạng thái chặn trên trình duyệt này sẽ mất." okText="Khôi phục" cancelText="Hủy" onConfirm={api.reset}>
             <Button icon={<ReloadOutlined />}>Dữ liệu mẫu</Button>
           </Popconfirm>
@@ -88,21 +91,10 @@ export function CustomersPage() {
         </Flex>
       </Flex>
 
-      <Row gutter={[16, 16]}>
-        {stats.map((s) => (
-          <Col key={s.label} xs={12} lg={6}>
-            <Card style={{ height: "100%" }}>
-              <Statistic title={s.label} value={s.value} />
-              <Typography.Text type={s.warn ? "warning" : "secondary"} strong={s.warn} style={{ fontSize: 13 }}>
-                {s.note}
-              </Typography.Text>
-            </Card>
-          </Col>
-        ))}
-      </Row>
+      <StatStrip stats={stats} label="Tổng quan khách hàng" />
 
-      <Card styles={{ body: { padding: 16 } }}>
-        <CustomerToolbar filters={filters} onChange={setFilters} count={count} tags={tags} />
+      <Card styles={{ body: { padding: phone ? 12 : 16 } }}>
+        <CustomerToolbar filters={filters} onChange={setFilters} count={count} tags={tags} total={items.length} />
       </Card>
 
       <Card styles={{ body: { padding: 12 } }}>

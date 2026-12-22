@@ -30,9 +30,13 @@ export function CarrierFields() {
             </div>
             {fields.map((field) => (
               <div key={field.key} className="carrier-row" role="group" aria-label={`Đơn vị ${field.name + 1}`}>
-                <Form.Item name={[field.name, "enabled"]} valuePropName="checked" noStyle>
-                  <Switch aria-label="Đang dùng" className="ship-switch" />
-                </Form.Item>
+                {/* Điện thoại: công tắc kèm chữ (đầu bảng ẩn) — styles/settings.css */}
+                <label className="carrier-toggle carrier-use">
+                  <Form.Item name={[field.name, "enabled"]} valuePropName="checked" noStyle>
+                    <Switch aria-label="Đang dùng" className="ship-switch" />
+                  </Form.Item>
+                  <span className="carrier-toggle-text">Đang dùng</span>
+                </label>
                 <Form.Item name={[field.name, "name"]} rules={[{ required: true, whitespace: true, message: "Nhập tên." }]} className="carrier-name" style={{ marginBottom: 0 }}>
                   <Input maxLength={40} placeholder="VD: Ahamove" aria-label="Tên đơn vị" />
                 </Form.Item>
@@ -42,11 +46,14 @@ export function CarrierFields() {
                   className="carrier-url"
                   style={{ marginBottom: 0 }}
                 >
-                  <Input maxLength={200} placeholder="https://…{code}" aria-label="Link tra cứu" />
+                  <Input maxLength={200} placeholder="Link tra cứu: https://…{code}" aria-label="Link tra cứu" />
                 </Form.Item>
-                <Form.Item name={[field.name, "requireCode"]} valuePropName="checked" noStyle>
-                  <Switch aria-label="Bắt buộc mã vận đơn" className="ship-switch carrier-code" />
-                </Form.Item>
+                <label className="carrier-toggle carrier-code">
+                  <Form.Item name={[field.name, "requireCode"]} valuePropName="checked" noStyle>
+                    <Switch aria-label="Bắt buộc mã vận đơn" className="ship-switch" />
+                  </Form.Item>
+                  <span className="carrier-toggle-text">Bắt buộc mã vận đơn</span>
+                </label>
                 <Button
                   type="text"
                   danger

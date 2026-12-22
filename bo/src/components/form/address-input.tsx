@@ -158,11 +158,11 @@ export function AddressInput({ id, value = "", onChange, area, onArea, placehold
       <div className="address-input-head">
         <span className="address-input-hint">Gõ hoặc dán cả địa chỉ — tự điền tỉnh / phường</span>
         <Flex gap={8} align="center" wrap>
-          <Button size="small" icon={<SnippetsOutlined />} onClick={paste} title="Dán từ bộ nhớ tạm và tự nhận tỉnh / phường">
+          <Button icon={<SnippetsOutlined />} onClick={paste} title="Dán từ bộ nhớ tạm và tự nhận tỉnh / phường">
             Dán
           </Button>
+          {/* Cao bằng nút Dán (cỡ thường) */}
           <Segmented
-            size="small"
             value={kind}
             onChange={(k) => switchKind(k as AddressKind)}
             options={KINDS.map((k) => ({ value: k, label: <span title={KIND_HINT[k]}>{KIND_LABEL[k]}</span> }))}

@@ -89,9 +89,11 @@ export function DiscountsPage() {
           <Popconfirm title="Khôi phục dữ liệu mẫu?" description="Các thay đổi trên trình duyệt này sẽ mất." okText="Khôi phục" cancelText="Hủy" onConfirm={api.reset}>
             <Button icon={<ReloadOutlined />}>Dữ liệu mẫu</Button>
           </Popconfirm>
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing("new")}>
-            Tạo mã
-          </Button>
+          <div className="mobile-dock">
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing("new")}>
+              Tạo mã
+            </Button>
+          </div>
         </Flex>
       </Flex>
 

@@ -1,5 +1,5 @@
 import { EditOutlined, PlusOutlined } from "@ant-design/icons";
-import { Alert, Button, Card, Col, Empty, Flex, Grid, Pagination, Row, Statistic, Typography } from "antd";
+import { Alert, Button, Card, Empty, Flex, Grid, Pagination, Typography } from "antd";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { ProductDrawer } from "@/components/products/product-drawer";
@@ -8,6 +8,7 @@ import { ProductGrid } from "@/components/products/product-grid";
 import { ProductTable } from "@/components/products/product-table";
 import { ProductToolbar } from "@/components/products/product-toolbar";
 import { ProductsSkeleton } from "@/components/skeletons";
+import { StatStrip } from "@/components/stat-strip";
 import { useCancelledProducts } from "@/hooks/use-cancelled-products";
 import { useProductDraft } from "@/hooks/use-product-draft";
 import { useProducts } from "@/hooks/use-products";
@@ -34,6 +35,7 @@ export function ProductsPage() {
   // Sản phẩm đang thêm dở: nút Thêm sản phẩm thành Tiếp tục sản phẩm nháp
   const { draft } = useProductDraft();
   const screens = Grid.useBreakpoint();
+  const phone = screens.sm === false;
   // ?category= / ?concept= từ trang Danh mục / Concept: mở sẵn bộ lọc theo mục đó
   const [params] = useSearchParams();
   const [filters, setFiltersState] = useState<ProductFilters>(() => ({ ...defaultFilters, categoryId: params.get("category") ?? undefined, conceptId: params.get("concept") ?? undefined }));
@@ -82,32 +84,27 @@ export function ProductsPage() {
   ];
 
   return (
-    <Flex vertical gap={16}>
-      <Flex justify="space-between" align="flex-end" wrap gap={16}>
+    <Flex vertical gap={phone ? 12 : 16}>
+      <Flex justify="space-between" align="flex-end" wrap gap={phone ? 12 : 16}>
         <div>
-          <Typography.Title level={3} style={{ marginBottom: 4 }}>
+          <Typography.Title level={3} style={{ marginBottom: phone ? 0 : 4 }}>
             Sản phẩm trưng bày
           </Typography.Title>
-          <Typography.Text type="secondary">Mẫu nến hiện trên web để khách đặt, xưởng làm trong 2–3 ngày. Dựng từ nguyên liệu trong Kho, giữ và trừ Kho theo công thức.</Typography.Text>
+          {/* Điện thoại: bỏ dòng giới thiệu — nhường chỗ cho danh sách */}
+          {!phone && <Typography.Text type="secondary">Mẫu nến hiện trên web để khách đặt, xưởng làm trong 2–3 ngày. Dựng từ nguyên liệu trong Kho, giữ và trừ Kho theo công thức.</Typography.Text>}
         </div>
-        <Flex gap={8} wrap>
+        <Flex gap={8} wrap className="page-actions">
           <PriceListButton />
           <ProductCardsButton />
-          <Button type="primary" icon={draft ? <EditOutlined /> : <PlusOutlined />} onClick={() => setEditing("new")}>
-            {draft ? "Tiếp tục sản phẩm nháp" : "Thêm sản phẩm"}
-          </Button>
+          <div className="mobile-dock">
+            <Button type="primary" icon={draft ? <EditOutlined /> : <PlusOutlined />} onClick={() => setEditing("new")}>
+              {draft ? "Tiếp tục sản phẩm nháp" : "Thêm sản phẩm"}
+            </Button>
+          </div>
         </Flex>
       </Flex>
 
-      <Row gutter={[16, 16]}>
-        {stats.map((s) => (
-          <Col key={s.label} xs={12} lg={6}>
-            <Card>
-              <Statistic title={s.label} value={s.value} />
-            </Card>
-          </Col>
-        ))}
-      </Row>
+      <StatStrip stats={stats} label="Tổng quan sản phẩm" />
 
       {(review.size > 0 || filters.review) && (
         <Alert
@@ -115,16 +112,13 @@ export function ProductsPage() {
           showIcon
           title={review.size ? `${review.size} sản phẩm cần xem lại giá bán` : "Không còn sản phẩm nào cần xem lại giá"}
           description={`Giá bán (hoặc giá giảm) thấp hơn giá vốn công thức theo giá nhập hiện tại trong Kho, hoặc lãi dưới ${settings.minMargin}%.`}
-          action={
-            <Button size="small" onClick={() => setFilters({ ...filters, review: !filters.review })}>
-              {filters.review ? "Xem tất cả" : "Chỉ xem các sản phẩm này"}
-            </Button>
-          }
+          action={<Button onClick={() => setFilters({ ...filters, review: !filters.review })}>{filters.review ? "Xem tất cả" : "Chỉ xem các sản phẩm này"}</Button>}
         />
       )}
 
-      <Card styles={{ body: { padding: 16 } }}>
+      <Card styles={{ body: { padding: phone ? 12 : 16 } }}>
         <ProductToolbar
+          count={items.length}
           filters={filters}
           onChange={setFilters}
           counts={{
@@ -157,7 +151,7 @@ export function ProductsPage() {
         <Flex vertical gap={16}>
           <ProductGrid items={pageItems} api={api} onEdit={setEditing} review={review} />
           <Card styles={{ body: { padding: "12px 16px" } }}>
-            <Flex justify="flex-end">
+            <Flex justify="center">
               <Pagination {...pagination} />
             </Flex>
           </Card>
