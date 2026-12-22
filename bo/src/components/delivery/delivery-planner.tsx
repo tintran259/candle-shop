@@ -24,7 +24,9 @@ export function DeliveryPlanner({ carrier }: { carrier: string }) {
   const { orders, ship, redeliver } = useOrders();
   const { trips, save } = useDeliveryTrips();
   const { settings, save: saveSettings } = useSettings();
-  const candidates = useMemo(() => orders.filter(isSelfDelivery), [orders]);
+  // Đơn Đang giao trong chuyến đang chạy thì không lập lại
+  const running = useMemo(() => new Set(trips.filter((t) => t.status === "active").flatMap((t) => t.stops.map((s) => s.orderId))), [trips]);
+  const candidates = useMemo(() => orders.filter((o) => isSelfDelivery(o) && !(o.status === "shipping" && running.has(o.id))), [orders, running]);
   const byId = useMemo(() => new Map(orders.map((o) => [o.id, o])), [orders]);
   const planned = useMemo(() => {
     const m = new Map<string, string>();
@@ -176,68 +178,85 @@ export function DeliveryPlanner({ carrier }: { carrier: string }) {
   );
   const stat = { value: { fontSize: stacked ? 17 : 22 } };
 
+  // Điện thoại: Điểm xuất phát lên trên Chọn đơn (chọn một lần, danh sách đơn dài ở dưới)
+  const pickerCard = (
+    <Card size={size} title={`${stacked ? 2 : 1}. Chọn đơn (${chosen.length})`} styles={stacked ? undefined : { body: { maxHeight: 560, overflow: "auto" } }}>
+      <OrderPicker
+        orders={candidates}
+        day={day}
+        onDay={reset(setDay)}
+        selected={selected}
+        onSelect={reset(setSelected)}
+        planned={planned}
+        locating={locating}
+        missing={missing}
+        maxAttempts={settings.maxDeliveryAttempts}
+        onLocate={(o) => void locate(o)}
+      />
+    </Card>
+  );
+  const startCard = (
+    <Card size={size} title={`${stacked ? 1 : 2}. Điểm xuất phát`}>
+      <Flex vertical gap={12}>
+        <Radio.Group
+          value={mode}
+          onChange={(e) => reset(setMode)(e.target.value)}
+          options={[
+            { value: "sender", label: "Địa chỉ lấy hàng" },
+            { value: "here", label: "Vị trí hiện tại" },
+          ]}
+        />
+        <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+          {mode === "sender" ? sender.address || "Chưa có địa chỉ lấy hàng (Cài đặt › Người gửi)." : here ? "Đã lấy vị trí hiện tại." : "Lấy vị trí của máy khi bấm Lập lộ trình."}
+        </Typography.Text>
+        <Flex gap={8} align="center">
+          <Switch checked={roundTrip} onChange={reset(setRoundTrip)} aria-label="Quay về điểm xuất phát" />
+          <Typography.Text>Quay về điểm xuất phát</Typography.Text>
+        </Flex>
+        {chosen.length > MAX_STOPS && <Alert type="warning" showIcon title={`Mỗi chuyến tối đa ${MAX_STOPS} đơn — bỏ bớt ${chosen.length - MAX_STOPS} đơn.`} />}
+        {!stacked && planButton}
+      </Flex>
+    </Card>
+  );
+  const resultCard = plan && (
+    <div ref={result} style={{ scrollMarginTop: 72 }}>
+      <Card size={size} title="3. Lộ trình ngắn nhất">
+        <Flex gap={stacked ? 20 : 32} style={{ marginBottom: 16 }} wrap>
+          <Statistic title="Quãng đường" value={formatDistance(plan.distance)} styles={stat} />
+          <Statistic title="Chạy xe" value={formatDuration(plan.duration)} styles={stat} />
+          <Statistic title="Số đơn" value={plan.stops.length} styles={stat} />
+        </Flex>
+        <StopList stops={plan.stops} orders={byId} startLabel={plan.start.label ?? "Điểm xuất phát"} back={plan.back} extra={(o) => <StopActions order={o} carrier={carrier} />} />
+        {!stacked && (
+          <Flex gap={8} wrap style={{ marginTop: 16 }}>
+            {tripButtons}
+          </Flex>
+        )}
+      </Card>
+    </div>
+  );
+
   return (
     <>
-      <Row gutter={[16, 16]}>
-        <Col xs={24} lg={11}>
-          <Card size={size} title={`1. Chọn đơn (${chosen.length})`} styles={stacked ? undefined : { body: { maxHeight: 560, overflow: "auto" } }}>
-            <OrderPicker
-              orders={candidates}
-              day={day}
-              onDay={reset(setDay)}
-              selected={selected}
-              onSelect={reset(setSelected)}
-              planned={planned}
-              locating={locating}
-              missing={missing}
-              maxAttempts={settings.maxDeliveryAttempts}
-              onLocate={(o) => void locate(o)}
-            />
-          </Card>
-        </Col>
-        <Col xs={24} lg={13}>
-          <Flex vertical gap={16}>
-            <Card size={size} title="2. Điểm xuất phát">
-              <Flex vertical gap={12}>
-                <Radio.Group
-                  value={mode}
-                  onChange={(e) => reset(setMode)(e.target.value)}
-                  options={[
-                    { value: "sender", label: "Địa chỉ lấy hàng" },
-                    { value: "here", label: "Vị trí hiện tại" },
-                  ]}
-                />
-                <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-                  {mode === "sender" ? sender.address || "Chưa có địa chỉ lấy hàng (Cài đặt › Người gửi)." : here ? "Đã lấy vị trí hiện tại." : "Lấy vị trí của máy khi bấm Lập lộ trình."}
-                </Typography.Text>
-                <Flex gap={8} align="center">
-                  <Switch checked={roundTrip} onChange={reset(setRoundTrip)} aria-label="Quay về điểm xuất phát" />
-                  <Typography.Text>Quay về điểm xuất phát</Typography.Text>
-                </Flex>
-                {chosen.length > MAX_STOPS && <Alert type="warning" showIcon title={`Mỗi chuyến tối đa ${MAX_STOPS} đơn — bỏ bớt ${chosen.length - MAX_STOPS} đơn.`} />}
-                {!stacked && planButton}
-              </Flex>
-            </Card>
-            {plan && (
-              <div ref={result} style={{ scrollMarginTop: 72 }}>
-                <Card size={size} title="3. Lộ trình ngắn nhất">
-                  <Flex gap={stacked ? 20 : 32} style={{ marginBottom: 16 }} wrap>
-                    <Statistic title="Quãng đường" value={formatDistance(plan.distance)} styles={stat} />
-                    <Statistic title="Chạy xe" value={formatDuration(plan.duration)} styles={stat} />
-                    <Statistic title="Số đơn" value={plan.stops.length} styles={stat} />
-                  </Flex>
-                  <StopList stops={plan.stops} orders={byId} startLabel={plan.start.label ?? "Điểm xuất phát"} back={plan.back} extra={(o) => <StopActions order={o} carrier={carrier} />} />
-                  {!stacked && (
-                    <Flex gap={8} wrap style={{ marginTop: 16 }}>
-                      {tripButtons}
-                    </Flex>
-                  )}
-                </Card>
-              </div>
-            )}
-          </Flex>
-        </Col>
-      </Row>
+      {stacked ? (
+        <Flex vertical gap={16}>
+          {startCard}
+          {pickerCard}
+          {resultCard}
+        </Flex>
+      ) : (
+        <Row gutter={[16, 16]}>
+          <Col xs={24} lg={11}>
+            {pickerCard}
+          </Col>
+          <Col xs={24} lg={13}>
+            <Flex vertical gap={16}>
+              {startCard}
+              {resultCard}
+            </Flex>
+          </Col>
+        </Row>
+      )}
       {stacked && (plan || chosen.length > 0) && (
         <Flex
           gap={8}

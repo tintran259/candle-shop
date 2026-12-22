@@ -1,9 +1,12 @@
 import { GoogleOutlined } from "@ant-design/icons";
 import { Button, Flex, Typography, type ButtonProps } from "antd";
 import type { ReactNode } from "react";
+import { Link } from "react-router";
+import { ItemStack } from "@/components/orders/order-view";
 import { directionsTo } from "@/lib/delivery/links";
 import { formatDistance, formatDuration } from "@/lib/delivery/distance";
 import type { TripStop } from "@/lib/delivery/types";
+import { itemsText } from "@/lib/orders/shipping";
 import type { Order } from "@/lib/orders/types";
 
 // Mở app Google Maps chỉ đường (xe máy) tới địa chỉ của đơn
@@ -71,8 +74,15 @@ export function StopList({
               {o ? (
                 <>
                   <Typography.Text strong>
-                    {o.code} · {o.customer.name}
+                    <Link to={`?order=${o.id}`} className="tabular">
+                      {o.code}
+                    </Link>{" "}
+                    · {o.customer.name}
                   </Typography.Text>
+                  <Flex gap={8} align="center">
+                    <ItemStack order={o} size={32} />
+                    <Typography.Text style={{ fontSize: 13, minWidth: 0 }}>{itemsText(o)}</Typography.Text>
+                  </Flex>
                   <Typography.Text type="secondary" style={{ fontSize: 13 }}>
                     {o.shippingAddress}
                   </Typography.Text>

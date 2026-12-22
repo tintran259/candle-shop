@@ -36,8 +36,9 @@ export type Matrix = { distance: (number | null)[][]; duration: (number | null)[
 // Đơn vị vận chuyển "Shop tự giao" (Cài đặt › Đơn vị vận chuyển, id cố định)
 export const SELF_CARRIER = "self";
 
-// Đơn lập chuyến được (chọn Shop tự giao lúc tạo đơn): Chờ giao, hoặc Giao không thành còn lượt giao (hết lượt thì đơn đã tự chuyển Đang hoàn về)
-export const isSelfDelivery = (o: Order) => o.carrier?.id === SELF_CARRIER && (o.status === "ready" || o.status === "delivery_failed");
+// Đơn lập chuyến được — mọi đơn Shop tự giao sau khi làm xong, chưa xong giao: Chờ giao, Giao không thành còn lượt (hết lượt thì đơn đã tự chuyển Đang hoàn về),
+// Đang giao mà không nằm trong chuyến đang chạy (vd bấm Giao cho vận chuyển ở trang đơn). Shop tự giao = đơn vị lúc giao, chưa giao thì đơn vị chọn lúc tạo đơn
+export const isSelfDelivery = (o: Order) => (o.shipment?.carrierId ?? o.carrier?.id) === SELF_CARRIER && (o.status === "ready" || o.status === "delivery_failed" || o.status === "shipping");
 
 // Tối đa 25 đơn mỗi chuyến (BE chặn cùng giới hạn)
 export const MAX_STOPS = 25;

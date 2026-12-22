@@ -57,12 +57,16 @@ type TripActions = { ship: (id: string, shipment: Shipment) => unknown; redelive
 export function startTrip(trip: Trip, orders: Order[], { ship, redeliver }: TripActions, carrier: string) {
   const at = now();
   const status = (id: string) => orders.find((o) => o.id === id)?.status;
-  const shipped = trip.stops.filter((s) => status(s.orderId) === "ready" || status(s.orderId) === "delivery_failed");
-  shipped.forEach((s) => (status(s.orderId) === "ready" ? ship(s.orderId, { carrierId: "self", carrier, at }) : redeliver(s.orderId)));
+  // Đơn đã Đang giao (giao ở trang đơn, chưa có chuyến) giữ nguyên, chỉ vào chuyến
+  const going = trip.stops.filter((s) => ["ready", "delivery_failed", "shipping"].includes(status(s.orderId) ?? ""));
+  going.forEach((s) => {
+    if (status(s.orderId) === "ready") ship(s.orderId, { carrierId: "self", carrier, at });
+    else if (status(s.orderId) === "delivery_failed") redeliver(s.orderId);
+  });
   void save({ ...trip, status: "active" });
   // Chuyến đang giao hiện trên đầu trang — cuộn lên đó (đợi giao diện vẽ chuyến xong)
   setTimeout(() => document.getElementById(`trip-${trip.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
-  return shipped.length;
+  return going.length;
 }
 
 // Kết thúc chuyến mà đơn còn Đang giao (chưa Đã giao / Giao không được): trả về Chờ giao, bỏ lượt giao hiện tại (cả phí lượt đó),

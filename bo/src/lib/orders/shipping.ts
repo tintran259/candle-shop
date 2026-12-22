@@ -23,5 +23,8 @@ export const trackingOwner = (orders: Order[], code: string, selfId?: string) =>
 // Tiền đơn vị vận chuyển thu hộ khi giao: phần khách còn phải trả
 export const codAmount = (o: Order) => remaining(o);
 
+// "2× Moon Morning, 1× Nến tự phối"
+export const itemsText = (o: Pick<Order, "items">) => o.items.map((i) => `${i.quantity}× ${i.name}`).join(", ");
+
 // "3 sản phẩm: 2× Moon Morning, 1× Nến tự phối"
-export const itemsSummary = (o: Order) => `${itemCount(o)} sản phẩm: ${o.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}`;
+export const itemsSummary = (o: Order) => `${itemCount(o)} sản phẩm: ${itemsText(o)}`;

@@ -1,4 +1,4 @@
-// Trang Giao đơn (docs/pages/delivery.md): chỉ đơn Chờ giao + Shop tự giao, lập lộ trình (vị trí giả lập ở chế độ local), Bắt đầu giao → Đang giao,
+// Trang Giao đơn (docs/pages/delivery.md): đơn Shop tự giao Chờ giao / Đang giao ngoài chuyến / cần giao lại, lập lộ trình (vị trí giả lập ở chế độ local), Bắt đầu giao → Đang giao,
 // từng đơn Đã giao / Giao không được / Giao lại (đơn giao hỏng còn lượt trở lại danh sách, hết lượt thì hoàn về), Kết thúc chuyến
 // (còn đơn Đang giao thì trả về Chờ giao, không tính lượt hỏng);
 // Lưu chuyến rồi Bắt đầu giao từ danh sách; lộ trình vừa lập giữ khi tải lại trang.
@@ -236,7 +236,7 @@ test("Kết thúc chuyến khi còn đơn Đang giao: hỏi lại, đơn trả v
   await expect(run.getByText("1/2 đơn")).toBeVisible();
   await run.getByRole("button", { name: "Kết thúc chuyến" }).click();
   const confirm = page.locator(".ant-modal-confirm");
-  await expect(confirm.getByText("Còn 1 đơn chưa giao — vẫn kết thúc chuyến?")).toBeVisible();
+  await expect(confirm.locator(".ant-modal-confirm-title")).toHaveText("Còn 1 đơn chưa giao — vẫn kết thúc chuyến?");
   await confirm.getByRole("button", { name: "Kết thúc" }).click();
   await expect(page.getByText(/1 đơn chưa giao xong nằm ở Lập chuyến mới/)).toBeVisible();
 
@@ -248,4 +248,49 @@ test("Kết thúc chuyến khi còn đơn Đang giao: hỏi lại, đơn trả v
   expect(pending.history.at(-1)).toMatchObject({ status: "ready", note: "Chưa giao — kết thúc chuyến, trả về Chờ giao" });
   expect((await stored(page, "bo-delivery-trips-v1"))[0].status).toBe("done");
   await expect(page.getByRole("checkbox", { name: `Chọn đơn ${pending.code}` })).toBeVisible();
+});
+
+test("Đơn Shop tự giao Đang giao ngoài chuyến vẫn hiện để lập chuyến; bấm mã đơn mở chi tiết ngay tại Giao đơn, đóng thì ở lại", async ({ page }) => {
+  // Đơn 6: bấm Giao cho vận chuyển (Shop tự giao) ở trang đơn, đơn vị lúc tạo là GHN
+  const outside = make(6, { status: "shipping", carrier: { id: "ghn", name: "Giao Hàng Nhanh" }, shipment: { carrierId: "self", carrier: "Shop tự giao", at: base.createdAt } });
+  await page.evaluate((o) => {
+    const list = JSON.parse(localStorage.getItem("bo-orders-v4") ?? "[]");
+    localStorage.setItem("bo-orders-v4", JSON.stringify([...list, o]));
+  }, outside);
+  await page.reload();
+  await expect(page.getByText("Đang giao · chưa có chuyến")).toBeVisible();
+  // Mỗi đơn có ảnh + tên sản phẩm
+  const items = base.items.map((i) => `${i.quantity}× ${i.name}`).join(", ");
+  await expect(page.getByText(items, { exact: true })).toHaveCount(4);
+  await expect(page.locator(".ant-avatar-group").first()).toBeVisible();
+
+  // Bấm mã đơn → chi tiết đơn mở trên trang Giao đơn; đóng thì vẫn ở Giao đơn
+  await page.getByRole("link", { name: "DH-G1" }).click();
+  await expect(page).toHaveURL(/\/deliveries\?order=ord-giao-1/);
+  const drawer = page.locator(".ant-drawer-open");
+  await expect(drawer.getByText("DH-G1").first()).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(drawer).toHaveCount(0);
+  await expect(page).toHaveURL(/\/deliveries$/);
+  await expect(page.getByRole("heading", { name: "Giao đơn" })).toBeVisible();
+
+  // Vào chuyến: đơn giữ Đang giao (không giao lại lần nữa), không còn trong danh sách lập chuyến
+  await page.getByRole("checkbox", { name: "Chọn đơn DH-G6" }).check();
+  await page.getByRole("button", { name: "Lập lộ trình" }).click();
+  await page.locator(".ant-card", { hasText: "3. Lộ trình ngắn nhất" }).getByRole("button", { name: "Bắt đầu giao" }).click();
+  await expect(page.getByText(/Bắt đầu giao 1 đơn/)).toBeVisible();
+  const run = page.locator(".ant-card", { hasText: "Đang giao" }).first();
+  await expect(run.getByText("0/1 đơn")).toBeVisible();
+  expect(await order(page, "ord-giao-6")).toMatchObject({ status: "shipping", shipment: { carrierId: "self", at: base.createdAt } });
+  await expect(page.getByRole("checkbox", { name: "Chọn đơn DH-G6" })).toHaveCount(0);
+});
+
+test("Điện thoại: Điểm xuất phát nằm trên Chọn đơn, đơn có ảnh sản phẩm", async ({ page, t }) => {
+  await t.viewport(390, 844, true);
+  const start = page.locator(".ant-card", { hasText: "1. Điểm xuất phát" });
+  const pick = page.locator(".ant-card", { hasText: "2. Chọn đơn" });
+  await expect(start).toBeVisible();
+  expect((await start.boundingBox())!.y).toBeLessThan((await pick.boundingBox())!.y);
+  await page.getByRole("checkbox", { name: "Chọn đơn DH-G1" }).check();
+  await t.shot("delivery-mobile", true);
 });

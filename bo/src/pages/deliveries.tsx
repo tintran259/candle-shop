@@ -1,5 +1,6 @@
 import { Flex, Grid, Tabs, Typography } from "antd";
 import { DeliveryPlanner } from "@/components/delivery/delivery-planner";
+import { OrderDetailHost } from "@/components/orders/order-detail-host";
 import { TripList } from "@/components/delivery/trip-list";
 import { TripRun } from "@/components/delivery/trip-run";
 import { ListPageSkeleton, ToolbarSkeleton } from "@/components/skeletons";
@@ -13,7 +14,8 @@ import { useTitle } from "@/lib/use-title";
 export function DeliveriesPage() {
   useTitle("Giao đơn");
   const { trips, loading } = useDeliveryTrips();
-  const { loading: ordersLoading } = useOrders();
+  const orders = useOrders();
+  const ordersLoading = orders.loading;
   const { settings } = useSettings();
   const carrier = settings.carriers.find((c) => c.id === SELF_CARRIER)?.name ?? "Shop tự giao";
   const active = trips.filter((t) => t.status === "active");
@@ -43,6 +45,8 @@ export function DeliveriesPage() {
           { key: "trips", label: `Chuyến đã lưu${saved ? ` (${saved})` : ""}`, children: <TripList carrier={carrier} /> },
         ]}
       />
+      {/* Bấm mã đơn: chi tiết đơn mở ngay trên trang này (?order=id), đóng thì ở lại Giao đơn */}
+      <OrderDetailHost api={orders} />
     </Flex>
   );
 }

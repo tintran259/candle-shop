@@ -5,6 +5,7 @@ import dayjs from "dayjs";
 import { ItemStack, PaymentTag, ReadyDate, StatusTag } from "@/components/orders/order-view";
 import { formatMoney } from "@/lib/format";
 import { deadline, planLabel, itemCount, providerLabels } from "@/lib/orders/labels";
+import { itemsText } from "@/lib/orders/shipping";
 import type { Order } from "@/lib/orders/types";
 
 type Props = { items: Order[]; onOpen: (id: string) => void; pagination: TablePaginationConfig; selected: string[]; onSelect: (ids: string[]) => void };
@@ -31,7 +32,6 @@ function CodeCell({ order: o, onOpen }: { order: Order; onOpen: (id: string) => 
 }
 
 // Điện thoại: mỗi đơn một thẻ gọn — mã + tổng tiền, khách, sản phẩm, địa chỉ giao, trạng thái + thanh toán + hạn làm (styles/orders-list.css)
-const itemsText = (o: Order) => o.items.map((i) => `${i.quantity}× ${i.name}`).join(", ");
 const compactColumns = (onOpen: (id: string) => void): TableProps<Order>["columns"] => [
   {
     title: "Đơn hàng",

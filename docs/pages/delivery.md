@@ -13,10 +13,13 @@ BE gọi Nominatim / OSRM thay trình duyệt.
 
 ## Đơn nào được lập chuyến
 
-- Đơn đã chọn đơn vị vận chuyển **Shop tự giao** (`carrier.id = "self"`) lúc tạo / sửa đơn, **và** đang:
-  - **Chờ giao** (`ready`);
+- Mọi đơn **Shop tự giao** đã làm xong mà chưa giao xong: đơn vị lúc giao (`shipment.carrierId`), chưa giao thì đơn vị chọn lúc tạo / sửa đơn (`carrier.id = "self"`) — `isSelfDelivery` ở `bo/src/lib/delivery/types.ts`. Đơn đang:
+  - **Chờ giao** (`ready`) — gồm đơn kết thúc chuyến mà chưa giao (trả về Chờ giao) và đơn trong chuyến đã lưu bị xóa;
+  - **Đang giao** (`shipping`) mà **không** nằm trong chuyến đang chạy (vd bấm Giao cho vận chuyển › Shop tự giao ở trang đơn) — nhãn **Đang giao · chưa có chuyến**; vào chuyến thì giữ Đang giao, không ghi giao lần nữa;
   - hoặc **Giao không thành** (`delivery_failed`) còn lượt giao — nhãn **Giao lại · đã hỏng n/3** (tối đa theo Cài đặt › số lần giao) kèm lý do lần trước. Hết lượt thì đơn đã tự chuyển **Đang hoàn về**, không còn trong danh sách.
+- Mỗi đơn: mã (bấm mở **chi tiết đơn ngay trên trang Giao đơn**, `?order=id`, đóng thì ở lại — `components/orders/order-detail-host.tsx`), khách, SĐT, **ảnh + tên sản phẩm** ("2× Moon Morning, …"), địa chỉ, ngày làm xong, tình trạng vị trí. Lộ trình / chuyến cũng có ảnh + tên sản phẩm và mã đơn bấm được.
 - Lọc theo **ngày làm xong**, tích chọn từng đơn hoặc **Chọn tất cả**.
+- Điện thoại: **1. Điểm xuất phát** nằm trên **2. Chọn đơn** (máy tính: Chọn đơn bên trái).
 - Mỗi chuyến tối đa **25 đơn**.
 - Đơn đang nằm trong một chuyến đã lưu (chưa đi) có nhãn **Trong chuyến …**.
 
@@ -65,7 +68,7 @@ Lập lại cùng các điểm thì BO dùng lại ma trận đã có (không g�
   - bấm **Bắt đầu giao** để đi;
   - hoặc **xóa** chuyến (đơn không đổi).
 - **Bắt đầu giao**:
-  - các đơn trong chuyến còn Chờ giao chuyển **Đang giao**, giống "Giao cho vận chuyển" với đơn vị Shop tự giao, không có mã vận đơn;
+  - các đơn trong chuyến còn Chờ giao chuyển **Đang giao**, giống "Giao cho vận chuyển" với đơn vị Shop tự giao, không có mã vận đơn; đơn đã Đang giao (ngoài chuyến) giữ nguyên;
   - đơn Giao không thành chuyển **Giao lại** (Đang giao, lịch sử "Giao lại lần n");
   - chuyến chuyển `active`.
 
