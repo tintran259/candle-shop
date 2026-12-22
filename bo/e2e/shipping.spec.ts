@@ -190,12 +190,18 @@ test("Xuất Excel danh sách đơn đang lọc", async ({ page }) => {
   await page.getByRole("tab", { name: /Đang giao/ }).click();
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Xuất Excel" }).click()]);
   expect(download.suggestedFilename()).toMatch(/^don-hang-\d{4}-\d{2}-\d{2}\.xlsx$/);
-  const [sheet] = readXlsx(fs.readFileSync(await download.path()));
+  // Mẫu sổ đơn của shop: trang Thông tin (mỗi sản phẩm một dòng) + trang ẩn Danh sách (lựa chọn cho các ô chọn)
+  const [sheet, lists] = readXlsx(fs.readFileSync(await download.path()));
+  expect(sheet.name).toBe("Thông tin");
+  expect(lists.name).toBe("Danh sách");
   expect(sheet.rows).toHaveLength(2);
   const row = Object.fromEntries(sheet.rows[0].map((h, i) => [h, sheet.rows[1][i]]));
-  expect(row["Mã đơn"]).toBe("SC-B");
-  expect(row["Mã vận đơn"]).toBe("GHNTAKEN1");
-  expect(row["Còn phải thu"]).toBe("400000");
+  expect(row["MÃ ĐƠN"]).toBe("SC-B");
+  expect(row["TRẠNG THÁI ĐƠN"]).toBe("Đang giao");
+  expect(row["HÌNH THỨC GIAO"]).toBe("Giao Hàng Nhanh");
+  expect(row["TÊN KHÁCH HÀNG"]).toBe("Khách b");
+  expect(row["MẪU SẢN PHẨM"]).toBeTruthy();
+  expect(sheet.xml).toContain("<dataValidations");
 });
 
 test("Cài đặt: thêm đơn vị vận chuyển, link tra cứu phải có {code}", async ({ page }) => {

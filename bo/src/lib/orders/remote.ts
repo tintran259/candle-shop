@@ -17,57 +17,61 @@ const channelOf = (o: Order): OrderChannel => {
 };
 
 // Đơn BO vừa dựng (buildOrder) → POST /admin/orders. Khách bị chặn đã được admin xác nhận "Vẫn tạo đơn" trước đó
-export const createOrder = (o: Order) =>
-  api<{ order: Order }>("POST", "/admin/orders", {
-    id: o.id,
-    customer: o.customer,
-    shippingAddress: o.shippingAddress,
-    shippingArea: o.shippingArea,
-    shippingMethod: o.shippingMethod,
-    shippingFee: o.shippingFee,
-    carrierId: o.carrier?.id,
-    lines: o.items.map(line),
-    discountCode: o.discountCode,
-    paymentPlan: o.paymentPlan,
-    depositPercent: o.depositPercent,
-    paymentMethod: o.paymentMethod,
-    received: o.status === "paid",
-    transactionId: o.payments[0]?.transactionId,
-    readyDate: o.readyDate,
-    channel: channelOf(o),
-    note: o.note,
-    internalNote: o.internalNote,
-    allowBlocked: true,
-  });
+// Thân POST /admin/orders (cũng dùng cho nhập Excel)
+export const createBody = (o: Order) => ({
+  id: o.id,
+  customer: o.customer,
+  shippingAddress: o.shippingAddress,
+  shippingArea: o.shippingArea,
+  shippingMethod: o.shippingMethod,
+  shippingFee: o.shippingFee,
+  carrierId: o.carrier?.id,
+  lines: o.items.map(line),
+  discountCode: o.discountCode,
+  paymentPlan: o.paymentPlan,
+  depositPercent: o.depositPercent,
+  paymentMethod: o.paymentMethod,
+  received: o.status === "paid",
+  transactionId: o.payments[0]?.transactionId,
+  readyDate: o.readyDate,
+  channel: channelOf(o),
+  note: o.note,
+  internalNote: o.internalNote,
+  allowBlocked: true,
+});
 
-export const editOrder = (id: string, input: EditOrderInput) =>
-  api<{ order: Order; changes: string[] }>("PUT", `/admin/orders/${id}`, {
-    customer: input.customer,
-    shippingAddress: input.shippingAddress,
-    shippingArea: input.shippingArea,
-    shippingMethod: input.shipping?.id,
-    carrierId: input.carrier?.id,
-    shippingFee: Math.max(0, Math.round(input.shippingFee)),
-    readyDate: input.readyDate,
-    ...(input.lines && {
-      lines: input.lines.map((l) =>
-        line({
-          id: "",
-          productId: l.kind === "product" ? l.productId : undefined,
-          name: l.name ?? "",
-          image: l.image,
-          price: Math.round(l.price ?? 0),
-          quantity: Math.round(l.quantity ?? 1),
-          custom: l.kind === "custom" ? l.custom : undefined,
-          craft: l.craft,
-          recipe: l.recipe,
-        }),
-      ),
-      discountCode: input.discount?.discount?.code ?? "",
-    }),
-    note: input.note ?? "",
-    internalNote: input.internalNote ?? "",
-  });
+export const createOrder = (o: Order) => api<{ order: Order }>("POST", "/admin/orders", createBody(o));
+
+// Thân PUT /admin/orders/:id (cũng dùng cho nhập Excel)
+export const editBody = (input: EditOrderInput) => ({
+  customer: input.customer,
+  shippingAddress: input.shippingAddress,
+  shippingArea: input.shippingArea,
+  shippingMethod: input.shipping?.id,
+  carrierId: input.carrier?.id,
+  shippingFee: Math.max(0, Math.round(input.shippingFee)),
+  readyDate: input.readyDate,
+  ...(input.lines && {
+    lines: input.lines.map((l) =>
+      line({
+        id: "",
+        productId: l.kind === "product" ? l.productId : undefined,
+        name: l.name ?? "",
+        image: l.image,
+        price: Math.round(l.price ?? 0),
+        quantity: Math.round(l.quantity ?? 1),
+        custom: l.kind === "custom" ? l.custom : undefined,
+        craft: l.craft,
+        recipe: l.recipe,
+      }),
+    ),
+    discountCode: input.discount?.discount?.code ?? "",
+  }),
+  note: input.note ?? "",
+  internalNote: input.internalNote ?? "",
+});
+
+export const editOrder = (id: string, input: EditOrderInput) => api<{ order: Order; changes: string[] }>("PUT", `/admin/orders/${id}`, editBody(input));
 
 export const shipBody = (s: Shipment) => ({ carrierId: s.carrierId, trackingCode: s.trackingCode, cost: s.cost });
 

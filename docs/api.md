@@ -1168,6 +1168,27 @@ Khi đổi sản phẩm:
 - 400 `"Đơn đã hoàn tất hoặc đã hủy — không sửa được."`
 - Lỗi mã giảm giá, Kho như `POST`.
 
+### Nhập đơn từ Excel
+
+`POST /admin/orders/import` — BO đọc file Excel, dựng sẵn dữ liệu Tạo đơn / Sửa đơn ([Nhập Excel](pages/orders.md#nhập-excel)), BE làm **lần lượt** từng mục (mỗi mục một giao dịch như thao tác tay; mục lỗi không chặn mục khác).
+
+```json
+{ "items": [
+  { "row": 2, "create": { /* như POST /admin/orders, không cần id */ }, "target": "shipping" },
+  { "row": 5, "id": "ord-…", "edit": { /* như PUT /admin/orders/:id, bỏ = không sửa */ }, "target": "completed" }
+] }
+```
+
+| Trường | Ghi chú |
+|---|---|
+| `items` | 1–500 mục |
+| `row` | Dòng Excel, trả lại trong kết quả |
+| `create` | Đơn mới. BE tự cấp id / mã; cho tạo cả khi khách đang bị chặn |
+| `id`, `edit` | Đơn có sẵn; không gửi `edit` thì chỉ chuyển trạng thái |
+| `target` | Trạng thái trong luồng (`pending` … `completed`). Chỉ tiến: Chờ giao → Đang giao gọi `ship` (đơn vị của đơn, không mã), còn lại `advance` |
+
+**Trả về 200:** mảng `{ row, ok, code?, action: "create" | "update" | "none", status?, message? }`. Tạo / sửa lỗi → `ok: false` + `message` (lỗi Kho, sản phẩm…). Chuyển bước lỗi → vẫn `ok: true`, `status` là bước đã tới, `message: "Dừng ở Chờ giao: Nhập mã vận đơn…"`. 400 khi `items` trống / quá 500 hoặc `target` ngoài luồng.
+
 ### `POST /admin/orders/:id/advance`
 
 Chuyển bước kế tiếp. Không gửi body.

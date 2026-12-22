@@ -155,12 +155,81 @@ Nút **In** ở đầu chi tiết đơn, hoặc chọn nhiều đơn trên danh 
 
 ### Xuất Excel
 
-Nút **Xuất Excel** xuất danh sách đang lọc (hoặc các đơn đang chọn) ra file `don-hang-YYYY-MM-DD.xlsx`, gồm 2 trang:
+Nút **Xuất Excel** xuất danh sách đang lọc (hoặc các đơn đang chọn) ra file `don-hang-YYYY-MM-DD.xlsx` theo **mẫu sổ đơn của shop** (file "THÔNG TIN ĐƠN HÀNG"). Code: `bo/src/lib/orders/export.ts`, hook `bo/src/hooks/use-order-export.ts`.
 
-- **Đơn hàng**, mỗi đơn một dòng: mã đơn, ngày đặt, trạng thái, khách, SĐT, địa chỉ, sản phẩm, số sản phẩm, tạm tính, giảm giá, mã giảm giá, phí giao, tổng, đã thu, còn phải thu (đơn hủy ghi 0), thanh toán, hình thức thu, ngày làm xong, phương thức giao, đơn vị vận chuyển, mã vận đơn, ghi chú của khách, ghi chú nội bộ.
-- **Sản phẩm**, mỗi sản phẩm một dòng: mã đơn, ngày đặt, trạng thái, tên, nến có sẵn hay tự phối, chi tiết tự phối, số lượng, đơn giá, thành tiền.
+**Trang "Thông tin"**: tiêu đề hồng, cố định cột STT + Tên khách và dòng tiêu đề, có bộ lọc. **Mỗi sản phẩm một dòng**: dòng đầu của đơn có đủ thông tin, các dòng sau của cùng đơn chỉ có sản phẩm / mùi / số lượng (để cộng Tổng bill không bị đếm trùng).
 
-Tiền và ngày là số thật trong Excel (cộng, lọc, sắp xếp được), dòng tiêu đề cố định và có sẵn bộ lọc.
+| Cột | Lấy từ |
+|---|---|
+| STT | Số thứ tự đơn trong file |
+| TÊN KHÁCH HÀNG, SĐT, ĐỊA CHỈ | Khách, địa chỉ giao. Cột SĐT là ô chữ: giữ số 0 đầu, gõ thêm trong Excel cũng không mất |
+| MẪU SẢN PHẨM | Tên sản phẩm hiện tại (nến tự phối: "Nến tự phối") |
+| MÙI HƯƠNG | Nốt hương của sản phẩm; nến tự phối lấy phần cuối mô tả (vd "Vanilla 70% + Lavender 30%") |
+| SỐ LƯỢNG | Số lượng của dòng sản phẩm |
+| NGÀY GIAO | Đã giao → ngày Hoàn tất; Đang giao → ngày bàn giao; còn lại → ngày làm xong |
+| TỔNG BILL | Tổng tiền đơn |
+| THANH TOÁN | Trả full / Cọc n% / Chưa thanh toán (trả khi nhận hàng) |
+| TRẠNG THÁI ĐƠN | Chờ thanh toán, Đã thanh toán → Đã nhận đơn; Đang làm → Đang thực hiện; Chờ giao → Đã xong chờ giao; Đang giao; Hoàn tất → Đã giao; Giao không thành, Đang hoàn về, Đã hoàn về, Đã hủy |
+| HÌNH THỨC GIAO | Đơn vị vận chuyển của đơn |
+| TRẠNG THÁI CHUYỂN QUỸ | Tiền khách đã trả: đủ → ĐÃ CHUYỂN, một phần → CHUYỂN CỌC, chưa có → CHƯA CHUYỂN |
+| MÃ ĐƠN | Mã đơn (thêm so với sổ gốc) — để đối chiếu khi nhập lại file |
+
+**Ô chọn (dropdown)** ở 6 cột: Mẫu sản phẩm, Mùi hương, Thanh toán, Trạng thái đơn, Hình thức giao, Trạng thái chuyển quỹ — áp tới dòng 1000 nên dòng thêm mới cũng có. Lựa chọn nằm ở **trang ẩn "Danh sách"**:
+
+- Sản phẩm: mọi sản phẩm ở trang Sản phẩm.
+- Mùi hương: tên ở trang Mùi hương + nốt hương của các sản phẩm.
+- Thanh toán: Trả full, Cọc (% mặc định ở Cài đặt), Chưa thanh toán.
+- Hình thức giao: đơn vị vận chuyển ở Cài đặt (muốn có "Ship SPX", "Ship grab" thì thêm ở Cài đặt › Đơn vị vận chuyển).
+- Giá trị đang có trong file luôn được thêm vào danh sách. Gõ giá trị ngoài danh sách thì Excel cảnh báo nhưng vẫn cho giữ.
+
+**Kiểu sổ đơn** (như file gốc): chữ Times New Roman, tiêu đề hồng đậm cao hơn, mọi ô có viền mảnh, dòng xen kẽ xám nhạt / trắng, căn giữa (Địa chỉ căn trái; Địa chỉ, Mẫu sản phẩm xuống dòng), dòng cao 25,5.
+
+**Màu theo lựa chọn** (như ô chọn có màu của Google Sheets — màu này không theo file .xlsx tải từ Google Sheets nên BO tự đặt): chọn giá trị nào thì ô tô màu đó, bằng định dạng có điều kiện (chạy cả Excel lẫn Google Sheets; danh sách thả xuống của Excel không hiện màu, chọn xong ô mới đổi màu).
+
+| Cột | Màu |
+|---|---|
+| Trạng thái đơn | Đã nhận đơn xanh dương · Đang thực hiện vàng · Đã xong chờ giao xanh ngọc · Đang giao cam · Đã giao xanh lá · Giao không thành đỏ · Đang hoàn về tím · Đã hoàn về xám · Đã hủy nền tối chữ trắng |
+| Thanh toán | Trả full xanh lá · Cọc … (mọi %) vàng · Chưa thanh toán đỏ |
+| Trạng thái chuyển quỹ | ĐÃ CHUYỂN xanh lá · CHUYỂN CỌC vàng · CHƯA CHUYỂN đỏ |
+| Mẫu sản phẩm, Mùi hương, Hình thức giao | Xoay vòng 8 màu nhạt theo thứ tự trong danh sách |
+
+Bộ ghi Excel (`bo/src/lib/xlsx.ts`, không dùng thư viện) hỗ trợ: cố định cột / dòng (`freeze`), kiểu sổ (`book`, `minRows` kẻ sẵn dòng trống), cột chữ (`format: "text"`), căn trái / xuống dòng (`align`, `wrap`), ô chọn (`list`), màu theo giá trị (`colors`), trang ẩn (`hidden`). Kiểu ô tạo theo nhu cầu khi ghi (`styleBook`).
+
+### Nhập Excel
+
+Hai nút cạnh **Xuất Excel**:
+
+- **Tải file mẫu** → `mau-don-hang.xlsx`: cùng cột, kiểu sổ, màu, ô chọn và trang "Danh sách" như file xuất, kẻ sẵn 50 dòng trống. Điền từ dòng 2.
+- **Nhập Excel** → chọn file `.xlsx` (file mẫu, file đã xuất, hoặc sổ đơn cũ cùng tên cột). Đọc trang "Thông tin" (không có thì trang hiện đầu tiên), tìm dòng tiêu đề trong 10 dòng đầu.
+
+Code: đọc file `bo/src/lib/xlsx-read.ts` (không thư viện, giải nén bằng `DecompressionStream`), hiểu từng đơn `bo/src/lib/orders/import.ts`, chạy `bo/src/lib/orders/import-run.ts`, hộp thoại `bo/src/components/orders/order-import.tsx`.
+
+**Tách đơn:** dòng có một trong các ô của đơn (tên, SĐT, địa chỉ, ngày, bill, thanh toán, trạng thái, hình thức giao, chuyển quỹ) hoặc Mã đơn khác dòng trên là **đơn mới**; dòng chỉ có sản phẩm / mùi / số lượng là sản phẩm tiếp theo của đơn phía trên. Một ô có nhiều mẫu cũng được: `1 Christmas Tree, 2 Santa Egg` (tách theo `,` `;` `+` xuống dòng; tên sản phẩm có dấu phẩy thì khớp cả ô trước).
+
+**Đọc từng ô:**
+
+| Cột | Cách hiểu |
+|---|---|
+| MẪU SẢN PHẨM | Khớp tên ở trang Sản phẩm (không phân biệt hoa thường / dấu). Không có → lỗi |
+| MÙI HƯƠNG | Ghi vào Ghi chú nội bộ: "Nhập từ Excel · Mùi hương: Mẫu – Mùi; …" |
+| SĐT | Excel bỏ số 0 đầu (9 số) → tự thêm lại |
+| NGÀY GIAO | Ngày Excel hoặc chữ có dd/mm(/yyyy) ("Trước 24/12") → ngày làm xong. Không đọc được → cảnh báo, lấy hôm nay (đơn có sẵn: giữ) |
+| TỔNG BILL | **Chia lại đơn giá** theo tỉ lệ giá bán (giá đang giảm nếu có), làm tròn xuống; phần lẻ còn lại thành phí giao — tổng đơn đúng bằng bill. Khác giá bán → cảnh báo. Trống → giá bán |
+| THANH TOÁN | Trả full / Cọc n% (% riêng của đơn) / Chưa thanh toán (trả khi nhận hàng). Trống ở đơn mới → Chưa thanh toán |
+| TRẠNG THÁI CHUYỂN QUỸ | Khác "CHƯA CHUYỂN" = đã nhận tiền (cọc / đủ). Trống: Trả full → đã nhận, Cọc → chưa |
+| TRẠNG THÁI ĐƠN | Chữ của sổ hoặc nhãn BO. "Đã nhận đơn" = Đã thanh toán nếu đã nhận tiền, không thì Chờ thanh toán. Giao không thành / hoàn / hủy không chuyển bằng file (cảnh báo) |
+| HÌNH THỨC GIAO | Tên hoặc mã đơn vị vận chuyển ở Cài đặt. Không có → lỗi (thêm ở Cài đặt › Đơn vị vận chuyển) |
+| MÃ ĐƠN | Có → cập nhật đơn đó (không có đơn mã này → lỗi). Trống → tạo đơn mới |
+
+**Xem trước:** bảng từng đơn — Tạo mới / Cập nhật SCxxx / Lỗi, khách, sản phẩm, tổng, trạng thái đích, lỗi (đỏ) và cảnh báo (vàng). Đơn **lỗi bị bỏ qua**, đơn khác vẫn nhập. Bấm **Nhập n đơn** → bảng kết quả từng đơn (mã đơn, Đã tạo / Đã cập nhật / Không đổi / Lỗi, trạng thái, ghi chú). Nhập xong nên Xuất Excel lại để có Mã đơn.
+
+**Đơn mới** đi như Tạo đơn: hình thức giao đầu tiên đang bật, kênh Khác, thu tiền mặt, giữ Kho, tạo hồ sơ khách (khách đang bị chặn vẫn tạo được). Rồi **chuyển từng bước** tới Trạng thái đơn trong file như bấm tay: Đang làm trừ Kho, Chờ giao → Đang giao là bàn giao cho đơn vị vận chuyển, Hoàn tất ghi thu nốt.
+
+**Đơn có Mã đơn:** ô trống giữ như cũ; sửa tên / SĐT / địa chỉ / ngày / hình thức giao / ghi chú mùi. Sản phẩm và tiền chỉ đổi khi đơn còn Chờ thanh toán / Đã thanh toán (đơn đã qua bước làm → cảnh báo, giữ nguyên). Trạng thái chỉ **tiến**, không lùi.
+
+**Dừng giữa chừng:** bước nào lỗi thì dừng ở bước trước và báo lý do (vd đơn vị vận chuyển bắt buộc mã vận đơn → "Dừng ở Chờ giao", nhập mã ở trang đơn; Kho thiếu khi bắt đầu làm). Đơn vẫn được tạo / cập nhật.
+
+Chế độ BE: một lệnh `POST /api/admin/orders/import` ([API](../api.md#nhập-đơn-từ-excel)), BE làm lần lượt từng đơn. Chế độ local (e2e): chạy bằng các thao tác của kho đơn hàng.
 
 ## Hủy đơn
 

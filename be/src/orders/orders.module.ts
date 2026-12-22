@@ -8,6 +8,7 @@ import { CancelDto, ComplaintDto, CreateOrderDto, EditOrderDto, NoteDto, OrderQu
 import { OrderAfterService } from './order-after.service.js';
 import { OrderEditService } from './order-edit.service.js';
 import { OrderFlowService } from './order-flow.service.js';
+import { ImportOrdersDto, OrderImportService } from './order-import.service.js';
 import { OrdersService } from './orders.service.js';
 import { heldNeeds } from './order-stock.js';
 
@@ -22,6 +23,7 @@ export class OrdersController {
     private readonly editor: OrderEditService,
     private readonly flow: OrderFlowService,
     private readonly after: OrderAfterService,
+    private readonly importer: OrderImportService,
   ) {}
 
   @Get()
@@ -37,6 +39,13 @@ export class OrdersController {
   @Post()
   create(@Body() body: CreateOrderDto, @Req() req: AuthedRequest) {
     return this.orders.create(body, by(req));
+  }
+
+  // Nhập đơn từ Excel: BO dựng sẵn dữ liệu từng đơn, BE làm lần lượt, trả kết quả từng đơn
+  @Post('import')
+  @HttpCode(200)
+  import(@Body() body: ImportOrdersDto, @Req() req: AuthedRequest) {
+    return this.importer.run(body, by(req));
   }
 
   @Put(':id')
@@ -138,5 +147,5 @@ export class StockHoldsController {
   }
 }
 
-@Module({ imports: [SettingsModule], controllers: [OrdersController, StockHoldsController], providers: [OrdersService, OrderEditService, OrderFlowService, OrderAfterService] })
+@Module({ imports: [SettingsModule], controllers: [OrdersController, StockHoldsController], providers: [OrdersService, OrderEditService, OrderFlowService, OrderAfterService, OrderImportService] })
 export class OrdersModule {}

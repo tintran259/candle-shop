@@ -17,6 +17,8 @@ import { staffName } from "@/lib/auth";
 // BE tự giữ / trừ / hoàn Kho, đếm lượt mã, tạo hồ sơ khách, sản phẩm hủy đơn nên tải lại các kho đó sau thao tác.
 // Lưu trên trình duyệt (chế độ local): v4 — bắt đầu không có đơn
 const store = createLocalStore<Order[]>("bo-orders-v4", [], undefined, () => api<Order[]>("GET", "/admin/orders"));
+// Danh sách đơn hiện tại (đọc ngay sau thao tác, vd nhập Excel nhiều đơn liền nhau)
+export const currentOrders = () => store.get();
 
 const now = () => new Date().toISOString();
 

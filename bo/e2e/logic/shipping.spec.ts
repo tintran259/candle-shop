@@ -6,7 +6,7 @@ import { codAmount, itemsSummary, normalizeTrackingCode, shipmentText, trackingO
 import type { Order } from "@/lib/orders/types";
 import { trackingLink } from "@/lib/settings/types";
 import { xlsxBlob } from "@/lib/xlsx";
-import { readXlsx } from "../support/xlsx";
+import { cellXf, readXlsx } from "../support/xlsx";
 
 const order = (over: Partial<Order> & { code: string }) =>
   ({
@@ -69,36 +69,111 @@ test.describe("Mã vận đơn", () => {
   });
 });
 
-test.describe("Xuất Excel đơn hàng", () => {
-  test("Trang Đơn hàng: mỗi đơn một dòng, tiền là số, có mã vận đơn; trang Sản phẩm: mỗi sản phẩm một dòng", async () => {
-    const o = order({ code: "SC251103-01", note: 'Gói quà <đỏ> & "nơ"', shipment: { carrierId: "ghn", carrier: "Giao Hàng Nhanh", trackingCode: "GHN123", at: "" } });
-    const [orders, items] = readXlsx(Buffer.from(await xlsxBlob(ordersSheets([o])).arrayBuffer()));
-    expect(orders.name).toBe("Đơn hàng");
-    const head = orders.rows[0];
-    const row = Object.fromEntries(head.map((h, i) => [h, orders.rows[1][i]]));
-    expect(orders.rows).toHaveLength(2);
-    expect(row["Mã đơn"]).toBe("SC251103-01");
-    expect(row["Trạng thái"]).toBe("Đang giao");
-    expect(row["Sản phẩm"]).toBe("2× Moon Morning; 1× Nến tự phối");
-    expect(row["Tổng tiền"]).toBe("830000");
-    expect(row["Đã thu"]).toBe("300000");
-    expect(row["Còn phải thu"]).toBe("530000");
-    expect(row["Đơn vị vận chuyển"]).toBe("Giao Hàng Nhanh");
-    expect(row["Mã vận đơn"]).toBe("GHN123");
-    expect(row["Ghi chú của khách"]).toBe('Gói quà <đỏ> & "nơ"');
-    // Ngày đặt là ngày giờ Excel thật (lọc, sắp xếp được), không phải chữ
-    expect(Number(row["Ngày đặt"])).toBeGreaterThan(46_000);
-    expect(orders.xml).toContain('<autoFilter ref="A1:');
-    expect(orders.xml).toContain('state="frozen"');
+test.describe("Xuất Excel đơn hàng (mẫu sổ đơn của shop)", () => {
+  const info = new Map([["moon", { name: "Moon Morning (mới)", scent: "Gỗ, Ngọt" }]]);
+  const lists = { products: ["Moon Morning (mới)", "Winter Garden"], scents: ["Biển"], carriers: ["Shop tự giao", "Ship SPX"], depositPercent: 50 };
+  const sheets = (orders: Order[]) => ordersSheets(orders, info, lists);
+  const read = async (orders: Order[]) => readXlsx(Buffer.from(await xlsxBlob(sheets(orders)).arrayBuffer()));
+  const HEAD = [
+    "STT",
+    "TÊN KHÁCH HÀNG",
+    "SĐT",
+    "ĐỊA CHỈ",
+    "MẪU SẢN PHẨM",
+    "MÙI HƯƠNG",
+    "SỐ LƯỢNG",
+    "NGÀY GIAO",
+    "TỔNG BILL",
+    "THANH TOÁN",
+    "TRẠNG THÁI ĐƠN",
+    "HÌNH THỨC GIAO",
+    "TRẠNG THÁI CHUYỂN QUỸ",
+    "MÃ ĐƠN",
+  ];
 
-    expect(items.name).toBe("Sản phẩm");
-    expect(items.rows).toHaveLength(3);
-    expect(items.rows[2]).toEqual(expect.arrayContaining(["SC251103-01", "Nến tự phối", "Hũ gốm · 150 ml", "1", "300000"]));
+  test("Trang Thông tin: đúng cột của sổ đơn, mỗi sản phẩm một dòng (dòng sau chỉ sản phẩm / mùi / số lượng), SĐT giữ số 0", async () => {
+    const o = order({
+      code: "SC251103-01",
+      customer: { name: "Thanh Tâm", email: "", phone: "0363480361" },
+      carrier: { id: "self", name: "Shop tự giao" },
+      items: [
+        { id: "a", productId: "moon", name: "Moon Morning", price: 250_000, quantity: 2 },
+        { id: "b", name: "Nến tự phối", custom: "Hũ gốm · 150 ml · Vanilla 70% + Lavender 30%", price: 300_000, quantity: 1 },
+      ],
+    });
+    const [main, list] = await read([o, order({ code: "SC2", status: "completed", paymentPlan: "later", payments: [] })]);
+    expect(main.name).toBe("Thông tin");
+    expect(main.rows[0]).toEqual(HEAD);
+    const row = (r: number) => Object.fromEntries(HEAD.map((h, i) => [h, main.rows[r][i] ?? ""]));
+    expect(row(1)).toMatchObject({ STT: "1", "TÊN KHÁCH HÀNG": "Thanh Tâm", SĐT: "0363480361", "MẪU SẢN PHẨM": "Moon Morning (mới)", "MÙI HƯƠNG": "Gỗ, Ngọt", "SỐ LƯỢNG": "2" });
+    expect(row(1)).toMatchObject({
+      "TỔNG BILL": "830000",
+      "THANH TOÁN": "Cọc 50%",
+      "TRẠNG THÁI ĐƠN": "Đang giao",
+      "HÌNH THỨC GIAO": "Shop tự giao",
+      "TRẠNG THÁI CHUYỂN QUỸ": "CHUYỂN CỌC",
+      "MÃ ĐƠN": "SC251103-01",
+    });
+    expect(Number(row(1)["NGÀY GIAO"])).toBeGreaterThan(46_000);
+    // Dòng thứ hai cùng đơn: chỉ sản phẩm, mùi (phần cuối mô tả nến tự phối), số lượng, mã đơn
+    expect(row(2)).toMatchObject({
+      STT: "",
+      "TÊN KHÁCH HÀNG": "",
+      "MẪU SẢN PHẨM": "Nến tự phối",
+      "MÙI HƯƠNG": "Vanilla 70% + Lavender 30%",
+      "SỐ LƯỢNG": "1",
+      "TỔNG BILL": "",
+      "MÃ ĐƠN": "SC251103-01",
+    });
+    expect(row(3)).toMatchObject({ STT: "2", "THANH TOÁN": "Chưa thanh toán", "TRẠNG THÁI ĐƠN": "Đã giao", "TRẠNG THÁI CHUYỂN QUỸ": "CHƯA CHUYỂN" });
+    // Tiêu đề hồng, cố định 2 cột đầu + dòng tiêu đề, bộ lọc, cột SĐT là ô chữ
+    expect(main.xml).toContain('xSplit="2" ySplit="1" topLeftCell="C2"');
+    expect(main.xml).toContain('<autoFilter ref="A1:N5"/>');
+    // Kiểu sổ đơn: cột SĐT là ô chữ (@); tiêu đề hồng đậm; ô có viền, chữ Times New Roman, dòng xen kẽ xám nhạt / trắng; địa chỉ căn trái
+    const xf = (re: RegExp) => cellXf(main.styles, Number(main.xml.match(re)![1]));
+    expect(xf(/<col min="3" max="3" [^>]*style="(\d+)"\/>/)).toContain('numFmtId="49"');
+    expect(main.styles).toContain('<fgColor rgb="FFEAD1DC"/>');
+    expect(main.styles).toContain('<name val="Times New Roman"/>');
+    expect(xf(/<c r="A1" [^>]*s="(\d+)"/)).toMatch(/fontId="3" fillId="\d+" borderId="1"/);
+    expect(xf(/<c r="B2" s="(\d+)"/)).toMatch(/fontId="2" fillId="\d+" borderId="1".*horizontal="center"/);
+    expect(xf(/<c r="B2" s="(\d+)"/)).not.toBe(xf(/<c r="B3" s="(\d+)"/));
+    expect(xf(/<c r="D2" s="(\d+)"/)).toContain('horizontal="left"');
+    expect(main.xml).toContain('<row r="1" ht="29.25" customHeight="1">');
+
+    // Danh sách chọn ở trang ẩn: sản phẩm (gồm tên đang có trong file), mùi, thanh toán, trạng thái, hình thức giao, chuyển quỹ
+    expect(list.name).toBe("Danh sách");
+    const col = (c: number) =>
+      list.rows
+        .slice(1)
+        .map((r) => r[c])
+        .filter(Boolean);
+    expect(col(0)).toEqual(["Moon Morning (mới)", "Winter Garden", "Nến tự phối", "Moon Morning"]);
+    expect(col(1)).toEqual(expect.arrayContaining(["Biển", "Gỗ, Ngọt"]));
+    expect(col(2)).toEqual(["Trả full", "Cọc 50%", "Chưa thanh toán"]);
+    expect(col(3)).toEqual(expect.arrayContaining(["Đã nhận đơn", "Đang thực hiện", "Đã xong chờ giao", "Đang giao", "Đã giao"]));
+    expect(col(4)).toEqual(["Shop tự giao", "Ship SPX"]);
+    expect(col(5)).toEqual(["ĐÃ CHUYỂN", "CHƯA CHUYỂN", "CHUYỂN CỌC"]);
+    expect(main.xml).toContain(`sqref="E2:E1000"><formula1>'Danh sách'!$A$2:$A$5</formula1>`);
+    expect(main.xml).toContain("sqref=\"M2:M1000\"><formula1>'Danh sách'!$F$2:$F$4</formula1>");
+    expect(main.xml).toContain('errorStyle="warning"');
+    // Màu theo lựa chọn (định dạng có điều kiện, cùng vùng ô chọn): Đã giao xanh lá, Cọc… vàng, Đã hủy nền tối chữ trắng
+    const rule = (value: string) => Number(main.xml.match(new RegExp(`dxfId="(\\d+)"[^>]*>(?:<formula>"${value}"|<formula>LEFT\\(J2,LEN\\("${value}"\\)\\))`))![1]);
+    const dxf = (id: number) => [...main.styles.split("<dxfs")[1].matchAll(/<dxf>.*?<\/dxf>/g)][id][0];
+    expect(main.xml).toContain('<conditionalFormatting sqref="K2:K1000">');
+    expect(dxf(rule("Đã giao"))).toContain('<bgColor rgb="FFD4EDBC"/>');
+    expect(dxf(rule("Đã hủy"))).toBe('<dxf><font><color rgb="FFFFFFFF"/></font><fill><patternFill patternType="solid"><bgColor rgb="FF3D3D3D"/></patternFill></fill></dxf>');
+    expect(dxf(rule("Cọc"))).toContain('<bgColor rgb="FFFFE5A0"/>');
+    expect(main.xml).toContain('<conditionalFormatting sqref="E2:E1000">');
   });
 
-  test("Đơn đã hủy không còn phải thu", async () => {
-    const [orders] = readXlsx(Buffer.from(await xlsxBlob(ordersSheets([order({ code: "H", status: "cancelled" })])).arrayBuffer()));
-    const i = orders.rows[0].indexOf("Còn phải thu");
-    expect(orders.rows[1][i]).toBe("0");
+  test("Trả đủ đã thu đủ → ĐÃ CHUYỂN; đơn hủy ghi Đã hủy", async () => {
+    const [main] = await read([
+      order({ code: "F", paymentPlan: "full", payments: [{ id: "p", provider: "cod", amount: 830_000, status: "success", createdAt: "" }] }),
+      order({ code: "H", status: "cancelled", items: [] }),
+    ]);
+    const at = (h: string, r: number) => main.rows[r][HEAD.indexOf(h)];
+    expect(at("THANH TOÁN", 1)).toBe("Trả full");
+    expect(at("TRẠNG THÁI CHUYỂN QUỸ", 1)).toBe("ĐÃ CHUYỂN");
+    expect(at("TRẠNG THÁI ĐƠN", 3)).toBe("Đã hủy");
   });
 });

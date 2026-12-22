@@ -1,17 +1,18 @@
-import { DownloadOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
+import { DownloadOutlined, EditOutlined, FileExcelOutlined, PlusOutlined } from "@ant-design/icons";
 import { Button, Card, Col, Empty, Flex, Row, Statistic, Tabs, Typography } from "antd";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { OrderCreateDrawer } from "@/components/orders/order-create-drawer";
 import { OrderDrawer } from "@/components/orders/order-drawer";
+import { OrderImport } from "@/components/orders/order-import";
 import { PrintHost, PrintMenu } from "@/components/orders/order-print";
 import { OrderTable } from "@/components/orders/order-table";
 import { OrderToolbar } from "@/components/orders/order-toolbar";
 import { OrdersSkeleton } from "@/components/skeletons";
 import { useOrderDraft } from "@/hooks/use-order-draft";
+import { useOrderExport } from "@/hooks/use-order-export";
 import { useOrders } from "@/hooks/use-orders";
 import { formatMoneyShort } from "@/lib/format";
-import { exportOrdersXlsx } from "@/lib/orders/export";
 import { applyOrderFilters, defaultOrderFilters, type OrderFilters } from "@/lib/orders/filters";
 import { deadline, isDeliveryIssue, paymentStateMeta, remaining, statusMeta, type PaymentState } from "@/lib/orders/labels";
 import { deliveryIssues, orderFlow, type OrderStatus } from "@/lib/orders/types";
@@ -28,6 +29,7 @@ export function OrdersPage() {
   // Đơn đang tạo dở: nút Tạo đơn hàng thành Tiếp tục đơn nháp
   const { draft } = useOrderDraft();
   const { orders } = api;
+  const { exportXlsx, exportTemplate } = useOrderExport();
   // Dashboard link thẳng tới danh sách đã lọc: ?status=, ?payment=, ?sort=
   const [params] = useSearchParams();
   const [filters, setFiltersState] = useState<OrderFilters>(() => {
@@ -101,9 +103,13 @@ export function OrdersPage() {
           <Typography.Text type="secondary">Theo dõi từ lúc khách thanh toán, xưởng làm (2–3 ngày) tới khi giao xong.</Typography.Text>
         </div>
         <Flex gap={8} wrap>
-          <Button icon={<DownloadOutlined />} disabled={!items.length} onClick={() => exportOrdersXlsx(items)}>
+          <Button icon={<DownloadOutlined />} disabled={!items.length} onClick={() => exportXlsx(items)}>
             Xuất Excel
           </Button>
+          <Button icon={<FileExcelOutlined />} onClick={exportTemplate}>
+            Tải file mẫu
+          </Button>
+          <OrderImport />
           <Button type="primary" icon={draft ? <EditOutlined /> : <PlusOutlined />} onClick={() => setOpenId("new")}>
             {draft ? "Tiếp tục đơn nháp" : "Tạo đơn hàng"}
           </Button>
@@ -142,7 +148,7 @@ export function OrdersPage() {
           <Flex className="bulk-bar" align="center" gap={8} wrap role="region" aria-label="Đơn đã chọn">
             <Typography.Text strong>Đã chọn {chosen.length} đơn</Typography.Text>
             <PrintMenu orders={chosen} label={`In ${chosen.length} đơn`} />
-            <Button onClick={() => exportOrdersXlsx(chosen)} icon={<DownloadOutlined />}>
+            <Button onClick={() => exportXlsx(chosen)} icon={<DownloadOutlined />}>
               Xuất Excel
             </Button>
             <Button type="link" onClick={() => setSelected([])}>

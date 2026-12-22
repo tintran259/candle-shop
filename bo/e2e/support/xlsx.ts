@@ -1,5 +1,10 @@
 // Đọc file .xlsx do BO xuất (zip dạng store, ô chữ inline) để kiểm tra nội dung trong test
-const unescape = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+const unescape = (s: string) =>
+  s
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, "&");
 
 function unzip(buf: Buffer) {
   const files = new Map<string, string>();
@@ -18,7 +23,10 @@ function unzip(buf: Buffer) {
   return files;
 }
 
-// Mỗi trang tính: tên và các dòng (ô trống = ""), số giữ dạng chuỗi
+// Mỗi trang tính: tên và các dòng (ô trống = ""), số giữ dạng chuỗi; xml của trang + styles.xml chung để kiểm tra định dạng
+// Kiểu ô thứ n trong styles.xml (thẻ <xf> trong cellXfs) — vd s="7" → thẻ xf thứ 8
+export const cellXf = (styles: string, id: number) => [...(styles.split("<cellXfs")[1] ?? "").matchAll(/<xf [^>]*?(?:\/>|>.*?<\/xf>)/g)][id]?.[0] ?? "";
+
 export function readXlsx(buf: Buffer) {
   const files = unzip(buf);
   const names = [...(files.get("xl/workbook.xml") ?? "").matchAll(/<sheet name="([^"]*)"/g)].map((m) => unescape(m[1]));
@@ -32,6 +40,6 @@ export function readXlsx(buf: Buffer) {
       }
       return Array.from(cells, (v) => v ?? "");
     });
-    return { name, rows, xml };
+    return { name, rows, xml, styles: files.get("xl/styles.xml") ?? "" };
   });
 }
