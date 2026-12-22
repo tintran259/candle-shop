@@ -28,6 +28,7 @@ Bắt đầu từ [Workflow đơn hàng](./workflow.md).
 | Thẻ sản phẩm (PDF) | Nút ở `/products` | [product-cards.md](./pages/product-cards.md) | Đã có: A4 ngang, mỗi trang một mẫu — ảnh, logo, tên, giá, kích thước, trọng lượng, nốt hương, giờ cháy, loại sáp |
 | Bảng giá sỉ (PDF) | Nút ở `/products`, `/inventory` | [price-list.md](./pages/price-list.md) | Đã có: xuất PDF dạng menu cho khách sỉ — nến thơm + nguyên liệu bán lại, giá lẻ / giá sỉ (% chiết khấu nhập lúc xuất) |
 | Cẩm nang (blog) | `/posts` | [blog.md](./pages/blog.md) | Đã có: viết bài (Markdown rút gọn, thanh công cụ, chèn ảnh / thẻ mẫu nến, xem trước), SEO (đường dẫn, tiêu đề / mô tả, xem trước Google), nháp / đăng / gỡ, ghim. Web `/cam-nang` |
+| Giao đơn | `/deliveries` | [delivery.md](./pages/delivery.md) | Đã có: đơn Shop tự giao đang Chờ giao — chọn đơn + điểm xuất phát, xếp thứ tự giao ngắn nhất (OpenStreetMap, miễn phí), danh sách theo thứ tự (không có bản đồ) — mỗi đơn có trạng thái, Đã trả đủ / Cần thu, nút Google Maps, Gọi khách, Đã giao; Bắt đầu giao, Giao không được trên điện thoại |
 | Nguồn sỉ | `/suppliers` | [suppliers.md](./pages/suppliers.md) | Đã có: danh bạ nơi mua sỉ nguyên liệu (tên, mô tả, ảnh / icon, link hoặc SĐT), gọi / Zalo / mở link trên thẻ. Thay mục Đánh giá (trang tạm) trên menu |
 | Ô địa chỉ | Tạo / sửa đơn, Cài đặt › Người gửi | [address.md](./pages/address.md) | Đã có: địa chỉ mới (34 tỉnh) / cũ (63 tỉnh), tự nhận tỉnh / quận / phường từ chữ nhập (như SPX), lưu chuỗi + mã hành chính |
 | Mã giảm giá | `/discounts` | [discounts.md](./pages/discounts.md) | Đã có |

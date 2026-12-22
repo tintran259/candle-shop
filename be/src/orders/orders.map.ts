@@ -2,6 +2,7 @@
 // để không trùng giữa các đơn; trả về BO thì bỏ tiền tố
 import type { Complaint, Order, OrderEvent, OrderItem, Payment, Prisma } from '../generated/prisma/client.js';
 import { areaFromDb } from '../common/address-area.js';
+import { geoFromDb } from '../common/geo-point.js';
 
 export const withAll = {
   items: { orderBy: { sortOrder: 'asc' } },
@@ -35,6 +36,7 @@ export function orderDto(o: OrderRow) {
     customer: { name: o.customerName, email: o.customerEmail, phone: o.customerPhone },
     shippingAddress: o.shippingAddress,
     shippingArea: areaFromDb(o.shippingArea),
+    shippingGeo: geoFromDb(o.shippingGeo),
     shippingMethod: o.shippingMethod,
     shippingName: opt(o.shippingName),
     shippingDays: opt(o.shippingDays),

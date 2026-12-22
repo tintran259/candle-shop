@@ -1,4 +1,5 @@
 import {
+  CarOutlined,
   AppstoreOutlined,
   BgColorsOutlined,
   DashboardOutlined,
@@ -32,6 +33,7 @@ export const navGroups: { label: string; items: NavItem[] }[] = [
     label: "Bán hàng",
     items: [
       { label: "Đơn hàng", path: "/orders", icon: <ShoppingCartOutlined />, badge: "orders" },
+      { label: "Giao đơn", path: "/deliveries", icon: <CarOutlined /> },
       { label: "Khách hàng", path: "/customers", icon: <TeamOutlined /> },
       { label: "Liên hệ", path: "/messages", icon: <MailOutlined />, badge: "messages" },
       { label: "Cẩm nang", path: "/posts", icon: <ReadOutlined /> },

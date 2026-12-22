@@ -30,6 +30,7 @@ import { SuppliersModule } from './suppliers/suppliers.module.js';
 import { PostsModule } from './posts/posts.module.js';
 import { ScentsModule } from './scents/scents.module.js';
 import { MediaModule } from './media/media.module.js';
+import { DeliveryModule } from './delivery/delivery.module.js';
 
 @Module({
   imports: [
@@ -61,6 +62,7 @@ import { MediaModule } from './media/media.module.js';
     PostsModule,
     ScentsModule,
     MediaModule,
+    DeliveryModule,
   ],
   controllers: [AppController],
   // Gửi lại cùng Idempotency-Key thì trả kết quả lần đầu (BO tự gửi lại khi mất mạng)

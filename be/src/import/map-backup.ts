@@ -3,6 +3,7 @@
 // Dữ liệu tham chiếu tới mục đã xóa (vd công thức trỏ tới nguyên liệu không còn) được bỏ qua và ghi vào warnings.
 
 import { areaFromDb, areaToDb } from '../common/address-area.js';
+import { geoFromDb, geoToDb } from '../common/geo-point.js';
 import { date, int, num, str, type J } from './map-utils.js';
 import { mapOrders } from './map-orders.js';
 
@@ -53,6 +54,7 @@ export function mapBackup(file: BackupFile) {
     senderPhone: s.sender?.phone ?? '',
     senderAddress: s.sender?.address ?? '',
     senderArea: areaToDb(areaFromDb(s.sender?.area)),
+    senderGeo: geoToDb(geoFromDb(s.sender?.geo)),
   };
   const shippingOptions = ((s.shippingOptions ?? []) as J[]).map((o, i) => ({ id: o.id, name: o.name, fee: int(o.fee) ?? 0, days: int(o.days) ?? 0, enabled: o.enabled !== false, sortOrder: i }));
   const carriers = ((s.carriers ?? []) as J[]).map((c, i) => ({

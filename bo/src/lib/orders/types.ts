@@ -1,5 +1,6 @@
 import type { CraftSelection } from "@/lib/craft/selection";
 import type { AddressArea } from "@/lib/address/admin";
+import type { Geo } from "@/lib/delivery/types";
 import type { RecipeLine } from "@/lib/products/types";
 
 // Đơn hàng — dựa theo bảng Order/OrderItem/Payment bên BE (Prisma) và luồng đặt hàng của web
@@ -104,6 +105,8 @@ export type Order = {
   shippingAddress: string;
   // Mã tỉnh / (quận) / phường của địa chỉ giao (lib/address) — đơn cũ / không chọn thì không có
   shippingArea?: AddressArea;
+  // Tọa độ địa chỉ giao (trang Giao đơn) — geo.address khác shippingAddress nghĩa là địa chỉ đã sửa, tọa độ cũ
+  shippingGeo?: Geo;
   shippingMethod: ShippingMethod;
   // Giá trị lúc tạo đơn — đổi Cài đặt không ảnh hưởng đơn cũ. Đơn trước khi có Cài đặt không có các trường này
   shippingName?: string;

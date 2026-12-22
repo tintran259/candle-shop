@@ -29,6 +29,8 @@ model ShopSettings {
   senderAddress       String   @default("")
   // Mã hành chính của địa chỉ lấy hàng (như Order.shippingArea)
   senderArea          Json?
+  // Tọa độ địa chỉ lấy hàng — điểm xuất phát mặc định của chuyến giao (docs/pages/delivery.md)
+  senderGeo           Json?
   updatedAt           DateTime @updatedAt
 }
 
@@ -369,6 +371,8 @@ model Order {
   shippingAddress String
   // Mã hành chính của địa chỉ giao { kind: new | old, province, district?, ward } (be/src/common/address-area.ts); đơn cũ / nhập tay không chọn thì trống
   shippingArea    Json?
+  // Tọa độ địa chỉ giao { lat, lng, source: auto | manual, address, approx? } — trang Giao đơn (docs/pages/delivery.md)
+  shippingGeo     Json?
   // Phương thức giao lúc tạo đơn (id, tên, số ngày) — chụp lại, đổi Cài đặt không ảnh hưởng
   shippingMethod  String
   shippingName    String?
@@ -669,4 +673,21 @@ model LoginGuard {
   // Đăng xuất mọi thiết bị: token cấp trước thời điểm này bị từ chối
   revokedBefore DateTime?
   updatedAt     DateTime  @updatedAt
+}
+
+// Chuyến giao của shop tự giao (docs/pages/delivery.md): điểm xuất phát, các đơn theo thứ tự giao (BO tính thứ tự ngắn nhất), quay về hay không.
+// status: planned = đã lập, active = đang đi giao, done = xong
+model DeliveryTrip {
+  id        String   @id
+  status    String   @default("planned")
+  // { lat, lng, label }
+  start     Json
+  roundTrip Boolean  @default(false)
+  // [{ orderId, distance, duration }] theo thứ tự giao; distance (mét) / duration (giây) của chặng tới đơn đó
+  stops     Json
+  // Tổng quãng đường (mét), thời gian (giây), gồm chặng quay về nếu có
+  distance  Int      @default(0)
+  duration  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }

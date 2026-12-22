@@ -38,6 +38,7 @@ Lệnh **xóa sạch dữ liệu BO trong DB** rồi ghi lại toàn bộ trong 
 | Kho | `Material`, `MaterialRecipeLine` (xưởng tự sản xuất), `StockMovement` |
 | Khách, mã giảm giá | `Customer`, `Discount`, `DiscountCustomer` (mã riêng) |
 | Đơn hàng | `Order` (gồm lượt giao hiện tại, hủy, hoàn tiền), `OrderItem`, `Payment`, `OrderEvent` (lịch sử), `Complaint` |
+| Giao đơn | `DeliveryTrip` (chuyến giao: điểm xuất phát, thứ tự đơn, quay về, trạng thái); tọa độ ở `Order.shippingGeo`, `ShopSettings.senderGeo` |
 | Khác | `CancelledProduct`, `CraftConfig` (JSON, `saved` / `draft`), `OrderDraft`, `NotificationRead`, `LoginGuard` (khóa đăng nhập) |
 
 id giữ đúng id của BO. Tiền là VNĐ, số nguyên. Ảnh tạm lưu dạng chuỗi như BO (sau chuyển sang kho file, chỉ lưu URL).
@@ -232,6 +233,30 @@ Khách gửi lời nhắn ở web (form "Gửi lời nhắn", [pages/messages.md
 | `Không gửi được tin Telegram (mạng hoặc Telegram lỗi)` | Lỗi mạng lúc đó — lời nhắn sau vẫn báo bình thường |
 
 Lộ token: BotFather › `/revoke` › chọn bot → token mới → thay trên Render.
+
+## Bản đồ OpenStreetMap (trang Giao đơn)
+
+Trang Giao đơn ([pages/delivery.md](./pages/delivery.md)) dùng OpenStreetMap — **miễn phí, không cần đăng ký / key**:
+
+| Việc | Dịch vụ | BE gọi ở |
+|---|---|---|
+| Tìm vị trí theo địa chỉ | Nominatim (`nominatim.openstreetmap.org`) | `be/src/geo/osm.ts` |
+| Đo quãng đường | OSRM (`router.project-osrm.org`) | `be/src/geo/osm.ts` |
+
+BE gọi thay trình duyệt để giữ giới hạn 1 lượt / giây của Nominatim (xếp hàng) và gửi User-Agent riêng.
+
+Biến môi trường (đều không bắt buộc):
+
+| Biến | Mặc định | Ghi chú |
+|---|---|---|
+| `NOMINATIM_URL` | `https://nominatim.openstreetmap.org` | Đổi khi tự dựng / dùng dịch vụ khác cùng API |
+| `OSRM_URL` | `https://router.project-osrm.org` | Như trên |
+| `GEO_USER_AGENT` | `shop-delivery-planner/1.0` | Nên đặt tên ứng dụng + cách liên hệ (vd `2510-candle/1.0 (email-cua-shop)`) theo [chính sách Nominatim](https://operations.osmfoundation.org/policies/nominatim/) |
+
+Lỗi thường gặp:
+- `429`: quá tải lượt gọi, đợi rồi thử lại.
+- `503`: mạng / máy chủ bản đồ lỗi.
+- Không tìm thấy địa chỉ (`404`): kiểm tra lại địa chỉ đơn; đơn đó không được xếp vào chuyến.
 
 ## Sao lưu DB tự động
 

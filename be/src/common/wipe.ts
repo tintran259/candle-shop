@@ -3,6 +3,7 @@
 import type { Prisma } from '../generated/prisma/client.js';
 
 export async function wipeBoData(tx: Prisma.TransactionClient) {
+  await tx.deliveryTrip.deleteMany();
   await tx.orderEvent.deleteMany();
   await tx.payment.deleteMany();
   await tx.orderItem.deleteMany();

@@ -1,5 +1,6 @@
 // Phần đơn hàng của file sao lưu BO → bảng Order, OrderItem, Payment, OrderEvent, Complaint (tách từ map-backup.ts)
 import { areaFromDb, areaToDb } from "../common/address-area.js";
+import { geoFromDb, geoToDb } from '../common/geo-point.js';
 import { date, int, str, type J } from "./map-utils.js";
 
 export function mapOrders(orderList: J[], now: Date) {
@@ -12,6 +13,7 @@ export function mapOrders(orderList: J[], now: Date) {
     customerPhone: o.customer?.phone ?? "",
     shippingAddress: o.shippingAddress ?? "",
     shippingArea: areaToDb(areaFromDb(o.shippingArea)),
+    shippingGeo: geoToDb(geoFromDb(o.shippingGeo)),
     shippingMethod: o.shippingMethod ?? "",
     shippingName: str(o.shippingName) ?? null,
     shippingDays: int(o.shippingDays) ?? null,

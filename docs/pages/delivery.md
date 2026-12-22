@@ -1,0 +1,131 @@
+# Giao đơn (shop tự giao)
+
+BO › Bán hàng › **Giao đơn** (`/deliveries`). Dùng cho các đơn **Shop tự giao**. Chủ shop chọn đơn và điểm xuất phát, hệ thống xếp thứ tự giao có **tổng quãng đường ngắn nhất**, rồi đi giao từng đơn trên điện thoại.
+
+Trang **không hiện bản đồ**: chỉ có danh sách đơn theo thứ tự giao, mỗi đơn có nút **Google Maps** mở app chỉ đường tới địa chỉ của đơn. Để xếp thứ tự, BE dùng **OpenStreetMap**: miễn phí, không cần đăng ký hay key.
+
+| Việc | Dịch vụ |
+|---|---|
+| Tìm vị trí theo địa chỉ | Nominatim |
+| Đo quãng đường theo đường phố | OSRM |
+
+BE gọi Nominatim / OSRM thay trình duyệt.
+
+## Đơn nào được lập chuyến
+
+- Đơn đã chọn đơn vị vận chuyển **Shop tự giao** (`carrier.id = "self"`) lúc tạo / sửa đơn, **và** đang:
+  - **Chờ giao** (`ready`);
+  - hoặc **Giao không thành** (`delivery_failed`) còn lượt giao — nhãn **Giao lại · đã hỏng n/3** (tối đa theo Cài đặt › số lần giao) kèm lý do lần trước. Hết lượt thì đơn đã tự chuyển **Đang hoàn về**, không còn trong danh sách.
+- Lọc theo **ngày làm xong**, tích chọn từng đơn hoặc **Chọn tất cả**.
+- Mỗi chuyến tối đa **25 đơn**.
+- Đơn đang nằm trong một chuyến đã lưu (chưa đi) có nhãn **Trong chuyến …**.
+
+## Vị trí của đơn
+
+Mỗi đơn lưu tọa độ địa chỉ giao trong `Order.shippingGeo`: `{ lat, lng, source, address, approx? }`.
+
+- **Tự tìm** (`source: auto`): **mở trang là tự tìm ở nền** cho các đơn chưa có vị trí / địa chỉ đã sửa, lần lượt từng đơn (hiện "Đang tìm vị trí…"; mỗi đơn một lần mỗi lần mở trang, lỗi mạng / quá tải thì dừng). Vẫn bấm **Tìm vị trí** được, và **Lập lộ trình** tự tìm nốt đơn còn thiếu. Nominatim thử lần lượt từ đầy đủ tới gần đúng:
+  1. Cả địa chỉ.
+  2. Bỏ số nhà.
+  3. Tên đường + tỉnh.
+  4. Phường + tỉnh.
+- **Không có đúng số nhà** thì vị trí là **gần đúng** (`approx`): phải bỏ bớt mới tìm thấy, hoặc kết quả chỉ là một con đường / khu vực (Nominatim `category` `highway`, `boundary`, `place`, `landuse`). Danh sách báo "Vị trí gần đúng — thứ tự giao có thể lệch một chút". OpenStreetMap ít số nhà trong hẻm ở Việt Nam, nên gặp khá thường. Chỉ ảnh hưởng thứ tự: nút Google Maps chỉ đường theo **địa chỉ chữ**, không theo tọa độ.
+- `source: manual` (chỉnh tay) BE vẫn nhận, nhưng BO hiện chưa có chỗ chỉnh (đã bỏ bản đồ).
+- `address` = địa chỉ lúc lấy tọa độ. Sửa địa chỉ đơn thì tọa độ cũ không còn dùng (hiện "Địa chỉ đã sửa, cần tìm lại vị trí").
+- Không tìm thấy gì thì báo "Không tìm thấy trên bản đồ — sửa địa chỉ đơn". Đơn đó không được xếp vào chuyến.
+- Lưu tọa độ **không ghi lịch sử đơn**. Đơn giao bù (khiếu nại) chép luôn tọa độ của đơn gốc.
+
+## Điểm xuất phát, quay về
+
+- **Địa chỉ lấy hàng** (Cài đặt › Người gửi): tọa độ lưu ở `sender.geo`, tìm một lần rồi dùng lại. Lưu Cài đặt vẫn giữ tọa độ này.
+- **Vị trí hiện tại**: định vị của máy, phải cho phép quyền vị trí.
+- **Quay về điểm xuất phát**: chọn cho từng chuyến, mặc định tắt. Bật thì lộ trình tính cả chặng quay về.
+
+## Cách tính lộ trình
+
+1. BE hỏi OSRM **ma trận quãng đường / thời gian** giữa mọi cặp điểm (điểm xuất phát + các đơn), một lượt gọi.
+   - Kiểu xe ô tô của máy chủ OSRM công cộng — gần với xe máy trong phố. Thời gian chỉ để tham khảo.
+   - Cặp không đo được thì ước lượng: đường chim bay × 1,3, 25 km/h.
+2. BO tìm thứ tự có tổng quãng đường ngắn nhất (`bo/src/lib/delivery/route.ts`):
+   - **≤ 12 đơn**: quy hoạch động (Held–Karp), chắc chắn ngắn nhất.
+   - **Nhiều hơn**: đi tới đơn gần nhất, rồi cải thiện bằng 2-opt + dời từng đơn tới khi không ngắn hơn được.
+   - Có tính đường một chiều (ma trận không đối xứng).
+3. Kết quả hiện:
+   - **thứ tự giao**, mỗi chặng ghi quãng đường · thời gian;
+   - **tổng quãng đường / thời gian chạy xe**;
+   - mỗi đơn: **trạng thái**, **Đã trả đủ** hoặc **Cần thu X ₫**, ghi chú của khách, các nút **Google Maps**, **Gọi khách**, **Đã giao** (xem [Đi giao](#đi-giao)).
+
+Lập lại cùng các điểm thì BO dùng lại ma trận đã có (không gọi OSRM lần nữa).
+
+**Tải lại trang không mất lộ trình:** đơn đã chọn, lọc ngày, điểm xuất phát, quay về và lộ trình vừa lập giữ trong bản nháp trên máy (localStorage `bo-delivery-draft-v1`, `bo/src/lib/delivery/draft.ts`) tới khi bấm **Bắt đầu giao** hoặc **Lưu chuyến** — lúc đó chuyến đã lưu ở BE (chuyến đang giao luôn hiện lại sau khi tải trang). Lộ trình có đơn không còn (vd Xóa toàn bộ dữ liệu) thì bỏ lộ trình.
+
+## Lưu chuyến / Bắt đầu giao
+
+- **Lưu chuyến**: lưu kế hoạch (bảng `DeliveryTrip`, trạng thái `planned`), đơn không đổi. Ở tab **Chuyến đã lưu**:
+  - bấm **Bắt đầu giao** để đi;
+  - hoặc **xóa** chuyến (đơn không đổi).
+- **Bắt đầu giao**:
+  - các đơn trong chuyến còn Chờ giao chuyển **Đang giao**, giống "Giao cho vận chuyển" với đơn vị Shop tự giao, không có mã vận đơn;
+  - đơn Giao không thành chuyển **Giao lại** (Đang giao, lịch sử "Giao lại lần n");
+  - chuyến chuyển `active`.
+
+## Đi giao
+
+Chuyến đang giao hiện trên đầu trang: tiến độ `x/n đơn`, từng đơn theo thứ tự. Nút to, xếp dọc, bấm được bằng một tay trên điện thoại.
+
+Mỗi đơn (cả ở lộ trình vừa lập lẫn chuyến đang giao) hiện **trạng thái đơn**, **Đã trả đủ** / **Cần thu X ₫** (số còn phải thu, `remaining`), **Đã giao hỏng n/3** nếu đã từng giao không được, và lý do lần gần nhất khi đang Giao không thành. Hộp hỏi lại (Đã giao, Kết thúc chuyến) hiện giữa màn hình để không tràn mép trên điện thoại.
+
+| Nút | Việc |
+|---|---|
+| **Google Maps** | Mở app Google Maps chỉ đường xe máy từ vị trí hiện tại tới **địa chỉ chữ** của đơn (Google tìm số nhà / hẻm tốt hơn tọa độ OSM) |
+| **Gọi khách** | Gọi SĐT của khách |
+| **Đã giao** | Hỏi lại "Đã thu X ₫?" nếu còn phải thu → đơn **Hoàn tất** (tự ghi nhận thu nốt tiền, như ở trang đơn). Có cả ở lộ trình vừa lập: đơn còn Chờ giao thì ghi Giao cho vận chuyển (Shop tự giao) rồi Hoàn tất; đơn Giao không thành thì ghi Giao lại rồi Hoàn tất |
+| **Giao không được** | (đơn Đang giao, trong chuyến) Nhập lý do → đơn **Giao không thành**, số lần giao cộng dồn qua mọi chuyến. Lần thứ 3 (tối đa ở Cài đặt) → **Đang hoàn về** |
+| **Giao lại** | (đơn Giao không thành còn lượt, trong chuyến) Chuyển lại **Đang giao** để giao tiếp trong chuyến này — không bỏ sót đơn. Không bấm thì đơn vẫn nằm trong danh sách **Lập chuyến mới** để giao chuyến sau |
+
+- Xử lý hết các đơn thì bấm **Kết thúc chuyến** (chuyến `done`). Còn đơn giao không thành thì báo "n đơn giao không thành nằm ở Lập chuyến mới để giao lần sau".
+- Kết thúc khi còn đơn Đang giao thì hỏi lại; các đơn đó vẫn Đang giao.
+- Tab Chuyến đã lưu giữ 10 chuyến xong gần nhất.
+
+## Trên điện thoại
+
+- Danh sách đơn không cuộn lồng; bấm cả thẻ đơn để chọn / bỏ chọn.
+- Nút **Lập lộ trình · n đơn** / **Bắt đầu giao** + **Lưu chuyến** nằm ở thanh dính đáy màn hình (chỉ khi đã chọn đơn hoặc có lộ trình). Lập xong tự cuộn tới lộ trình; Bắt đầu giao thì cuộn lên chuyến Đang giao.
+- Nút từng đơn xếp lưới 2 cột, cao 44px: Google Maps · Gọi khách / Đã giao · Giao không được (hoặc Giao lại). Ở lộ trình vừa lập, Đã giao là nút phụ (nút chính là Bắt đầu giao).
+- Đơn đã xong (Hoàn tất / hoàn về / hủy) mờ đi. Nút **Kết thúc chuyến** ở cuối danh sách, cả hàng.
+
+## Giới hạn của dịch vụ miễn phí
+
+| Dịch vụ | Giới hạn | Cách BE xử lý |
+|---|---|---|
+| Nominatim | Tối đa **1 lượt / giây**, cần User-Agent riêng | BE xếp hàng các lượt tìm (cách nhau 1,1 giây). Lập chuyến nhiều đơn chưa có vị trí sẽ mất vài giây mỗi đơn — chỉ lần đầu, vì tọa độ được lưu vào đơn |
+| OSRM | Máy chủ demo, không cam kết luôn chạy | Lỗi / quá tải thì báo "thử lại" (`503` / `429`) |
+
+Biến môi trường (không bắt buộc) — xem [backend.md](../backend.md#bản-đồ-openstreetmap-trang-giao-đơn).
+
+## Kỹ thuật
+
+| Phần | File |
+|---|---|
+| BE gọi OSM | `be/src/geo/osm.ts` |
+| BE API (`/api/admin/geo`, `/api/admin/delivery`) | `be/src/delivery/delivery.module.ts` |
+| Kiểu tọa độ (BE) | `be/src/common/geo-point.ts` |
+| BO trang | `bo/src/pages/deliveries.tsx` |
+| BO component | `bo/src/components/delivery/` (`stop-list.tsx` danh sách theo thứ tự, `stop-actions.tsx` thông tin + nút từng đơn) |
+| BO logic | `bo/src/lib/delivery/` (`route.ts` tìm thứ tự, `distance.ts` ước lượng, `geo.ts` gọi BE, `links.ts` link Google Maps theo địa chỉ) |
+| BO kho dữ liệu | `bo/src/hooks/use-delivery.ts` |
+
+**Chế độ dữ liệu local (e2e):**
+- không gọi mạng;
+- tọa độ giả cố định theo chữ địa chỉ quanh TP.HCM;
+- quãng đường ước lượng;
+- chuyến lưu ở localStorage `bo-delivery-trips-v1` (bản nháp Lập chuyến mới luôn ở `bo-delivery-draft-v1`, cả khi dùng BE).
+
+**Test:**
+
+| Loại | File |
+|---|---|
+| BO logic | `bo/e2e/logic/delivery.spec.ts` (so với thử mọi thứ tự) |
+| BO giao diện | `bo/e2e/delivery.spec.ts` |
+| BE unit | `be/src/geo/osm.spec.ts` |
+| BE e2e | `be/test/delivery.e2e-spec.ts` |

@@ -1,5 +1,6 @@
 import type { Social } from "@/lib/settings/socials";
 import type { AddressArea } from "@/lib/address/admin";
+import type { Geo } from "@/lib/delivery/types";
 
 // Cài đặt cửa hàng — các con số admin tự đổi được. Đơn lưu lại giá trị lúc tạo nên đổi cài đặt không ảnh hưởng đơn cũ.
 
@@ -25,8 +26,8 @@ export type Carrier = {
 };
 
 // Người gửi in trên nhãn giao hàng và phiếu đơn
-// area: mã hành chính của địa chỉ lấy hàng (ô địa chỉ tự nhận / chọn)
-export type Sender = { name: string; phone: string; address: string; area?: AddressArea };
+// area: mã hành chính của địa chỉ lấy hàng (ô địa chỉ tự nhận / chọn); geo: tọa độ — điểm xuất phát mặc định của chuyến giao (trang Giao đơn)
+export type Sender = { name: string; phone: string; address: string; area?: AddressArea; geo?: Geo };
 
 export type ShopSettings = {
   // % tiền cọc khi khách chọn đặt cọc

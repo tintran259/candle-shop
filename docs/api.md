@@ -115,7 +115,7 @@ Lần đầu (DB chưa có cài đặt) tự tạo giá trị mặc định gi�
 | `leadDays` | number | 3 | Số ngày làm tối thiểu |
 | `minMargin` | number | 50 | Lãi tối thiểu (%) |
 | `priceMarkup` | number | 2.5 | Hệ số gợi ý giá |
-| `sender` | `{ name, phone, address, area? }` | `{ "2510 Candle", "", "" }` | Người gửi in trên nhãn, phiếu đơn. `name`, `phone` cũng hiện trên web (`GET /shop/contact`) |
+| `sender` | `{ name, phone, address, area?, geo? }` | `{ "2510 Candle", "", "" }` | Người gửi in trên nhãn, phiếu đơn. `name`, `phone` cũng hiện trên web (`GET /shop/contact`) |
 | `shippingOptions` | `ShippingOption[]` | Tiêu chuẩn 0 ₫ 3 ngày; Nhanh 50.000 ₫ 1 ngày | Theo thứ tự hiển thị |
 | `carriers` | `Carrier[]` | GHN, GHTK, Viettel Post, J&T Express, Shop tự giao | Theo thứ tự hiển thị |
 | `socials` | `{ id, platform, label, url, enabled }[]` | `[]` | Mạng xã hội ở chân trang web, theo thứ tự. `platform`: `facebook` / `instagram` / `tiktok` / `youtube` / `threads` / `zalo` / `shopee` / `other`; `label` trống = tên nền tảng |
@@ -148,7 +148,7 @@ Lưu **toàn bộ** cài đặt, thay hết phương thức giao và đơn vị 
 | `leadDays` | 0–30 |
 | `minMargin` | 0–95 |
 | `priceMarkup` | Số 1–20 (có thể lẻ, vd 2.5) |
-| `sender.name` | Bắt buộc, ≤ 60 ký tự. `phone` ≤ 20, `address` ≤ 300. `area`: mã hành chính như `Order.shippingArea`, không gửi = xóa mã |
+| `sender.name` | Bắt buộc, ≤ 60 ký tự. `phone` ≤ 20, `address` ≤ 300. `area`: mã hành chính như `Order.shippingArea`, không gửi = xóa mã. `geo`: tọa độ địa chỉ lấy hàng như `Order.shippingGeo` (điểm xuất phát mặc định của trang Giao đơn), không gửi = xóa |
 | `shippingOptions` | ≥ 1 phương thức; ≥ 1 phương thức `enabled`; tên không trùng (không phân biệt hoa thường). Mỗi phương thức: `name` ≤ 40, `fee` ≥ 0, `days` 0–60 |
 | `carriers` | ≥ 1 đơn vị; ≥ 1 đơn vị `enabled`; tên không trùng. `trackingUrl` (nếu có) bắt đầu bằng `http` và chứa `{code}` |
 | `socials` | Không bắt buộc (không gửi thì giữ nguyên). Tối đa 10 (`Tối đa 10 mạng xã hội.`); `platform` trong danh sách (`Nền tảng không hợp lệ.`); `url` bắt đầu bằng `https://` (`Link mạng xã hội phải bắt đầu bằng https://`); `label` ≤ 30 ký tự |
@@ -367,6 +367,60 @@ Sửa toàn bộ mã (drawer sửa mã). Gửi lên giống `POST`. **Giữ nguy
 **Trả về 204.** **Lỗi:** 404.
 
 ---
+
+## Giao đơn
+
+Trang Giao đơn ([pages/delivery.md](./pages/delivery.md)): tọa độ, quãng đường (OpenStreetMap, BE gọi thay trình duyệt), chuyến giao.
+
+### `POST /admin/geo/geocode`
+
+Body `{ address }` (3–300 ký tự). **Trả về** `{ lat, lng, formatted?, approx }`.
+- `approx: true` = không có đúng số nhà, lấy vị trí của đường / phường.
+- Không tìm thấy → `404`.
+- Nominatim quá tải → `429`; mạng / máy chủ lỗi → `503`.
+- BE giãn cách các lượt gọi 1,1 giây.
+
+### `POST /admin/geo/matrix`
+
+Body `{ points: [{ lat, lng }] }` (2–26 điểm). **Trả về** `{ distance: number[][], duration: number[][] }`: mét / giây từ điểm `i` tới `j` (OSRM). Cặp không có đường → `null`.
+
+### `PUT /admin/delivery/orders/:id/geo`
+
+Body `{ lat, lng, source: "auto" | "manual", address?, approx? }`. Lưu tọa độ địa chỉ giao của đơn, không ghi lịch sử. **Trả về** `{ orderId, geo }`. Đơn không có → `404`.
+
+### `DELETE /admin/delivery/orders/:id/geo`
+
+Bỏ tọa độ. **Trả về 204.**
+
+### `GET /admin/delivery/trips`
+
+Các chuyến chưa xong (mới nhất trước) + 10 chuyến xong gần nhất.
+
+| Trường | Kiểu | Ghi chú |
+|---|---|---|
+| `id` | string | |
+| `status` | `planned` / `active` / `done` | Đã lập / Đang giao / Xong |
+| `start` | `{ lat, lng, label? }` | Điểm xuất phát |
+| `roundTrip` | boolean | Quay về điểm xuất phát |
+| `stops` | `[{ orderId, distance?, duration? }]` | Theo thứ tự giao; chặng từ điểm trước (mét / giây) |
+| `distance`, `duration` | int | Tổng (gồm chặng quay về) |
+| `createdAt`, `updatedAt` | ISO | |
+
+### `POST /admin/delivery/trips`
+
+Body như trên (không có `createdAt` / `updatedAt`; `id`, `status` tùy chọn). Tối đa 25 đơn.
+- Đơn trùng / không còn → `400`.
+- `id` đã có → `400`.
+
+**Trả về 201.** Đổi trạng thái đơn (Đang giao, Khách đã nhận…) vẫn dùng các API đơn hàng.
+
+### `PUT /admin/delivery/trips/:id`
+
+Thay cả chuyến (thứ tự, trạng thái). Không có → `404`.
+
+### `DELETE /admin/delivery/trips/:id`
+
+**Trả về 204.** Đơn không đổi.
 
 ## Nguồn sỉ
 
@@ -984,6 +1038,7 @@ Thao tác sai trạng thái trả 400, vd `"Đơn đang Chờ giao — không l�
 | `status` | string | Bảng trên |
 | `customer` | `{ name, email, phone }` | Chụp lúc tạo / sửa đơn |
 | `shippingAddress` | string | |
+| `shippingGeo` | `{ lat, lng, source, address?, approx? }`? | Tọa độ địa chỉ giao ([pages/delivery.md](./pages/delivery.md#vị-trí-của-đơn)): `source` `auto` (tự tìm) / `manual` (chỉnh tay); `address` = địa chỉ lúc lấy tọa độ; `approx` = gần đúng. Lưu bằng `PUT /admin/delivery/orders/:id/geo`; sửa đơn không xóa |
 | `shippingArea` | `{ kind, province, district?, ward }`? | Mã hành chính của địa chỉ giao ([pages/address.md](./pages/address.md#mã-hành-chính)): `kind` `new` (34 tỉnh, không có `district`) / `old` (63 tỉnh); mã là số nguyên dương. Đơn cũ / không chọn thì không có |
 | `shippingMethod`, `shippingName`, `shippingDays` | string, string?, number? | Phương thức giao, chụp lúc tạo đơn |
 | `depositPercent` | number? | % cọc lúc tạo đơn |

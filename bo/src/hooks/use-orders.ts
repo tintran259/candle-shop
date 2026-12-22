@@ -22,7 +22,7 @@ const now = () => new Date().toISOString();
 
 // Thao tác chỉ đụng tới store nên để ngoài hook — giữ nguyên tham chiếu giữa các lần render.
 // request: gọi BE, trả đơn sau khi đổi; after: tải lại kho khác bị BE đổi theo
-const patch = (id: string, fn: (o: Order) => Order, request?: () => Promise<Order>, after?: () => unknown) =>
+export const patch = (id: string, fn: (o: Order) => Order, request?: () => Promise<Order>, after?: () => unknown) =>
   store.sync(
     store.get().map((o) => (o.id === id ? { ...fn(o), updatedAt: now() } : o)),
     request &&

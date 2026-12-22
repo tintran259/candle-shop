@@ -1,0 +1,91 @@
+import { FlagOutlined } from "@ant-design/icons";
+import { Alert, App, Button, Card, Flex, Grid, Progress, Typography } from "antd";
+import { useMemo, useState } from "react";
+import { StopActions } from "@/components/delivery/stop-actions";
+import { StopList } from "@/components/delivery/stop-list";
+import { DeliveryFailModal } from "@/components/orders/order-delivery";
+import { useDeliveryTrips } from "@/hooks/use-delivery";
+import { useOrders } from "@/hooks/use-orders";
+import { useSettings } from "@/hooks/use-settings";
+import { formatDistance, formatDuration } from "@/lib/delivery/distance";
+import type { Trip } from "@/lib/delivery/types";
+import type { Order } from "@/lib/orders/types";
+
+// Chuyến đang giao (docs/pages/delivery.md#đi-giao): từng đơn theo thứ tự kèm trạng thái, Đã trả đủ / Cần thu, nút Google Maps, Gọi khách, Đã giao, Giao không được (stop-actions.tsx).
+// Giao không được → Giao không thành (còn lượt: nút Giao lại ngay trong chuyến, và đơn trở lại danh sách Lập chuyến mới cho chuyến sau; hết lượt: Đang hoàn về).
+// Xử lý hết các đơn thì Kết thúc chuyến
+export function TripRun({ trip, carrier }: { trip: Trip; carrier: string }) {
+  const { message, modal } = App.useApp();
+  const mobile = Grid.useBreakpoint().md === false;
+  const { orders, failDelivery } = useOrders();
+  const { settings } = useSettings();
+  const { save } = useDeliveryTrips();
+  const [failing, setFailing] = useState<Order>();
+  const byId = useMemo(() => new Map(orders.map((o) => [o.id, o])), [orders]);
+
+  const left = trip.stops.filter((s) => byId.get(s.orderId)?.status === "shipping").length;
+  const done = trip.stops.length - left;
+  // Giao không thành còn lượt — vẫn chờ giao lại
+  const retry = trip.stops.filter((s) => byId.get(s.orderId)?.status === "delivery_failed").length;
+
+  const finish = () => {
+    void save({ ...trip, status: "done" });
+    message.success(`Đã kết thúc chuyến giao.${retry ? ` ${retry} đơn giao không thành nằm ở Lập chuyến mới để giao lần sau.` : ""}`);
+  };
+  const askFinish = () =>
+    left
+      ? modal.confirm({
+          title: `Còn ${left} đơn đang giao — vẫn kết thúc chuyến?`,
+          content: "Các đơn này vẫn ở Đang giao, xử lý tiếp ở trang Đơn hàng.",
+          okText: "Kết thúc",
+          cancelText: "Quay lại",
+          centered: true,
+          onOk: finish,
+        })
+      : finish();
+
+  const finishButton = (
+    <Button type={left ? "default" : "primary"} icon={<FlagOutlined />} onClick={askFinish} block={mobile} style={mobile ? { height: 44 } : undefined}>
+      Kết thúc chuyến
+    </Button>
+  );
+
+  return (
+    // Điện thoại: nút Kết thúc chuyến cuối danh sách, cả hàng (đầu thẻ nhỏ không đủ chỗ)
+    <Card size={mobile ? "small" : "default"} title="Đang giao" id={`trip-${trip.id}`} style={{ scrollMarginTop: 72 }} extra={!mobile && finishButton}>
+      <Flex vertical gap={16}>
+        <Typography.Text type="secondary" style={{ fontWeight: 400, fontSize: 13 }}>
+          {trip.stops.length} đơn · {formatDistance(trip.distance)} · {formatDuration(trip.duration)}
+          {trip.roundTrip ? " · quay về" : ""}
+        </Typography.Text>
+        <Progress percent={Math.round((done / Math.max(1, trip.stops.length)) * 100)} format={() => `${done}/${trip.stops.length} đơn`} aria-label="Tiến độ giao" />
+        {!left && (
+          <Alert
+            type="success"
+            showIcon
+            title="Đã xử lý hết các đơn trong chuyến — bấm Kết thúc chuyến."
+            description={retry ? `${retry} đơn giao không thành: bấm Giao lại nếu giao tiếp trong chuyến này, hoặc để chuyến sau (đơn đã trở lại danh sách Lập chuyến mới).` : undefined}
+          />
+        )}
+        <StopList stops={trip.stops} orders={byId} startLabel={trip.start.label ?? "Điểm xuất phát"} extra={(o) => <StopActions order={o} carrier={carrier} onFail={setFailing} />} />
+        {mobile && finishButton}
+      </Flex>
+      {failing && (
+        <DeliveryFailModal
+          open
+          order={failing}
+          max={settings.maxDeliveryAttempts}
+          onClose={() => setFailing(undefined)}
+          onConfirm={(reason) => {
+            const max = settings.maxDeliveryAttempts;
+            const n = (failing.deliveryAttempts ?? 0) + 1;
+            failDelivery(failing.id, reason, max);
+            if (n < max) message.info(`Đơn ${failing.code}: giao không thành lần ${n}/${max} — bấm Giao lại hoặc để chuyến sau (đơn trở lại danh sách Lập chuyến mới).`);
+            else message.warning(`Đơn ${failing.code}: hết ${max} lần giao — chuyển Đang hoàn về.`);
+            setFailing(undefined);
+          }}
+        />
+      )}
+    </Card>
+  );
+}

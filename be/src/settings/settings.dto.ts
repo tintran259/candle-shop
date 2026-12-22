@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
 import { AreaDto } from '../common/address-area.js';
+import { GeoDto } from '../common/geo-point.js';
 import { ArrayMaxSize, ArrayMinSize, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 import { PLATFORM_IDS, SOCIALS_MAX, type Platform } from './socials.js';
 
@@ -32,6 +33,8 @@ export class SenderDto {
   @IsString() @MaxLength(20) phone: string;
   @IsString() @MaxLength(300) address: string;
   @IsOptional() @ValidateNested() @Type(() => AreaDto) area?: AreaDto;
+  // Tọa độ địa chỉ lấy hàng — điểm xuất phát mặc định của chuyến giao
+  @IsOptional() @ValidateNested() @Type(() => GeoDto) geo?: GeoDto;
 }
 
 // Giống form Cài đặt của BO (docs/pages/settings.md)

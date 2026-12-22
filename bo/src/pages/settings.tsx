@@ -50,7 +50,13 @@ function SettingsForm({ settings, save }: { settings: ShopSettings; save: (s: Sh
     save({
       ...v,
       shippingOptions: v.shippingOptions.map((o) => ({ ...o, name: o.name.trim() })),
-      sender: { name: v.sender.name?.trim() ?? "", phone: v.sender.phone?.trim() ?? "", address: v.sender.address?.trim() ?? "", area: v.sender.address?.trim() ? v.sender.area : undefined },
+      sender: {
+        name: v.sender.name?.trim() ?? "",
+        phone: v.sender.phone?.trim() ?? "",
+        address: v.sender.address?.trim() ?? "",
+        area: v.sender.address?.trim() ? v.sender.area : undefined,
+        geo: v.sender.address?.trim() ? v.sender.geo : undefined,
+      },
       carriers: v.carriers.map((c) => ({ ...c, name: c.name.trim(), trackingUrl: c.trackingUrl?.trim() || undefined })),
       socials: (v.socials ?? []).map((s) => ({ ...s, label: s.label?.trim() ?? "", url: s.url.trim() })),
     });

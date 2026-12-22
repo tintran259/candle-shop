@@ -170,6 +170,7 @@ export class OrderAfterService {
             customerEmail: o.customerEmail,
             shippingAddress: o.shippingAddress,
             shippingArea: o.shippingArea ?? Prisma.DbNull,
+            shippingGeo: o.shippingGeo ?? Prisma.DbNull,
             shippingMethod: o.shippingMethod,
             shippingName: o.shippingName,
             shippingDays: o.shippingDays,
