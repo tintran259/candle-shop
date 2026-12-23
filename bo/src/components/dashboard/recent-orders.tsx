@@ -3,7 +3,7 @@ import dayjs from "dayjs";
 import { Link, useNavigate } from "react-router";
 import { MoreLink } from "@/components/more-link";
 import { ReadyDate, StatusTag } from "@/components/orders/order-view";
-import { useOrders } from "@/hooks/use-orders";
+import { useOrderList } from "@/hooks/orders-store";
 import { formatMoney } from "@/lib/format";
 import { itemCount } from "@/lib/orders/labels";
 import type { Order } from "@/lib/orders/types";
@@ -52,10 +52,10 @@ const columns: TableProps<Order>["columns"] = [
 
 // 7 đơn mới nhất — bấm một dòng để mở luôn chi tiết đơn đó ở trang Đơn hàng
 export function RecentOrders() {
-  const { orders } = useOrders();
+  // BE trả sẵn 7 đơn mới nhất
+  const { orders: latest } = useOrderList({ limit: "7" }, (all) => [...all].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 7));
   const navigate = useNavigate();
   const compact = useCompactTable();
-  const latest = [...orders].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 7);
 
   return (
     <Card title="Đơn hàng gần đây" extra={<MoreLink to="/orders">Tất cả đơn</MoreLink>} styles={{ body: { padding: "0 12px 12px" } }}>

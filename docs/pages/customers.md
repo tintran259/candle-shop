@@ -25,6 +25,10 @@ Không tính đơn đã hủy.
 - **Sắp xếp:** mua gần đây, chi nhiều nhất, nhiều đơn nhất, mới tham gia.
 - **Xuất Excel:** danh sách đang lọc ra file `khach-hang-YYYY-MM-DD.xlsx`; số đơn, đã chi và ngày là số thật trong Excel.
 
+### Lọc ở BE
+
+Danh sách, thẻ thống kê, số đếm theo nhóm, danh sách nhãn lấy từ `GET /api/admin/customers/page` ([api.md](../api.md#get-admincustomerspage)): BE tính số liệu từng khách từ đơn (gộp theo số điện thoại, chỉ đọc vài cột của đơn), lọc / tìm / sắp xếp rồi trả **một trang** — `be/src/customers/customer-page.ts`, cùng quy tắc với `bo/src/lib/customers/stats.ts`. Ô tìm đợi ngừng gõ; đang tải giữ trang cũ (mờ đi). Sửa hồ sơ / có đơn mới thì tải lại ở nền. Xuất Excel lấy mọi khách khớp bộ lọc (`limit=5000`). Drawer hồ sơ vẫn tính trong máy từ đơn của riêng khách đó (cần danh sách đơn). Chế độ dữ liệu trên trình duyệt (bộ e2e) tính trang trong máy (`localCustomerPage`).
+
 ## Hồ sơ khách
 
 | Khối | Nội dung | Thao tác |
@@ -57,4 +61,5 @@ Cách chạy và độ phủ chung ở [testing.md](../testing.md).
 
 - `customers`: mở hồ sơ, ghi chú, chặn và bỏ chặn, mở đơn từ hồ sơ và ngược lại, link sai, tìm kiếm.
 - `customers-list`: thẻ thống kê, số đếm theo nhóm, tìm tên không dấu và số điện thoại, sắp xếp, khách vãng lai, xuất Excel, thêm nhãn rồi lọc theo nhãn, hay mua, điện thoại.
+- `e2e-be/customers`: trang gọi BE theo trang, tìm không dấu chỉ gọi khi ngừng gõ. BE `test/customers-page.e2e-spec.ts`: số liệu từ đơn, nhóm, đếm, tổng quan, lọc nhóm / nhãn, tìm tên / SĐT, phân trang.
 - `logic/customers`: phân loại VIP / Khách quen / Khách mới / Lâu chưa mua / Chưa mua theo ngưỡng, đã chi theo tiền thực nhận, số lần giao lỗi, hay mua, bộ lọc và 4 cách sắp xếp.

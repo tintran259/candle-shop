@@ -253,6 +253,33 @@ Hồ sơ gộp theo số điện thoại. Số đơn, đã chi, nhóm khách (VI
 
 **Trả về 200:** `Customer[]`, mới tạo trước.
 
+### `GET /admin/customers/page`
+
+Trang Khách hàng: số liệu mua hàng tính từ đơn (gộp theo số điện thoại; không tính đơn hủy và đơn gửi bù khiếu nại), lọc / tìm / sắp xếp / phân trang ở BE.
+
+| Query | Ghi chú |
+|---|---|
+| `q` | Tên / email (không dấu) hoặc từ 3 chữ số điện thoại |
+| `segment` | `all` (mặc định), `vip`, `returning`, `new`, `at-risk`, `none`, `blocked` |
+| `account` | `all`, `account`, `guest` |
+| `tag` | Nhãn |
+| `sort` | `recent` (mặc định, khách chưa mua xuống cuối), `spent`, `orders`, `newest` |
+| `page`, `limit` | Từ 1; `limit` mặc định 10, tối đa 5000 (Xuất Excel) |
+
+**Trả về 200:**
+
+```json
+{
+  "items": [{ "customer": { /* Customer */ }, "stats": { "orderCount": 2, "cancelled": 0, "failedDeliveries": 0, "spent": 340000, "average": 170000, "lastOrderAt": "…", "firstOrderAt": "…", "segment": "returning" } }],
+  "total": 20,
+  "counts": { "all": 20, "vip": 2, "returning": 1, "new": 14, "at-risk": 0, "none": 3, "blocked": 0 },
+  "summary": { "customers": 20, "newIn30": 14, "buyers": 17, "returning": 4, "spentTotal": 18500000 },
+  "tags": ["Mua quà tặng"]
+}
+```
+
+Nhóm: VIP (đã chi từ 3 triệu hoặc từ 4 đơn) → Lâu chưa mua (hơn 60 ngày) → Khách quen (từ 2 đơn) → Khách mới; chưa có đơn hợp lệ = Chưa mua. `counts`, `summary`, `tags` tính trên mọi khách (không theo bộ lọc).
+
 ### `GET /admin/customers/:id`
 
 **Trả về 200:** `Customer`. **Lỗi:** 404 `"Không tìm thấy khách hàng."`
@@ -758,6 +785,20 @@ Ví dụ: `GET /admin/stock-movements?type=in&from=2026-11-01&to=2026-11-30&q=da
 
 **Trả về 200:** `StockMovement[]`. **Lỗi:** 400 khi query sai dạng.
 
+Dùng cho Xuất Excel (mọi phiếu khớp bộ lọc, `limit=5000`) và lịch sử trong drawer nguyên liệu. Trang Phiếu kho dùng bản theo trang bên dưới.
+
+### `GET /admin/stock-movements/page`
+
+Trang Phiếu kho: lọc, tìm, phân trang **ở BE** — BO chỉ nhận một trang. Cùng query như trên (`type`, `materialId`, `from`, `to`, `q`) + `page` (từ 1, mặc định 1) + `limit` (mặc định 10, tối đa 100). Có `q`: BE chỉ đọc các cột chữ (tên nguyên liệu, ghi chú, mã đơn, mã mẻ) để so khớp không dấu rồi lấy trang theo id.
+
+**Trả về 200:**
+
+```json
+{ "items": [/* StockMovement của trang */], "total": 232, "totals": { "count": 232, "lotMoney": 1250000, "inCount": 120, "outCount": 112 } }
+```
+
+`totals` tính theo bộ lọc (không theo trang): số phiếu, tổng tiền lô các phiếu Nhập thêm, số phiếu cộng / trừ tồn.
+
 Phiếu `order` (trừ theo đơn khi Bắt đầu làm) và "Hoàn kho do hủy đơn" sẽ do API đơn hàng ghi (nhóm 4, chưa làm).
 
 ---
@@ -995,7 +1036,34 @@ Thao tác sai trạng thái trả 400, vd `"Đơn đang Chờ giao — không l�
 
 ### `GET /admin/orders`
 
-Query `status` (không bắt buộc) để lọc theo một trạng thái. **Trả về 200:** `Order[]`, mới tạo trước.
+Query `status` (không bắt buộc) để lọc theo một trạng thái; `scope=active` = chỉ đơn còn việc phải làm (chưa Hoàn tất / chưa hủy, hoặc còn tiền phải hoàn cho khách). **Trả về 200:** `Order[]`, mới tạo trước. BO chỉ tải `scope=active` (kho đơn trong máy: số trên menu, thông báo, Xưởng, giữ Kho, Giao đơn); các danh sách khác hỏi `GET /admin/orders/page`.
+
+### `GET /admin/orders/page`
+
+Trang Đơn hàng: lọc / tìm / sắp xếp / phân trang ở BE, chỉ trả đầy đủ các đơn của trang đang xem.
+
+| Query | Ghi chú |
+|---|---|
+| `q` | Mã đơn, mã vận đơn, tên khách (không dấu) hoặc từ 3 chữ số điện thoại |
+| `status` | `all` (mặc định) hoặc một trạng thái đơn |
+| `payment` | `unpaid`, `later`, `deposit`, `paid`, `refunding`, `refunded` (cùng cách tính với BO: đã hoàn → chờ hoàn → tiền đã thu so với tổng) |
+| `from`, `to` | Ngày đặt `YYYY-MM-DD` theo giờ Việt Nam, gồm cả hai đầu |
+| `sort` | `newest` (mặc định), `ready-soon`, `total-desc` |
+| `page`, `limit` | Từ 1; `limit` mặc định 10, tối đa 5000 (Xuất Excel) |
+| `phone` | Đơn của một khách (so số điện thoại, bỏ ký tự không phải số) — hồ sơ khách, Tạo đơn, chi tiết đơn |
+| `discount` | Đơn dùng một mã giảm giá — Hiệu quả của mã |
+| `codes` | Danh sách mã đơn, cách nhau dấu phẩy (tối đa 2000) — Nhập Excel |
+| `ids` | Danh sách id đơn, cách nhau dấu phẩy (tối đa 500) — đơn mở từ link, đơn trong chuyến giao |
+
+**Trả về 200:** `{ items: Order[], total, counts: { all, pending, paid, … }, summary: { late, toCollect } }` — `total` = số đơn khớp bộ lọc; `counts` (số trên từng tab) và `summary` (đơn trễ hạn làm: Chờ thanh toán / Đã thanh toán / Đang làm có ngày làm xong trước hôm nay; còn phải thu của đơn không phải Chờ thanh toán / Đã hủy) tính trên mọi đơn, không theo bộ lọc.
+
+### `GET /admin/orders/dashboard`
+
+Tổng quan. Query `since` (`YYYY-MM-DD`, bắt buộc — ngày đầu kỳ trước). **Trả về 200:** `{ orders: Order[], firstDays: string[] }` — `orders`: đơn đặt / đổi / có thu, hoàn tiền / sự kiện / khiếu nại từ `since` (giờ Việt Nam) cộng đơn còn việc phải làm; BO tính số liệu trên phần này như cũ. `firstDays`: ngày đặt đơn hợp lệ đầu tiên của từng số điện thoại (không tính đơn hủy, đơn gửi bù), chỉ các ngày từ `since` — để đếm khách mới.
+
+### `GET /admin/orders/discount-saved`
+
+**Trả về 200:** `{ saved }` — tổng tiền đã giảm qua mã của các đơn không hủy (đầu trang Mã giảm giá).
 
 ### `GET /admin/orders/:id`
 

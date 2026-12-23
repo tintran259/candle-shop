@@ -138,4 +138,6 @@ export class ComplaintDto extends ReasonDto {
 
 export class OrderQuery {
   @IsOptional() @IsIn(STATUSES) status?: (typeof STATUSES)[number];
+  // active: đơn còn việc phải làm (BO giữ sẵn trong máy cho số trên menu, thông báo, Xưởng, giữ Kho, Giao đơn)
+  @IsOptional() @IsIn(['active']) scope?: 'active';
 }

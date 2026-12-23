@@ -1,5 +1,5 @@
 // Số liệu mua hàng của khách — tính từ đơn hàng, gộp theo số điện thoại.
-// Khi có BE nên trả sẵn trong GET /api/customers (đếm/tổng ở DB thay vì tải hết đơn).
+// Danh sách khách: BE tính sẵn ở GET /admin/customers/page (be/src/customers/customer-page.ts, giữ cùng quy tắc). Drawer hồ sơ vẫn tính ở đây (cần danh sách đơn).
 import dayjs from "dayjs";
 import type { Customer } from "@/lib/customers/types";
 import { failedDeliveries, paidAmount } from "@/lib/orders/labels";
@@ -42,6 +42,8 @@ export type CustomerStats = {
 };
 
 export type CustomerRow = { customer: Customer; stats: CustomerStats };
+// Dòng danh sách (bảng, Xuất Excel): số liệu không kèm danh sách đơn / địa chỉ
+export type CustomerListRow = { customer: Customer; stats: Omit<CustomerStats, "orders" | "addresses"> };
 
 export function groupOrdersByPhone(orders: Order[]) {
   const map = new Map<string, Order[]>();

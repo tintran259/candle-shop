@@ -75,7 +75,7 @@ Nến hỏng hoặc đã làm mà không hoàn Kho thì trừ thêm nguyên li�
 
 ## Việc của BE
 
-Hiện BO tự tính trên trình duyệt từ đơn đang lưu. Khi có BE cần API thống kê theo cùng quy tắc, nhận khoảng ngày và trả về các số trên.
+BO tính số liệu trên trình duyệt (một bộ quy tắc tiền ở `bo/src/lib/dashboard/stats.ts` + `lib/orders/money.ts`), nhưng chỉ nhận đơn cần cho kỳ đang xem + kỳ trước: `GET /admin/orders/dashboard?since=<ngày đầu kỳ trước>` trả đơn đặt / đổi / có thu, hoàn tiền từ ngày đó + đơn còn việc phải làm, kèm ngày đơn đầu tiên của từng khách (đếm khách mới đúng dù đơn đầu ở ngoài kỳ). 7 đơn gần đây: `GET /admin/orders/page?limit=7`. Việc cần xử lý, lịch xưởng: kho đơn đang xử lý trong máy.
 
 ## Kiểm thử
 

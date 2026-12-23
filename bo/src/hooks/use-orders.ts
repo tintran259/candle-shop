@@ -4,7 +4,8 @@ import { reloadCustomers } from "@/hooks/use-customers";
 import { reloadDiscounts } from "@/hooks/use-discounts";
 import { reloadInventory } from "@/hooks/use-inventory";
 import { api } from "@/lib/api";
-import { createLocalStore, upsert, useLocalStore } from "@/lib/local-store";
+import { ordersStore } from "@/hooks/orders-store";
+import { upsert, useLocalStore } from "@/lib/local-store";
 import { createOrder, editOrder, orderAction, shipBody } from "@/lib/orders/remote";
 import { cancelOutcomeLabels, faultLabels, nextStatus, refundFor, remaining, returnConditionLabels } from "@/lib/orders/labels";
 import { recordComplaint } from "@/lib/orders/complaint";
@@ -15,8 +16,8 @@ import { staffName } from "@/lib/auth";
 
 // Đơn hàng: /api/admin/orders (docs/api.md#đơn-hàng). Mỗi thao tác đổi ngay trên giao diện (tính như cũ), gọi BE rồi lấy đơn BE trả về;
 // BE tự giữ / trừ / hoàn Kho, đếm lượt mã, tạo hồ sơ khách, sản phẩm hủy đơn nên tải lại các kho đó sau thao tác.
-// Lưu trên trình duyệt (chế độ local): v4 — bắt đầu không có đơn
-const store = createLocalStore<Order[]>("bo-orders-v4", [], undefined, () => api<Order[]>("GET", "/admin/orders"));
+// Kho đơn trong máy: hooks/orders-store.ts (chế độ BE chỉ giữ đơn còn việc + đơn vừa mở)
+const store = ordersStore;
 // Danh sách đơn hiện tại (đọc ngay sau thao tác, vd nhập Excel nhiều đơn liền nhau)
 export const currentOrders = () => store.get();
 

@@ -83,8 +83,8 @@ function period(orders: Order[], from: string, to: string, costOf: (o: Order) =>
   };
 }
 
-// Khách mới: đơn hợp lệ đầu tiên của số điện thoại rơi vào kỳ
-function newCustomers(orders: Order[], from: string, to: string) {
+// Ngày đơn hợp lệ đầu tiên của từng số điện thoại (khách mới: ngày này rơi vào kỳ). Chế độ BE: BE tính sẵn trên mọi đơn
+function firstOrderDays(orders: Order[]) {
   const first = new Map<string, string>();
   for (const o of orders) {
     if (o.status === "cancelled" || isReplacement(o)) continue;
@@ -92,19 +92,32 @@ function newCustomers(orders: Order[], from: string, to: string) {
     const key = phoneKey(o);
     if (!first.has(key) || d < first.get(key)!) first.set(key, d);
   }
-  return [...first.values()].filter((d) => d >= from && d <= to).length;
+  return [...first.values()];
 }
+const newCustomers = (firstDays: string[], from: string, to: string) => firstDays.filter((d) => d >= from && d <= to).length;
 
-// categoryLabel: tên danh mục theo id (trang Danh mục); costOf: giá vốn nguyên liệu của đơn (lib/costs)
-export function dashboardStats(orders: Order[], products: Product[], categoryLabel: (id?: string) => string, days: number, today: Dayjs = dayjs(), costOf: (o: Order) => number = () => 0) {
+// Ngày đầu kỳ trước — chế độ BE chỉ cần các đơn đặt / đổi từ ngày này (GET /admin/orders/dashboard?since=)
+export const dashboardSince = (days: number, today: Dayjs = dayjs()) => today.subtract(days * 2 - 1, "day").format(DAY);
+
+// categoryLabel: tên danh mục theo id (trang Danh mục); costOf: giá vốn nguyên liệu của đơn (lib/costs);
+// firstDays: ngày đơn đầu tiên của từng khách (BE gửi khi orders chỉ là đơn của kỳ), không có thì tính từ orders
+export function dashboardStats(
+  orders: Order[],
+  products: Product[],
+  categoryLabel: (id?: string) => string,
+  days: number,
+  today: Dayjs = dayjs(),
+  costOf: (o: Order) => number = () => 0,
+  firstDays: string[] = firstOrderDays(orders),
+) {
   const to = today.format(DAY);
   const from = today.subtract(days - 1, "day").format(DAY);
   const prevTo = today.subtract(days, "day").format(DAY);
   const prevFrom = today.subtract(days * 2 - 1, "day").format(DAY);
   const now = period(orders, from, to, costOf);
   const prev = period(orders, prevFrom, prevTo, costOf);
-  const customers = newCustomers(orders, from, to);
-  const prevCustomers = newCustomers(orders, prevFrom, prevTo);
+  const customers = newCustomers(firstDays, from, to);
+  const prevCustomers = newCustomers(firstDays, prevFrom, prevTo);
 
   const daily = new Map<string, DailyRevenue>(
     Array.from({ length: days }, (_, i) => {

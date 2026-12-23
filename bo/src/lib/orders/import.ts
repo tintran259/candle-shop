@@ -134,6 +134,13 @@ export function priceLines(lines: Omit<ImportLine, "price">[], prices: number[],
 
 const fmt = (n: number) => `${n.toLocaleString("vi-VN")} ₫`;
 
+// Các mã đơn có trong file — chế độ BE chỉ tải đúng những đơn này để đối chiếu (không tải mọi đơn)
+export function sheetCodes(sheet: XlsxReadSheet) {
+  const head = sheet.rows.slice(0, 10).find((r) => r.some((v) => norm(v) === norm(COLUMNS.name)));
+  const col = head?.map(norm).indexOf(norm(COLUMNS.code)) ?? -1;
+  return col < 0 ? [] : [...new Set(sheet.rows.map((r) => text(r[col])).filter((c) => c && norm(c) !== norm(COLUMNS.code)))];
+}
+
 // Trang tính → các đơn cần nhập. Lỗi chung (thiếu cột, không có dòng nào) ném ra
 export function parseOrderSheet(sheet: XlsxReadSheet, ctx: ImportContext): ImportOrder[] {
   const headRow = sheet.rows.slice(0, 10).findIndex((r) => r.some((v) => norm(v) === norm(COLUMNS.name)));

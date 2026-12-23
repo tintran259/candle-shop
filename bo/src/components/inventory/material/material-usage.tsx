@@ -46,7 +46,7 @@ export function MaterialUsage({ materialId, usage, history, materials }: Props) 
         {history.length ? (
           <Flex vertical gap={8}>
             <MovementList items={history.slice(0, HISTORY_SHOWN)} materials={materials} />
-            <Link to={`/stock-movements?material=${encodeURIComponent(materialId)}`} className="more-link" style={{ alignSelf: "flex-start", fontSize: 13 }}>
+            <Link to={`/inventory/movements?material=${encodeURIComponent(materialId)}`} className="more-link" style={{ alignSelf: "flex-start", fontSize: 13 }}>
               {history.length > HISTORY_SHOWN ? `Xem tất cả ${history.length} phiếu` : "Mở ở trang Phiếu kho"} →
             </Link>
           </Flex>

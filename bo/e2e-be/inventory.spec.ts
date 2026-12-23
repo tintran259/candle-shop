@@ -47,3 +47,22 @@ test("Thêm thành phẩm Sản xuất kèm mẻ đầu: không nháy Hết hàn
   await expect(row).toContainText("10 cái");
   await expect(row).not.toContainText("Hết hàng");
 });
+
+test("Phiếu kho lọc / tìm / phân trang ở BE: chỉ tải một trang, tìm không dấu, lọc theo nguyên liệu trên URL", async ({ page, api }) => {
+  await api.post("/admin/materials/wax-soy/movements", { type: "in", amount: 500, lotTotal: 60000, note: "Lô thử Hạt Mộc" });
+  const pages: string[] = [];
+  page.on("request", (r) => r.url().includes("/admin/stock-movements/page") && pages.push(decodeURIComponent(r.url()).replace(/\+/g, " ")));
+  await page.goto("/inventory/movements");
+  await expect(page.getByText("Lô thử Hạt Mộc")).toBeVisible();
+  // Gõ tìm: đợi ngừng gõ mới gọi BE — không gọi theo từng phím
+  const before = pages.length;
+  await page.getByPlaceholder(/nguyên liệu, ghi chú/i).pressSequentially("hat moc", { delay: 30 });
+  await expect.poll(() => pages.some((u) => u.includes("q=hat moc"))).toBe(true);
+  expect(pages.length - before).toBeLessThanOrEqual(2);
+  await expect(page.getByText("Lô thử Hạt Mộc")).toBeVisible();
+  // phiếu không khớp đã bị lọc bỏ
+  await expect(page.getByText("Kiểm kê cuối tuần")).toHaveCount(0);
+  // Link "Xem tất cả phiếu" ở chi tiết nguyên liệu dẫn tới đây, lọc sẵn nguyên liệu
+  await page.goto("/inventory/movements?material=wax-soy");
+  await expect.poll(() => pages.at(-1)).toContain("materialId=wax-soy");
+});

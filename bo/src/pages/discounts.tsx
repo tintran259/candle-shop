@@ -7,6 +7,10 @@ import { DiscountTable } from "@/components/discounts/discount-table";
 import { DiscountsSkeleton } from "@/components/skeletons";
 import { useDiscounts } from "@/hooks/use-discounts";
 import { useOrders } from "@/hooks/use-orders";
+import { useOrdersVersion } from "@/hooks/orders-store";
+import { api as api_ } from "@/lib/api";
+import { REMOTE } from "@/lib/data-mode";
+import { useServerPage } from "@/lib/use-server-page";
 import { discountStatus, normalizeCode, periodHint, statusMeta, type DiscountStatus } from "@/lib/discounts/labels";
 import type { Discount } from "@/lib/discounts/types";
 import { formatMoneyShort, formatNumber } from "@/lib/format";
@@ -36,7 +40,15 @@ function applyFilters(list: Discount[], f: Filters) {
 export function DiscountsPage() {
   useTitle("Mã giảm giá");
   const api = useDiscounts();
-  const { orders, loading: ordersLoading } = useOrders();
+  // Tổng đã giảm cho khách: BE cộng sẵn (GET /admin/orders/discount-saved), không tải mọi đơn
+  const { orders } = useOrders();
+  const version = useOrdersVersion();
+  const { data: savedData } = useServerPage<{ saved: number }>(
+    "discount-saved",
+    () => api_<{ saved: number }>("GET", "/admin/orders/discount-saved"),
+    () => ({ saved: orders.filter((o) => o.discountCode && o.status !== "cancelled").reduce((s, o) => s + o.discount, 0) }),
+    REMOTE ? [version] : [orders],
+  );
   const [filters, setFiltersState] = useState<Filters>(defaultFilters);
   // Trên URL (?edit=): null = đóng, "new" = tạo mới, còn lại là id đang sửa
   const [editing, setEditing] = useOpenParam("edit");
@@ -61,12 +73,12 @@ export function DiscountsPage() {
     pager.resetPage();
   };
 
-  if (api.loading || ordersLoading) return <DiscountsSkeleton />;
+  if (api.loading || !savedData) return <DiscountsSkeleton />;
 
   const { discounts } = api;
   const count = (s: DiscountStatus | "all") => (s === "all" ? discounts.length : discounts.filter((d) => discountStatus(d) === s).length);
   const endingSoon = discounts.filter((d) => periodHint(d)?.urgent).length;
-  const saved = orders.filter((o) => o.discountCode && o.status !== "cancelled").reduce((s, o) => s + o.discount, 0);
+  const { saved } = savedData;
   const current = shown && shown !== "new" ? discounts.find((d) => d.id === shown) : undefined;
 
   const stats = [

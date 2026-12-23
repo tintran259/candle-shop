@@ -3,7 +3,7 @@ import { api } from "@/lib/api";
 import { REMOTE } from "@/lib/data-mode";
 import { mockCustomers } from "@/lib/customers/mock";
 import type { Customer } from "@/lib/customers/types";
-import { createLocalStore, upsert, useLocalStore } from "@/lib/local-store";
+import { createLocalStore, useStoreWrites, upsert, useLocalStore } from "@/lib/local-store";
 
 // Khách hàng: /api/admin/customers (docs/api.md#khách-hàng). Số đơn, đã chi, nhóm khách BO tự tính từ đơn
 const store = createLocalStore<Customer[]>("bo-customers-v1", REMOTE ? [] : mockCustomers, undefined, () => api<Customer[]>("GET", "/admin/customers"));
@@ -33,5 +33,8 @@ export function useCustomers() {
   const { data: customers, loading } = useLocalStore(store);
   return useMemo(() => ({ customers, loading, add, patch, setBlocked, reset }), [customers, loading]);
 }
+
+// Số lần ghi hồ sơ khách đã tới BE — trang Khách hàng tải lại danh sách lọc ở BE
+export const useCustomersWrites = () => useStoreWrites(store);
 
 export type CustomersApi = ReturnType<typeof useCustomers>;

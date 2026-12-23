@@ -3,8 +3,8 @@ import { expect, test } from "./support/fixtures";
 
 test("Request quá 5 giây: hiện thông báo máy chủ đang khởi động, có trả lời thì ẩn", async ({ page, api }) => {
   void api;
-  // Giữ request danh sách đơn 8 giây như lúc BE đang khởi động
-  await page.route("**/api/admin/orders", async (route) => {
+  // Giữ request đơn đang xử lý (kho đơn trong máy) 8 giây như lúc BE đang khởi động
+  await page.route(/\/api\/admin\/orders(\?scope=active)?$/, async (route) => {
     await new Promise((r) => setTimeout(r, 8000));
     await route.continue();
   });

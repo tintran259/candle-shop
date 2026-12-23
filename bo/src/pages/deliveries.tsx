@@ -6,6 +6,7 @@ import { TripRun } from "@/components/delivery/trip-run";
 import { ListPageSkeleton, ToolbarSkeleton } from "@/components/skeletons";
 import { useDeliveryTrips } from "@/hooks/use-delivery";
 import { useOrders } from "@/hooks/use-orders";
+import { useEnsureOrders } from "@/hooks/orders-store";
 import { useSettings } from "@/hooks/use-settings";
 import { SELF_CARRIER } from "@/lib/delivery/types";
 import { useTitle } from "@/lib/use-title";
@@ -16,6 +17,8 @@ export function DeliveriesPage() {
   const { trips, loading } = useDeliveryTrips();
   const orders = useOrders();
   const ordersLoading = orders.loading;
+  // Chuyến có thể chứa đơn đã giao xong (không còn trong kho đơn đang xử lý) — tải thêm các đơn đó
+  useEnsureOrders(trips.flatMap((t) => t.stops.map((s) => s.orderId)));
   const { settings } = useSettings();
   const carrier = settings.carriers.find((c) => c.id === SELF_CARRIER)?.name ?? "Shop tự giao";
   const active = trips.filter((t) => t.status === "active");

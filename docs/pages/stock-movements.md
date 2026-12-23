@@ -16,7 +16,7 @@
 
 | Thẻ | Cách tính |
 |---|---|
-| Số phiếu | Số phiếu khớp bộ lọc (ghi kèm tổng số phiếu khi đang lọc) |
+| Số phiếu | Số phiếu khớp bộ lọc |
 | Tiền nhập | Tổng tiền lô các phiếu **Nhập thêm** |
 | Phiếu cộng tồn | Phiếu có lượng dương: nhập thêm, thành phẩm sản xuất, kiểm kê tăng |
 | Phiếu trừ tồn | Phiếu có lượng âm: xuất, theo đơn, nguyên liệu dùng sản xuất, kiểm kê giảm |
@@ -27,14 +27,15 @@
   - Nguyên liệu.
   - Khoảng ngày (tính cả hai đầu).
   - **Xóa bộ lọc** khi đang lọc.
+- **Lọc ở BE** (`GET /api/admin/stock-movements/page`, [api.md](../api.md)): BO chỉ nhận trang đang xem + tổng theo bộ lọc; ô tìm đợi ngừng gõ 0,3 giây mới gọi; đang tải trang mới thì giữ trang cũ (mờ đi), không nháy trống. Ghi phiếu mới thì tải lại trang. Xuất Excel lấy mọi phiếu khớp bộ lọc từ `GET /api/admin/stock-movements`.
 - **Danh sách:** mới nhất trước, có phân trang 10 / 20 / 50. Mỗi phiếu ghi loại, nguyên liệu (bấm mở drawer ở Kho), thời gian, người ghi, mã đơn, mã mẻ (bấm để lọc các phiếu cùng mẻ), ghi chú, tiền lô / chi phí mẻ, lượng thay đổi và số còn.
 
 ## Chưa có
 
-- Lưu tối đa 500 phiếu trên trình duyệt; khi có BE thì lấy theo trang từ `GET /api/admin/inventory/movements` (xem [inventory.md](../inventory.md)).
+- Chế độ dữ liệu trên trình duyệt (bộ e2e) vẫn lọc trên máy, tối đa 500 phiếu.
 
 ## Kiểm thử
 
 Cách chạy và độ phủ chung ở [testing.md](../testing.md).
 
-**Đã có test:** `stock-movements`: lọc theo loại, nguyên liệu, khoảng ngày, tìm mã đơn / mã mẻ / tên không dấu; tiền nhập và đếm phiếu cộng / trừ tồn; sidebar Phiếu kho nằm dưới Kho nguyên liệu và sáng đúng mục; trang Kho không còn khối Phiếu kho gần đây; lọc trên URL, không khớp thì báo; nút Ghi phiếu kho; xuất Excel các phiếu đang lọc.
+**Đã có test:** `stock-movements`: lọc theo loại, nguyên liệu, khoảng ngày, tìm mã đơn / mã mẻ / tên không dấu; tiền nhập và đếm phiếu cộng / trừ tồn; sidebar Phiếu kho nằm dưới Kho nguyên liệu và sáng đúng mục; trang Kho không còn khối Phiếu kho gần đây; lọc trên URL, không khớp thì báo; nút Ghi phiếu kho; xuất Excel các phiếu đang lọc. `e2e-be/inventory`: trang Phiếu kho gọi BE theo trang, gõ tìm không dấu chỉ gọi BE khi ngừng gõ, lọc nguyên liệu trên URL.

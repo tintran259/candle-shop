@@ -37,6 +37,14 @@ export function createLocalStore<T>(key: string, fallback: T, migrate?: (saved: 
   let loading = false;
   const listeners = new Set<() => void>();
   const emit = () => listeners.forEach((l) => l());
+  // Số lần dữ liệu trên BE đổi do máy này (thao tác ghi đã tới BE) hoặc được tải lại khi quay lại tab —
+  // danh sách lọc ở BE (useServerPage) dựa vào số này để tải lại; tải lần đầu không tính (không gọi API lần hai)
+  let writes = 0;
+  const writeListeners = new Set<() => void>();
+  const bumpWrites = () => {
+    writes++;
+    writeListeners.forEach((l) => l());
+  };
 
   const read = (): T => {
     try {
@@ -119,7 +127,12 @@ export function createLocalStore<T>(key: string, fallback: T, migrate?: (saved: 
     // Mất mạng thì write-queue giữ thao tác và tự gửi lại; BE từ chối thì báo lỗi, tải lại
     if (online && request)
       void enqueue(
-        () => request().then((apply) => (apply === "reload" ? reloadWhenIdle() : apply && set(apply(get())))),
+        () =>
+          request().then((apply) => {
+            const done = apply === "reload" ? reloadWhenIdle() : apply && set(apply(get()));
+            bumpWrites();
+            return done;
+          }),
         (e) => {
           if (!(e instanceof ApiError && e.status === 401)) notifyError(e instanceof Error ? e.message : "Không lưu được, thử lại.");
           return load();
@@ -134,12 +147,19 @@ export function createLocalStore<T>(key: string, fallback: T, migrate?: (saved: 
     return () => listeners.delete(listener);
   };
 
-  const reload = () => (online ? load() : Promise.resolve());
+  const reload = () => (online ? load().then(bumpWrites) : Promise.resolve());
   registeredStores.set(key, { get, online, loaded: () => state !== undefined, reload });
-  return { get, set, sync, subscribe, snapshot, fallback, online, reload };
+  const subscribeWrites = (l: () => void) => {
+    writeListeners.add(l);
+    return () => void writeListeners.delete(l);
+  };
+  return { get, set, sync, subscribe, snapshot, fallback, online, reload, writes: () => writes, subscribeWrites };
 }
 
 export type LocalStore<T> = ReturnType<typeof createLocalStore<T>>;
+
+// Số lần ghi của kho (xem writes trong createLocalStore) — không kích hoạt tải kho
+export const useStoreWrites = <T>(store: LocalStore<T>) => useSyncExternalStore(store.subscribeWrites, store.writes);
 
 // Trả về dữ liệu (dữ liệu mẫu trong lúc tải) + cờ loading để trang hiện skeleton
 export function useLocalStore<T>(store: LocalStore<T>) {

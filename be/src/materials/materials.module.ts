@@ -2,7 +2,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Module, Param, Patch, Post, Put, Query, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { AuthedRequest } from '../auth/auth.guard.js';
-import { CostDto, CreateManyDto, CreateMaterialDto, MovementDto, MovementQuery, ProduceDto, UpdateMaterialDto } from './materials.dto.js';
+import { CostDto, CreateManyDto, CreateMaterialDto, MovementDto, MovementPageQuery, MovementQuery, ProduceDto, UpdateMaterialDto } from './materials.dto.js';
 import { MaterialsService } from './materials.service.js';
 import { StockService } from './stock.service.js';
 
@@ -75,6 +75,12 @@ export class StockMovementsController {
   @Get()
   list(@Query() query: MovementQuery) {
     return this.stock.movements(query);
+  }
+
+  // Trang Phiếu kho (lọc / tìm / phân trang ở BE)
+  @Get('page')
+  page(@Query() query: MovementPageQuery) {
+    return this.stock.movementPage(query);
   }
 }
 

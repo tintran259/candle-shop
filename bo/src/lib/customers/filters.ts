@@ -1,5 +1,5 @@
 import dayjs from "dayjs";
-import { phoneKey, segmentMeta, type CustomerRow, type Segment } from "@/lib/customers/stats";
+import { phoneKey, segmentMeta, segmentOrder, type CustomerListRow, type Segment } from "@/lib/customers/stats";
 import { formatMoney } from "@/lib/format";
 import { fold } from "@/lib/search";
 import { downloadXlsx } from "@/lib/xlsx";
@@ -22,7 +22,7 @@ export const sortOptions: { value: CustomerFilters["sort"]; label: string }[] = 
 ];
 
 // Tìm theo tên (không dấu), email hoặc từ 3 số điện thoại
-export function applyCustomerFilters(rows: CustomerRow[], f: CustomerFilters) {
+export function applyCustomerFilters<R extends CustomerListRow>(rows: R[], f: CustomerFilters) {
   const q = fold(f.q.trim());
   const qDigits = phoneKey(f.q);
   return rows
@@ -43,7 +43,7 @@ export function applyCustomerFilters(rows: CustomerRow[], f: CustomerFilters) {
 }
 
 // Xuất danh sách đang lọc ra Excel
-export function exportCustomersXlsx(rows: CustomerRow[]) {
+export function exportCustomersXlsx(rows: CustomerListRow[]) {
   downloadXlsx(`khach-hang-${dayjs().format("YYYY-MM-DD")}`, [
     {
       name: "Khách hàng",
@@ -78,3 +78,33 @@ export function exportCustomersXlsx(rows: CustomerRow[]) {
 }
 
 export const spentText = (n: number) => (n ? formatMoney(n) : "—");
+
+// Một trang Khách hàng (BE: GET /admin/customers/page) — đếm theo nhóm, tổng quan, nhãn tính trên mọi khách
+export type CustomerPage = {
+  items: CustomerListRow[];
+  total: number;
+  counts: Record<CustomerFilters["segment"], number>;
+  summary: { customers: number; newIn30: number; buyers: number; returning: number; spentTotal: number };
+  tags: string[];
+};
+
+// Chế độ dữ liệu trên trình duyệt: tính trang như BE
+export function localCustomerPage(rows: CustomerListRow[], f: CustomerFilters, page: number, limit: number): CustomerPage {
+  const filtered = applyCustomerFilters(rows, f);
+  const counts = { all: rows.length, blocked: rows.filter((r) => r.customer.blocked).length } as CustomerPage["counts"];
+  for (const s of segmentOrder) counts[s] = rows.filter((r) => r.stats.segment === s).length;
+  const buyers = rows.filter((r) => r.stats.orderCount > 0);
+  return {
+    items: filtered.slice((page - 1) * limit, page * limit),
+    total: filtered.length,
+    counts,
+    summary: {
+      customers: rows.length,
+      newIn30: rows.filter((r) => dayjs().diff(dayjs(r.customer.createdAt), "day") <= 30).length,
+      buyers: buyers.length,
+      returning: buyers.filter((r) => r.stats.orderCount > 1).length,
+      spentTotal: buyers.reduce((s, r) => s + r.stats.spent, 0),
+    },
+    tags: [...new Set(rows.flatMap((r) => r.customer.tags))].sort((a, b) => a.localeCompare(b, "vi")),
+  };
+}

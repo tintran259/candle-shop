@@ -17,7 +17,12 @@ import { useSettings } from "@/hooks/use-settings";
 import { useStockHold } from "@/hooks/use-stock-hold";
 import { workshopSchedule } from "@/lib/capacity";
 import { orderCost } from "@/lib/costs";
-import { dashboardRanges, dashboardStats } from "@/lib/dashboard/stats";
+import { dashboardRanges, dashboardSince, dashboardStats } from "@/lib/dashboard/stats";
+import { useOrdersVersion } from "@/hooks/orders-store";
+import { api } from "@/lib/api";
+import { REMOTE } from "@/lib/data-mode";
+import type { Order } from "@/lib/orders/types";
+import { useServerPage } from "@/lib/use-server-page";
 import { useTitle } from "@/lib/use-title";
 
 const DEFAULT_DAYS = 30;
@@ -34,11 +39,23 @@ export function DashboardPage() {
   const { label: categoryLabel } = useCategories();
   const { source } = useStockHold();
   const { settings } = useSettings();
-  const stats = useMemo(() => dashboardStats(orders, products, categoryLabel, days, undefined, (o) => orderCost(o, source).cost), [orders, products, categoryLabel, days, source]);
+  // Chế độ BE: chỉ nhận đơn của kỳ đang xem + kỳ trước và đơn đang xử lý (GET /admin/orders/dashboard), số liệu tính như cũ
+  const version = useOrdersVersion();
+  const since = dashboardSince(days);
+  const { data } = useServerPage<{ orders: Order[]; firstDays?: string[] }>(
+    `orders-dashboard?${since}`,
+    () => api<{ orders: Order[]; firstDays: string[] }>("GET", `/admin/orders/dashboard?since=${since}`),
+    () => ({ orders }),
+    REMOTE ? [version] : [orders],
+  );
+  const stats = useMemo(
+    () => data && dashboardStats(data.orders, products, categoryLabel, days, undefined, (o) => orderCost(o, source).cost, data.firstDays),
+    [data, products, categoryLabel, days, source],
+  );
   const schedule = useMemo(() => workshopSchedule(orders, settings.dailyCapacity), [orders, settings.dailyCapacity]);
 
   // Chờ tải xong mới hiện cả trang để bố cục không nhảy
-  if (loading || l2 || l3) return <DashboardSkeleton />;
+  if (loading || l2 || l3 || !stats) return <DashboardSkeleton />;
   return (
     <Flex vertical gap={16}>
       <Flex justify="space-between" align="flex-end" gap={16} wrap>

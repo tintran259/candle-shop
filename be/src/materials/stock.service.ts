@@ -5,7 +5,7 @@ import { averageCost, batchNeeds, roundQty, unitPrice } from '../common/costs.js
 import { fold } from '../common/text.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { CostDto, MovementDto, MovementQuery, ProduceDto } from './materials.dto.js';
+import type { CostDto, MovementDto, MovementPageQuery, MovementQuery, ProduceDto } from './materials.dto.js';
 import { batchId, materialDto, movementDto, movementId, withRecipe } from './materials.map.js';
 import { MaterialsService } from './materials.service.js';
 
@@ -15,6 +15,12 @@ const num = (n: number) => n.toLocaleString('vi-VN');
 const dayStart = (d: string) => new Date(`${d}T00:00:00+07:00`);
 const dayEnd = (d: string) => new Date(`${d}T23:59:59.999+07:00`);
 
+const movementWhere = (f: MovementQuery): Prisma.StockMovementWhereInput => ({
+  ...(f.type && { type: f.type }),
+  ...(f.materialId && { materialId: f.materialId }),
+  ...((f.from || f.to) && { at: { ...(f.from && { gte: dayStart(f.from) }), ...(f.to && { lte: dayEnd(f.to) }) } }),
+});
+
 @Injectable()
 export class StockService {
   constructor(
@@ -22,13 +28,31 @@ export class StockService {
     private readonly materials: MaterialsService,
   ) {}
 
+  // Trang Phiếu kho: lọc + tìm (không dấu) ở BE, trả một trang + tổng số phiếu, tiền nhập, số phiếu cộng / trừ tồn theo bộ lọc.
+  // Có q: chỉ đọc các cột chữ để so khớp, rồi lấy trang theo id — không tải cả phiếu về
+  async movementPage(f: MovementPageQuery) {
+    let where = movementWhere(f);
+    const q = fold(f.q?.trim() ?? '');
+    if (q) {
+      const rows = await this.prisma.stockMovement.findMany({ where, select: { id: true, note: true, orderCode: true, batch: true, material: { select: { name: true } } } });
+      const hit = (s?: string | null) => !!s && fold(s).includes(q);
+      where = { id: { in: rows.filter((mv) => hit(mv.material.name) || hit(mv.note) || hit(mv.orderCode) || hit(mv.batch)).map((mv) => mv.id) } };
+    }
+    const limit = Math.min(f.limit ?? 10, 100);
+    const page = f.page ?? 1;
+    const [total, lot, inCount, outCount, rows] = await Promise.all([
+      this.prisma.stockMovement.count({ where }),
+      this.prisma.stockMovement.aggregate({ where: { AND: [where, { type: 'in' }] }, _sum: { totalCost: true } }),
+      this.prisma.stockMovement.count({ where: { AND: [where, { change: { gt: 0 } }] } }),
+      this.prisma.stockMovement.count({ where: { AND: [where, { change: { lt: 0 } }] } }),
+      this.prisma.stockMovement.findMany({ where, orderBy: [{ at: 'desc' }, { id: 'desc' }], skip: (page - 1) * limit, take: limit }),
+    ]);
+    return { items: rows.map(movementDto), total, totals: { count: total, lotMoney: lot._sum.totalCost ?? 0, inCount, outCount } };
+  }
+
   // Lịch sử phiếu, mới nhất trước. q: tìm theo tên nguyên liệu, ghi chú, mã đơn, mã mẻ (không dấu)
   async movements(f: MovementQuery) {
-    const where: Prisma.StockMovementWhereInput = {
-      ...(f.type && { type: f.type }),
-      ...(f.materialId && { materialId: f.materialId }),
-      ...((f.from || f.to) && { at: { ...(f.from && { gte: dayStart(f.from) }), ...(f.to && { lte: dayEnd(f.to) }) } }),
-    };
+    const where = movementWhere(f);
     const limit = f.limit ?? 500;
     const q = fold(f.q ?? '');
     const rows = await this.prisma.stockMovement.findMany({ where, orderBy: [{ at: 'desc' }, { id: 'desc' }], include: { material: { select: { name: true } } }, ...(!q && { take: limit }) });

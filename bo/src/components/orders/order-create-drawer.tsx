@@ -12,6 +12,7 @@ import { PaymentFields } from "@/components/orders/order-form/payment-fields";
 import { ShippingFields } from "@/components/orders/order-form/shipping-fields";
 import { useOrderFormDraft } from "@/components/orders/order-form/use-draft";
 import { useOrderSubmit } from "@/components/orders/order-form/use-submit";
+import { usePreviousOrders } from "@/components/orders/order-form/use-previous-orders";
 import { DrawerFormSkeleton } from "@/components/skeletons";
 import { useCustomers } from "@/hooks/use-customers";
 import { useDiscounts } from "@/hooks/use-discounts";
@@ -68,7 +69,7 @@ export function OrderCreateDrawer({ open, customerId, order, onClose, onCreated 
   // Đơn vị vận chuyển đang dùng (Cài đặt); đơn vị của đơn đang sửa vẫn giữ dù đã tắt
   const carriers = (settings.carriers ?? []).filter((c) => c.enabled || c.id === order?.carrier?.id || c.id === order?.shipment?.carrierId);
 
-  // Khách chọn sẵn (vd mở từ hồ sơ khách): điền tên, SĐT, email, địa chỉ giao gần nhất
+  // Khách chọn sẵn (vd mở từ hồ sơ khách): điền tên, SĐT, email, địa chỉ giao gần nhất (đơn trong máy; chưa có thì usePreviousOrders điền khi tải xong)
   const fromCustomer = (id?: string) => {
     const c = customers.customers.find((x) => x.id === id);
     if (!c) return {};
@@ -124,7 +125,7 @@ export function OrderCreateDrawer({ open, customerId, order, onClose, onCreated 
   const lines = (v.lines ?? []).filter(Boolean);
   const phone = phoneKey(v.phone ?? "");
   const profile = phone.length >= 9 ? customers.customers.find((c) => phoneKey(c.phone) === phone) : undefined;
-  const previous = phone ? orders.orders.filter((o) => o.id !== order?.id && phoneKey(o.customer.phone) === phone) : [];
+  const previous = usePreviousOrders(form, phone, v.customerId, order?.id);
   const shippingFee = Math.max(0, Number(v.shippingFee) || 0);
   // Sửa đơn giữ mã cũ: mã đã hợp lệ lúc đặt nên bỏ qua hạn dùng và số lượt (đơn này đã tính một lượt), chỉ kiểm tra lại đơn tối thiểu và phạm vi
   const pool = useMemo(

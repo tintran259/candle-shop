@@ -2,13 +2,14 @@ import { Flex, Typography } from "antd";
 import dayjs from "dayjs";
 import { Link } from "react-router";
 import { FormSection } from "@/components/form/form-section";
-import { useOrders } from "@/hooks/use-orders";
+import { useOrderList } from "@/hooks/orders-store";
 import { formatMoney } from "@/lib/format";
 
 // Hiệu quả của mã — tính từ đơn hàng đã dùng mã (không tính đơn hủy)
 export function Performance({ code }: { code: string }) {
-  const { orders } = useOrders();
-  const used = orders.filter((o) => o.discountCode === code && o.status !== "cancelled").sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  // Đơn dùng mã: BE lọc theo mã
+  const { orders } = useOrderList({ discount: code }, (all) => all.filter((o) => o.discountCode === code));
+  const used = orders.filter((o) => o.status !== "cancelled").sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const saved = used.reduce((s, o) => s + o.discount, 0);
   const revenue = used.reduce((s, o) => s + o.total, 0);
 

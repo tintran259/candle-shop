@@ -7,7 +7,7 @@ import type { Inventory, Material, StockMovement } from "@/lib/inventory/types";
 import { guessJar, type ManualMovement } from "@/lib/inventory/stock";
 import { api } from "@/lib/api";
 import { REMOTE } from "@/lib/data-mode";
-import { createLocalStore, useLocalStore } from "@/lib/local-store";
+import { createLocalStore, useLocalStore, useStoreWrites } from "@/lib/local-store";
 import { staffName } from "@/lib/auth";
 
 // Kho nguyên liệu và phiếu kho: /api/admin/materials, /api/admin/stock-movements (docs/api.md#kho-nguyên-liệu).
@@ -253,5 +253,8 @@ export function useInventory() {
   const { data, loading } = useLocalStore(store);
   return useMemo(() => ({ materials: data.materials, movements: data.movements, loading, saveMaterial, removeMaterial, move, setCost, produce, reset }), [data, loading]);
 }
+
+// Số lần ghi Kho / phiếu kho đã tới BE — trang Phiếu kho tải lại danh sách lọc ở BE
+export const useInventoryWrites = () => useStoreWrites(store);
 
 export type InventoryApi = ReturnType<typeof useInventory>;

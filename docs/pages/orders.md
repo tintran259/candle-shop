@@ -28,8 +28,9 @@
 - **Bộ lọc:** tìm theo mã đơn, mã vận đơn, tên không dấu, số điện thoại; lọc tình trạng thanh toán (Chưa thanh toán, Đã cọc, Đã thanh toán đủ, Chờ hoàn tiền, Đã hoàn tiền); khoảng ngày đặt.
 - **Sắp xếp:** Mới đặt nhất, Sắp tới hạn làm, Giá trị cao nhất.
 - **Bảng:** mã đơn, khách, sản phẩm, ngày làm xong kèm cảnh báo hạn, thanh toán, trạng thái (kèm đơn vị vận chuyển và mã vận đơn), tổng tiền.
+- **Lọc ở BE** (`GET /admin/orders/page`, `orderPageQuery` / `localOrderPage` trong `lib/orders/filters.ts`): BO chỉ nhận đơn của trang đang xem + tổng, số trên tab và thẻ thống kê từ BE; ô tìm đợi ngừng gõ 0,3 giây; đang tải giữ trang cũ (mờ đi). Đơn của trang lấy bản trong máy nếu có, nên vừa sửa / chuyển bước là bảng đổi ngay rồi tải lại trang ở nền.
 - **Chọn nhiều đơn** bằng ô đầu dòng: hiện thanh "Đã chọn N đơn" với nút **In N đơn** (phiếu đơn hoặc nhãn giao hàng), **Xuất Excel** và **Bỏ chọn**. Bấm ô chọn không mở đơn. Đổi tab hoặc bộ lọc thì bỏ chọn.
-- **Xuất Excel** ở đầu trang: xuất danh sách đang lọc, xem [Xuất Excel](#xuất-excel).
+- **Xuất Excel** ở đầu trang: xuất mọi đơn khớp bộ lọc (không chỉ trang đang xem), xem [Xuất Excel](#xuất-excel).
 - **Trên điện thoại (dưới 576px):**
   - Đầu trang: bỏ dòng mô tả; nút **Excel** (menu Xuất Excel / Tải file mẫu / Nhập Excel) + **Tạo đơn hàng** một hàng.
   - Thẻ thống kê thành **dải thẻ nhỏ cuộn ngang** (`components/stat-strip.tsx`, xem [common.md](./common.md#mẫu-dùng-chung-trên-điện-thoại)).
@@ -317,6 +318,8 @@ Xem [Workflow mục 7](../workflow.md#7-khiếu-nại-sau-khi-giao).
 Cách chạy và độ phủ chung ở [testing.md](../testing.md).
 
 **Đã có test:**
+
+- `be/test/orders-page.e2e-spec.ts`: trang đơn + tổng, số theo trạng thái, lọc thanh toán / trạng thái, tìm tên không dấu, số điện thoại, mã đơn; `scope=active` (đơn hủy chưa thu bị bỏ, đơn hủy còn phải hoàn vẫn giữ), lọc theo SĐT / mã đơn / id, Tổng quan (`dashboard`, `firstDays`), tổng đã giảm. `bo/e2e-be/orders.spec.ts` "Trang Đơn hàng lọc ở BE": chỉ nhận một trang, tìm mã đơn khi ngừng gõ, tab gửi trạng thái lên BE.
 
 - `order-changes`: sửa đơn Đã thanh toán bớt hàng rồi ghi nhận hoàn phần dư, sửa đơn đã Bắt đầu làm (khóa sản phẩm), không đổi gì thì không ghi lịch sử, đơn Hoàn tất không có nút Sửa đơn, khiếu nại gửi bù (đơn 0 ₫, link hai chiều, nhãn trên bảng), khiếu nại hoàn một phần (bắt buộc chứng từ).
 - `workshop-cost`: ngày làm xong gợi ý theo công suất, cảnh báo vượt và nút dùng ngày còn chỗ, đổi ngày sang ngày đầy, giá vốn ước tính rồi chốt khi Bắt đầu làm.

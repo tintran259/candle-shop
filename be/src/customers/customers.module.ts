@@ -1,32 +1,72 @@
 // Khách hàng (docs/pages/customers.md). Hồ sơ gộp theo số điện thoại. Trả đúng dạng Customer của BO.
-// Số liệu mua hàng (số đơn, đã chi, nhóm) BO tự tính từ đơn — API này chỉ giữ hồ sơ.
-import { Body, ConflictException, Controller, Get, Injectable, Module, NotFoundException, Param, Patch, Post } from '@nestjs/common';
+// Số liệu mua hàng (số đơn, đã chi, nhóm) tính ở GET /admin/customers/page (customer-page.ts).
+import {
+  Body,
+  ConflictException,
+  Controller,
+  Get,
+  Injectable,
+  Module,
+  NotFoundException,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { IsBoolean, IsDateString, IsEmail, IsOptional, IsString, Matches, MaxLength, MinLength, ValidateIf } from 'class-validator';
+import {
+  IsBoolean,
+  IsDateString,
+  IsEmail,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+  MinLength,
+  ValidateIf,
+} from 'class-validator';
 import { phoneKey, slugify } from '../common/text.js';
 import type { Customer as Row } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { CustomerPageQuery, customerPage } from './customer-page.js';
 
 const PHONE = /^[\d\s+.()-]{9,20}$/;
 
 class CreateCustomerDto {
   @IsOptional() @IsString() @MaxLength(60) id?: string;
-  @IsString() @MinLength(1, { message: 'Nhập tên khách.' }) @MaxLength(60) name: string;
+  @IsString()
+  @MinLength(1, { message: 'Nhập tên khách.' })
+  @MaxLength(60)
+  name: string;
   @Matches(PHONE, { message: 'Số điện thoại chưa đúng.' }) phone: string;
-  @IsOptional() @ValidateIf((_, v) => v !== '') @IsEmail({}, { message: 'Email chưa đúng.' }) email?: string;
+  @IsOptional()
+  @ValidateIf((_, v) => v !== '')
+  @IsEmail({}, { message: 'Email chưa đúng.' })
+  email?: string;
   @IsOptional() @IsBoolean() hasAccount?: boolean;
   @IsOptional() @IsBoolean() newsletter?: boolean;
-  @IsOptional() @IsString({ each: true }) @MaxLength(30, { each: true }) tags?: string[];
+  @IsOptional()
+  @IsString({ each: true })
+  @MaxLength(30, { each: true })
+  tags?: string[];
   @IsOptional() @IsString() @MaxLength(500) note?: string;
   @IsOptional() @IsDateString() createdAt?: string;
 }
 
 class UpdateCustomerDto {
   @IsOptional() @IsString() @MinLength(1) @MaxLength(60) name?: string;
-  @IsOptional() @Matches(PHONE, { message: 'Số điện thoại chưa đúng.' }) phone?: string;
-  @IsOptional() @ValidateIf((_, v) => v !== '') @IsEmail({}, { message: 'Email chưa đúng.' }) email?: string;
+  @IsOptional()
+  @Matches(PHONE, { message: 'Số điện thoại chưa đúng.' })
+  phone?: string;
+  @IsOptional()
+  @ValidateIf((_, v) => v !== '')
+  @IsEmail({}, { message: 'Email chưa đúng.' })
+  email?: string;
   @IsOptional() @IsBoolean() newsletter?: boolean;
-  @IsOptional() @IsString({ each: true }) @MaxLength(30, { each: true }) tags?: string[];
+  @IsOptional()
+  @IsString({ each: true })
+  @MaxLength(30, { each: true })
+  tags?: string[];
   @IsOptional() @IsString() @MaxLength(500) note?: string;
   @IsOptional() @IsBoolean() blocked?: boolean;
   @IsOptional() @IsString() @MaxLength(300) blockReason?: string;
@@ -52,7 +92,9 @@ export class CustomersService {
   constructor(private readonly prisma: PrismaService) {}
 
   async list() {
-    return (await this.prisma.customer.findMany({ orderBy: { createdAt: 'desc' } })).map(toDto);
+    return (
+      await this.prisma.customer.findMany({ orderBy: { createdAt: 'desc' } })
+    ).map(toDto);
   }
 
   async get(id: string) {
@@ -64,15 +106,23 @@ export class CustomersService {
   // Số điện thoại đã thuộc hồ sơ khác thì báo lại hồ sơ đó (BO gộp khách theo số điện thoại)
   private async assertPhoneFree(phone: string, selfId?: string) {
     const key = phoneKey(phone);
-    const all = await this.prisma.customer.findMany({ select: { id: true, name: true, phone: true } });
+    const all = await this.prisma.customer.findMany({
+      select: { id: true, name: true, phone: true },
+    });
     const other = all.find((c) => c.id !== selfId && phoneKey(c.phone) === key);
-    if (other) throw new ConflictException({ message: `Số này đã thuộc hồ sơ ${other.name}.`, customerId: other.id });
+    if (other)
+      throw new ConflictException({
+        message: `Số này đã thuộc hồ sơ ${other.name}.`,
+        customerId: other.id,
+      });
   }
 
   async create(dto: CreateCustomerDto) {
     await this.assertPhoneFree(dto.phone);
-    const id = dto.id ?? `cus-${phoneKey(dto.phone).slice(-6) || slugify(dto.name)}`;
-    if (await this.prisma.customer.findUnique({ where: { id } })) throw new ConflictException('Mã khách đã tồn tại.');
+    const id =
+      dto.id ?? `cus-${phoneKey(dto.phone).slice(-6) || slugify(dto.name)}`;
+    if (await this.prisma.customer.findUnique({ where: { id } }))
+      throw new ConflictException('Mã khách đã tồn tại.');
     const row = await this.prisma.customer.create({
       data: {
         id,
@@ -100,9 +150,14 @@ export class CustomersService {
         ...(dto.phone !== undefined && { phone: dto.phone.trim() }),
         ...(dto.email !== undefined && { email: dto.email.trim() }),
         ...(dto.newsletter !== undefined && { newsletter: dto.newsletter }),
-        ...(dto.tags !== undefined && { tags: [...new Set(dto.tags.map((t) => t.trim()).filter(Boolean))] }),
+        ...(dto.tags !== undefined && {
+          tags: [...new Set(dto.tags.map((t) => t.trim()).filter(Boolean))],
+        }),
         ...(dto.note !== undefined && { note: dto.note.trim() || null }),
-        ...(dto.blocked !== undefined && { blocked: dto.blocked, blockReason: dto.blocked ? dto.blockReason?.trim() || null : null }),
+        ...(dto.blocked !== undefined && {
+          blocked: dto.blocked,
+          blockReason: dto.blocked ? dto.blockReason?.trim() || null : null,
+        }),
       },
     });
     return toDto(row);
@@ -113,11 +168,20 @@ export class CustomersService {
 @ApiBearerAuth()
 @Controller('admin/customers')
 export class CustomersController {
-  constructor(private readonly customers: CustomersService) {}
+  constructor(
+    private readonly customers: CustomersService,
+    private readonly prisma: PrismaService,
+  ) {}
 
   @Get()
   list() {
     return this.customers.list();
+  }
+
+  // Trang Khách hàng: số liệu từ đơn + lọc / tìm / sắp xếp / phân trang ở BE
+  @Get('page')
+  page(@Query() query: CustomerPageQuery) {
+    return customerPage(this.prisma, query, toDto);
   }
 
   @Get(':id')
@@ -136,5 +200,9 @@ export class CustomersController {
   }
 }
 
-@Module({ controllers: [CustomersController], providers: [CustomersService], exports: [CustomersService] })
+@Module({
+  controllers: [CustomersController],
+  providers: [CustomersService],
+  exports: [CustomersService],
+})
 export class CustomersModule {}

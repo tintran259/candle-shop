@@ -91,3 +91,8 @@ export class MovementQuery {
   @IsOptional() @IsString() @MaxLength(100) q?: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(5000) limit?: number;
 }
+
+// Trang Phiếu kho: lọc + tìm ở BE, trả một trang (page từ 1, limit tối đa 100) + tổng theo bộ lọc
+export class MovementPageQuery extends MovementQuery {
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
+}

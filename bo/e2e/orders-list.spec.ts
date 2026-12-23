@@ -24,15 +24,28 @@ test("Lọc thanh toán, tìm số điện thoại, sắp xếp tổng tiền", 
   await pick(page, "Lọc theo thanh toán", "Đã cọc");
   await expect(rows(page).first()).toBeVisible();
   for (const text of await rows(page).allInnerTexts()) expect(text).toMatch(/Đã cọc/);
-  await page.getByRole("button", { name: "Xóa bộ lọc" }).click().catch(() => {});
+  await page
+    .getByRole("button", { name: "Xóa bộ lọc" })
+    .click()
+    .catch(() => {});
   await page.goto("/orders");
   await page.getByLabel("Tìm đơn hàng").fill("654 321");
-  await expect(rows(page)).not.toHaveCount(0);
-  for (const text of await rows(page).allInnerTexts()) expect(text).toContain("Trần Bảo Ngọc");
+  // Ô tìm đợi ngừng gõ rồi mới lọc — chờ danh sách đổi xong
+  await expect
+    .poll(async () => {
+      const texts = await rows(page).allInnerTexts();
+      return texts.length > 0 && texts.every((t) => t.includes("Trần Bảo Ngọc"));
+    })
+    .toBe(true);
   await page.getByLabel("Tìm đơn hàng").fill("");
   await pick(page, "Sắp xếp", "Giá trị cao nhất");
-  const totals = await rows(page).evaluateAll((list) => list.map((r) => Number(r.querySelector("td:last-child")?.textContent?.replace(/\D/g, "") ?? 0)));
-  expect(totals).toEqual([...totals].sort((a, b) => b - a));
+  const totals = () => rows(page).evaluateAll((list) => list.map((r) => Number(r.querySelector("td:last-child")?.textContent?.replace(/\D/g, "") ?? 0)));
+  await expect
+    .poll(async () => {
+      const list = await totals();
+      return list.length > 1 && list.join() === [...list].sort((a, b) => b - a).join();
+    })
+    .toBe(true);
 });
 
 test("Lọc theo khoảng ngày đặt", async ({ page }) => {

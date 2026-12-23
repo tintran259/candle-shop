@@ -1,6 +1,7 @@
 import { OrderCreateDrawer } from "@/components/orders/order-create-drawer";
 import { OrderDrawer } from "@/components/orders/order-drawer";
 import { PrintHost } from "@/components/orders/order-print";
+import { useOrder } from "@/hooks/orders-store";
 import type { OrdersApi } from "@/hooks/use-orders";
 import { useDrawerTarget, useOpenParam } from "@/lib/use-open-param";
 
@@ -10,10 +11,12 @@ export function OrderDetailHost({ api }: { api: OrdersApi }) {
   const { shown } = useDrawerTarget(openId);
   const [editId, setEditId] = useOpenParam("edit");
   const { shown: editShown, key: editKey } = useDrawerTarget(editId);
-  const editing = editShown ? api.orders.find((o) => o.id === editShown) : undefined;
+  // Đơn chưa có trong máy (vd đã giao xong) thì tải từ BE
+  const editing = useOrder(editShown);
+  const order = useOrder(shown);
   return (
     <>
-      <OrderDrawer open={!!openId} order={api.orders.find((o) => o.id === shown)} api={api} onClose={() => setOpenId(null)} onEdit={setEditId} />
+      <OrderDrawer open={!!openId} order={order} api={api} onClose={() => setOpenId(null)} onEdit={setEditId} />
       {editing && <OrderCreateDrawer key={`edit:${editKey}`} open={!!editId} order={editing} onClose={() => setEditId(null)} />}
       <PrintHost />
     </>

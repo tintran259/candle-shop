@@ -59,6 +59,8 @@ Bộ nhỏ ở `bo/e2e-be/`, chạy BO **chế độ API** với BE thật — b
 | `session.spec.ts` | Cài đặt › Đăng xuất mọi thiết bị → về trang đăng nhập, token cũ bị 401, đăng nhập lại dùng được |
 | `slow-server.spec.ts` | Request quá 5 giây (giả lập BE đang khởi động) → hiện "Máy chủ đang khởi động…", trả lời xong thì ẩn |
 | `inventory.spec.ts` | Kho › Thêm thành phẩm Sản xuất kèm mẻ đầu (hai lệnh: tạo tồn 0 → sản xuất), BE sản xuất chậm 4 giây: trong lúc chờ khối Cần nhập thêm không nháy nguyên liệu vừa tạo là "Hết hàng"; BE xong thì tồn 10 |
+| `requests.spec.ts` | BO không tải mọi đơn (chỉ `?scope=active`); mở Đơn hàng / Khách hàng / Phiếu kho / Tổng quan mỗi trang gọi danh sách một lần, không có lượt GET trùng; đổi tab trạng thái gọi đúng một lần, có vòng quay đang tải |
+| `customers.spec.ts` | Khách hàng lọc ở BE: chỉ nhận một trang, tìm không dấu khi ngừng gõ |
 
 ## Cấu trúc
 

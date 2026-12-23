@@ -21,6 +21,7 @@ import { InfoRow } from "@/components/info-row";
 import { ShipModal } from "@/components/orders/order-delivery";
 import { CapacityDatePicker } from "@/components/orders/ready-date";
 import { useCustomers } from "@/hooks/use-customers";
+import { useOrderList } from "@/hooks/orders-store";
 import type { OrdersApi } from "@/hooks/use-orders";
 import { useSettings } from "@/hooks/use-settings";
 import { useWorkshop } from "@/hooks/use-workshop";
@@ -42,11 +43,13 @@ export function CustomerSection({ order, api }: { order: Order; api: OrdersApi }
   // Hồ sơ khách cùng số điện thoại (trang Khách hàng)
   const profile = useCustomers().customers.find((c) => digits(c.phone) === phone);
 
-  // Lịch sử mua: các đơn cùng số điện thoại — bỏ đơn đã hủy, nhưng luôn tính đơn đang xem
-  const history = api.orders.filter((o) => digits(o.customer.phone) === phone && (o.status !== "cancelled" || o.id === order.id));
+  // Các đơn cùng số điện thoại (BE lọc theo SĐT)
+  const { orders: same } = useOrderList({ phone }, (all) => all.filter((o) => digits(o.customer.phone) === phone));
+  // Lịch sử mua: bỏ đơn đã hủy, nhưng luôn tính đơn đang xem
+  const history = [order, ...same.filter((o) => o.id !== order.id && o.status !== "cancelled")];
   const spent = history.filter((o) => o.status === "completed").reduce((s, o) => s + o.total, 0);
   const returning = history.length > 1;
-  const failures = failedDeliveries(api.orders.filter((o) => digits(o.customer.phone) === phone));
+  const failures = failedDeliveries([order, ...same.filter((o) => o.id !== order.id)]);
   // Chỉ đổi ngày làm xong khi xưởng chưa làm xong
   const editable = ["pending", "paid", "producing"].includes(order.status);
   // Sửa đơn vị / mã vận đơn khi hàng còn trên đường

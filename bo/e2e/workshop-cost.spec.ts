@@ -38,7 +38,14 @@ test.beforeEach(async ({ page, t }) => {
       localStorage.setItem("bo-orders-v4", JSON.stringify(orders));
       localStorage.setItem(
         "bo-settings-v1",
-        JSON.stringify({ depositPercent: 50, maxDeliveryAttempts: 3, resendFee: 30000, shippingOptions: [{ id: "standard", name: "Tiêu chuẩn", fee: 0, days: 3, enabled: true }], dailyCapacity: 3, leadDays: 3 }),
+        JSON.stringify({
+          depositPercent: 50,
+          maxDeliveryAttempts: 3,
+          resendFee: 30000,
+          shippingOptions: [{ id: "standard", name: "Tiêu chuẩn", fee: 0, days: 3, enabled: true }],
+          dailyCapacity: 3,
+          leadDays: 3,
+        }),
       );
     },
     [[order("a", 3, 2), order("full", 5, 3), order("busy", 1, 4, "producing")]],
@@ -158,8 +165,13 @@ test("Sửa giá theo lần mua: 5 kg giá 300.000 ₫ tự ra 60 ₫/g", async 
 
   // Mua theo gam: 500 g giá 45.000 ₫ → 90 ₫/g
   await card.getByRole("button", { name: "Sửa giá" }).click();
-  await d.getByLabel("Đơn vị mua").click();
-  await page.locator(".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option").filter({ hasText: /^g$/ }).click();
+  // Bấm lựa chọn lúc danh sách vừa mở (đang chạy hiệu ứng) đôi khi không ăn — bấm lại tới khi ô đơn vị đổi sang g (không thì 500 bị tính theo kg)
+  const unit = d.locator(".ant-select").filter({ has: page.getByRole("combobox", { name: "Đơn vị mua" }) });
+  await expect(async () => {
+    await d.getByLabel("Đơn vị mua").click();
+    await page.locator(".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option").filter({ hasText: /^g$/ }).click({ timeout: 2000 });
+    await expect(unit).not.toContainText("kg", { timeout: 1000 });
+  }).toPass();
   await d.getByLabel("Lượng mua").fill("500");
   await d.getByLabel("Giá mua").fill("45000");
   await expect(d).toContainText("= 90");

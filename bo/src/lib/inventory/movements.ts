@@ -26,6 +26,9 @@ export function filterMovements(list: StockMovement[], materials: Material[], f:
   });
 }
 
+// Một trang Phiếu kho (BE: GET /admin/stock-movements/page)
+export type MovementPage = { items: StockMovement[]; total: number; totals: ReturnType<typeof movementTotals> };
+
 // Tổng theo bộ lọc: số phiếu, tiền nhập (tổng tiền lô các phiếu Nhập thêm), số phiếu nhập, số phiếu làm giảm tồn (xuất, theo đơn, trừ nguyên liệu khi sản xuất)
 export function movementTotals(list: StockMovement[]) {
   return {

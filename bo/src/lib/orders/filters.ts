@@ -1,6 +1,6 @@
 import dayjs from "dayjs";
 import { slugify } from "@/lib/slug";
-import { paymentState, type PaymentState } from "@/lib/orders/labels";
+import { deadline, paymentState, remaining, type PaymentState } from "@/lib/orders/labels";
 import type { Order, OrderStatus } from "@/lib/orders/types";
 
 export type OrderFilters = {
@@ -50,4 +50,31 @@ export function applyOrderFilters(list: Order[], f: OrderFilters) {
       if (f.sort === "total-desc") return b.total - a.total;
       return b.createdAt.localeCompare(a.createdAt);
     });
+}
+
+// Một trang đơn (GET /admin/orders/page): đơn đầy đủ của trang + tổng khớp bộ lọc, số theo trạng thái + số liệu tính trên mọi đơn
+export type OrderPage = { items: Order[]; total: number; counts: Record<OrderStatus | "all", number>; summary: { late: number; toCollect: number } };
+
+// Tham số gửi BE (bỏ ô trống); khoảng ngày thành from / to
+export const orderPageQuery = (f: OrderFilters, page: number, limit: number) =>
+  new URLSearchParams(
+    Object.entries({ q: f.q, status: f.status, payment: f.payment, from: f.range?.[0], to: f.range?.[1], sort: f.sort, page: String(page), limit: String(limit) }).filter(
+      (e): e is [string, string] => !!e[1],
+    ),
+  ).toString();
+
+// Chế độ dữ liệu trong máy (e2e): tính cùng dạng như BE
+export function localOrderPage(list: Order[], f: OrderFilters, page: number, limit: number): OrderPage {
+  const filtered = applyOrderFilters(list, f);
+  const counts = { all: list.length } as OrderPage["counts"];
+  for (const o of list) counts[o.status] = (counts[o.status] ?? 0) + 1;
+  return {
+    items: filtered.slice((page - 1) * limit, page * limit),
+    total: filtered.length,
+    counts,
+    summary: {
+      late: list.filter((o) => deadline(o)?.tone === "danger").length,
+      toCollect: list.filter((o) => !["pending", "cancelled"].includes(o.status)).reduce((s, o) => s + remaining(o), 0),
+    },
+  };
 }

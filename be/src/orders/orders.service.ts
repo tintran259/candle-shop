@@ -11,6 +11,7 @@ import { depositAmount, formatMoney, vnDay } from './money.js';
 import { CHANNELS, type CreateOrderDto, type LineDto } from './orders.dto.js';
 import { addEvent, orderDto, rowId, stamp, withAll, type OrderRow } from './orders.map.js';
 import { assertAvailable } from './order-stock.js';
+import { activeWhere } from './order-page.js';
 import { cleanSupplies, suppliesCharge, supplyNeeds } from './supplies.js';
 
 export type Tx = Prisma.TransactionClient;
@@ -25,8 +26,9 @@ export class OrdersService {
     readonly settings: SettingsService,
   ) {}
 
-  async list(status?: string) {
-    const rows = await this.prisma.order.findMany({ where: status ? { status: status as OrderRow['status'] } : {}, include: withAll, orderBy: { createdAt: 'desc' } });
+  async list(status?: string, scope?: 'active') {
+    const where: Prisma.OrderWhereInput = { ...(status && { status: status as OrderRow['status'] }), ...(scope === 'active' && activeWhere) };
+    const rows = await this.prisma.order.findMany({ where, include: withAll, orderBy: { createdAt: 'desc' } });
     return (rows as OrderRow[]).map(orderDto);
   }
 

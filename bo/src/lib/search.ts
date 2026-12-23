@@ -62,7 +62,8 @@ const PER_GROUP = 5;
 
 export type SearchSources = {
   pages: { label: string; path: string; keywords?: string }[];
-  orders: Order[];
+  // Chế độ BE: đơn BE đã tìm sẵn (GET /admin/orders/page?q=) — dùng nguyên, không lọc lại
+  orders: Order[] | { found: Order[] };
   customers: Customer[];
   products: Product[];
   discounts: Discount[];
@@ -76,17 +77,17 @@ export function search(raw: string, src: SearchSources): SearchResult[] {
 
   const pages: SearchResult[] = src.pages.filter((p) => matches(q, p.label, p.keywords)).map((p) => ({ key: `page:${p.path}`, group: "pages", title: p.label, to: p.path }));
 
-  const orders: SearchResult[] = src.orders
-    .filter((o) => matches(q, o.code, o.customer.name, o.customer.email) || (qDigits.length >= 3 && digits(o.customer.phone).includes(qDigits)))
-    .map((o) => ({
-      key: `order:${o.id}`,
-      group: "orders",
-      title: o.code,
-      subtitle: `${o.customer.name} · ${o.customer.phone} · ${formatMoney(o.total)}`,
-      tag: { label: orderStatusMeta[o.status].label, color: orderStatusMeta[o.status].color },
-      image: o.items[0]?.image,
-      to: `/orders?order=${o.id}`,
-    }));
+  const orderHits =
+    "found" in src.orders ? src.orders.found : src.orders.filter((o) => matches(q, o.code, o.customer.name, o.customer.email) || (qDigits.length >= 3 && digits(o.customer.phone).includes(qDigits)));
+  const orders: SearchResult[] = orderHits.map((o) => ({
+    key: `order:${o.id}`,
+    group: "orders",
+    title: o.code,
+    subtitle: `${o.customer.name} · ${o.customer.phone} · ${formatMoney(o.total)}`,
+    tag: { label: orderStatusMeta[o.status].label, color: orderStatusMeta[o.status].color },
+    image: o.items[0]?.image,
+    to: `/orders?order=${o.id}`,
+  }));
 
   const customers: SearchResult[] = src.customers
     .filter((c) => matches(q, c.name, c.email) || (qDigits.length >= 3 && digits(c.phone).includes(qDigits)))

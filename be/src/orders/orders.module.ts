@@ -1,5 +1,7 @@
 // Đơn hàng (docs/pages/orders.md, docs/workflow.md). Mọi thao tác trả đơn sau khi đổi, đúng dạng Order của BO
 import { Body, Controller, Get, HttpCode, Module, Param, Patch, Post, Put, Query, Req } from '@nestjs/common';
+import { DashboardQuery, discountSaved, orderDashboard } from './order-dashboard.js';
+import { OrderPageQuery, orderPage } from './order-page.js';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { AuthedRequest } from '../auth/auth.guard.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -24,11 +26,30 @@ export class OrdersController {
     private readonly flow: OrderFlowService,
     private readonly after: OrderAfterService,
     private readonly importer: OrderImportService,
+    private readonly prisma: PrismaService,
   ) {}
 
   @Get()
   list(@Query() q: OrderQuery) {
-    return this.orders.list(q.status);
+    return this.orders.list(q.status, q.scope);
+  }
+
+  // Tổng quan: đơn có thể rơi vào kỳ đang xem + kỳ trước, đơn đang xử lý, ngày đơn đầu tiên của từng khách
+  @Get('dashboard')
+  dashboard(@Query() q: DashboardQuery) {
+    return orderDashboard(this.prisma, q.since);
+  }
+
+  // Tổng tiền đã giảm qua mã giảm giá (đầu trang Mã giảm giá)
+  @Get('discount-saved')
+  discountSaved() {
+    return discountSaved(this.prisma);
+  }
+
+  // Trang Đơn hàng: lọc / tìm / sắp xếp / phân trang ở BE, chỉ trả đầy đủ các đơn của trang
+  @Get('page')
+  page(@Query() q: OrderPageQuery) {
+    return orderPage(this.prisma, q);
   }
 
   @Get(':id')
@@ -159,5 +180,9 @@ export class StockHoldsController {
   }
 }
 
-@Module({ imports: [SettingsModule], controllers: [OrdersController, StockHoldsController], providers: [OrdersService, OrderEditService, OrderFlowService, OrderAfterService, OrderImportService] })
+@Module({
+  imports: [SettingsModule],
+  controllers: [OrdersController, StockHoldsController],
+  providers: [OrdersService, OrderEditService, OrderFlowService, OrderAfterService, OrderImportService],
+})
 export class OrdersModule {}

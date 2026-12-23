@@ -50,6 +50,23 @@ Bấm một thông báo để mở đúng đơn hoặc đúng bộ lọc.
 - **Khung tải:** mỗi trang có skeleton đúng bố cục, chạy hết chiều rộng màn hình.
 - **Điện thoại (dưới 576px):** không trang nào cuộn ngang. Bảng Đơn hàng, Khách hàng, Mã giảm giá, đơn gần đây ở Tổng quan, Kho, Danh mục gộp cột phụ xuống dưới cột chính — mỗi dòng một ô gọn (vd đơn: mã, tổng tiền, khách, trạng thái, thanh toán, ngày làm xong), chỉ giữ công tắc và nút thao tác (`bo/src/components/compact-columns.tsx`). Bảng Đơn hàng trên điện thoại bỏ ô chọn in nhiều đơn. Màn cảm ứng nới vùng chạm của công tắc nhỏ, ô tích, nút sao chép, nút phân trang lên ~40px. Ô tiêu đề cột ghim (khi bảng cuộn ngang trên màn vừa) có nền, không lộ chữ cột khác.
 
+## Lọc ở BE
+
+Danh sách tăng nhanh lọc / tìm / phân trang **ở BE**, BO chỉ nhận trang đang xem (tải cả danh sách về trình duyệt rồi lọc thì nặng và giật layout khi dữ liệu nhiều). Làm theo đợt:
+
+- Đã chuyển (đợt 1): **Đơn hàng** (`GET /admin/orders/page`), **Phiếu kho** (`GET /admin/stock-movements/page`), **Khách hàng** (`GET /admin/customers/page`).
+- **BO không còn tải mọi đơn** (`bo/src/hooks/orders-store.ts`): kho đơn trong máy chỉ giữ đơn còn việc phải làm (`GET /admin/orders?scope=active` — số trên menu, thông báo, Xưởng, giữ Kho, Giao đơn, Kho đang giữ) + các đơn vừa xem / mở (`rememberOrders`, thao tác được ngay). Phần còn lại hỏi BE đúng phần cần:
+  - chi tiết đơn mở từ link, đơn đã giao trong chuyến: `useOrder` / `useEnsureOrders` (tải theo id khi thiếu);
+  - đơn của một khách (hồ sơ khách, Tạo đơn, mục Khách hàng trong chi tiết đơn), đơn dùng một mã, 7 đơn mới nhất ở Tổng quan, tìm kiếm chung: `useOrderList` (`GET /admin/orders/page` với `phone` / `discount` / `limit` / `q`);
+  - Tổng quan: `GET /admin/orders/dashboard?since=` (đơn của kỳ + kỳ trước); tổng đã giảm ở Mã giảm giá: `GET /admin/orders/discount-saved`; Nhập Excel: chỉ tải đơn có mã trong file (`codes`).
+  - Các danh sách này tải lại khi một thao tác ghi đơn tới BE xong hoặc quay lại tab (`useOrdersVersion`).
+- Đợt sau: danh sách nhỏ (Sản phẩm, Kho, Danh mục…).
+
+Hook chung `bo/src/lib/use-server-page.ts`: `useServerPage(key, fetcher, local, deps)` — key = đường dẫn API + bộ lọc + trang (vd `orders?status=paid&page=1…`), deps = **số lần ghi** của kho liên quan (`useStoreWrites` trong `lib/local-store.ts`: tăng khi một thao tác ghi tới BE xong hoặc tải lại các kho lúc quay lại tab; kho tải lần đầu **không** tính).
+- Mở trang chỉ gọi BE **một lần**: cùng key + cùng số lần ghi thì dùng chung lượt gọi đang chạy (StrictMode ở máy dev chạy effect hai lần; hai chỗ cùng hỏi một danh sách); kho tải xong không làm trang gọi lại. Test: `bo/e2e-be/requests.spec.ts`.
+- Đổi trạng thái / bộ lọc / trang: giữ danh sách cũ, phủ **vòng quay đang tải** (`Spin`, hiện sau 0,12 giây; khung danh sách có `aria-busy`); có thao tác ghi thì tải lại ở nền, không hiện đang tải. Kết quả về trễ của lần gọi cũ bị bỏ.
+- `useDebounced` cho ô tìm (0,3 giây). Chế độ dữ liệu trên trình duyệt (bộ e2e) tính `local()` trên máy, cùng dạng kết quả.
+
 ## Nút và thông báo
 
 Cập nhật 22/12/2026 (`bo/src/styles/controls.css`, `bo/src/App.tsx`):

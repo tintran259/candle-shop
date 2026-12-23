@@ -4,16 +4,16 @@ import dayjs from "dayjs";
 import { memo } from "react";
 import { CustomerAvatar, SegmentTag } from "@/components/customers/customer-view";
 import { spentText } from "@/lib/customers/filters";
-import type { CustomerRow } from "@/lib/customers/stats";
+import type { CustomerListRow } from "@/lib/customers/stats";
 import { formatMoney } from "@/lib/format";
 
-type Props = { items: CustomerRow[]; onOpen: (id: string) => void; pagination: TablePaginationConfig };
+type Props = { items: CustomerListRow[]; onOpen: (id: string) => void; pagination: TablePaginationConfig };
 
 // Bảng khách hàng — bấm cả dòng để mở hồ sơ
 function CustomerTableView({ items, onOpen, pagination }: Props) {
   const compact = Grid.useBreakpoint().sm === false;
   // Điện thoại: tên, số điện thoại, nhóm, số đơn, đã chi gộp một ô — không phải vuốt ngang
-  const compactColumns: TableProps<CustomerRow>["columns"] = [
+  const compactColumns: TableProps<CustomerListRow>["columns"] = [
     {
       title: "Khách hàng",
       key: "compact",
@@ -39,7 +39,7 @@ function CustomerTableView({ items, onOpen, pagination }: Props) {
       ),
     },
   ];
-  const columns: TableProps<CustomerRow>["columns"] = [
+  const columns: TableProps<CustomerListRow>["columns"] = [
     {
       title: "Khách hàng",
       key: "name",

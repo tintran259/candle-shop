@@ -71,3 +71,20 @@ test("Hủy đơn đang làm, chưa làm: BE hoàn nguyên liệu về Kho", asy
   await expect.poll(async () => (await api.get<Order>(`/admin/orders/${order.id}`)).status, { timeout: 20_000 }).toBe("cancelled");
   expect(await stocks(api)).toEqual(before);
 });
+
+test("Trang Đơn hàng lọc ở BE: chỉ nhận một trang, tìm mã đơn khi ngừng gõ, tab theo trạng thái", async ({ page, api }) => {
+  const order = await createOrder(page, api, "0909 333 444");
+  const calls: string[] = [];
+  page.on("request", (r) => r.url().includes("/admin/orders/page") && calls.push(decodeURIComponent(r.url())));
+  const full = await api.get<{ total: number; counts: Record<string, number> }>("/admin/orders/page?limit=1");
+  await page.goto("/orders");
+  await expect(page.getByText(new RegExp(`/ ${full.total} đơn`))).toBeVisible();
+  const before = calls.length;
+  await page.getByPlaceholder(/mã vận đơn/i).pressSequentially(order.code.toLowerCase(), { delay: 30 });
+  await expect.poll(() => calls.some((u) => u.includes(`q=${order.code.toLowerCase()}`))).toBe(true);
+  expect(calls.length - before).toBeLessThanOrEqual(2);
+  await expect(page.getByRole("row").filter({ hasText: order.code })).toHaveCount(1);
+  // Tab "Đã thanh toán" gửi status lên BE, số trên tab lấy từ BE
+  await page.getByRole("tab", { name: new RegExp(`Đã thanh toán · ${full.counts.paid}`) }).click();
+  await expect.poll(() => calls.some((u) => u.includes("status=paid"))).toBe(true);
+});

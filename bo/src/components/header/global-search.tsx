@@ -6,6 +6,9 @@ import { useCustomers } from "@/hooks/use-customers";
 import { useDiscounts } from "@/hooks/use-discounts";
 import { useInventory } from "@/hooks/use-inventory";
 import { useOrders } from "@/hooks/use-orders";
+import { useOrderList } from "@/hooks/orders-store";
+import { REMOTE } from "@/lib/data-mode";
+import { useDebounced } from "@/lib/use-server-page";
 import { useProducts } from "@/hooks/use-products";
 import { allNavItems } from "@/layouts/nav";
 import { search, searchGroupLabels, type SearchResult } from "@/lib/search";
@@ -98,12 +101,17 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
   const [active, setActive] = useState(0);
   const [recent, setRecent] = useState(readRecent);
 
-  const { orders, loading: l1 } = useOrders();
+  // Đơn: chế độ BE tìm ở BE (đợi ngừng gõ), không tải mọi đơn
+  const asked = useDebounced(q.trim());
+  const { orders: found } = useOrderList(asked ? { q: asked, limit: "5" } : null, () => []);
+  const { orders: all, loading: l1 } = useOrders();
+  const orders = REMOTE ? { found: asked === q.trim() ? found : [] } : all;
   const { products, loading: l2 } = useProducts();
   const { discounts, loading: l3 } = useDiscounts();
   const { customers, loading: l5 } = useCustomers();
   const { materials: inventory, loading: l6 } = useInventory();
-  const loading = l1 || l2 || l3 || l5 || l6;
+  // Đơn tìm ở BE về sau thì hiện thêm — không che kết quả khác trong lúc chờ
+  const loading = (!REMOTE && l1) || l2 || l3 || l5 || l6;
 
   const query = q.trim();
   const results = query ? search(query, { pages, orders, customers, products, discounts, inventory }) : [];

@@ -1,6 +1,6 @@
 import { DownloadOutlined, PlusOutlined } from "@ant-design/icons";
-import { Button, Card, Empty, Flex, Grid, Tabs, Typography } from "antd";
-import { useMemo, useState } from "react";
+import { Button, Card, Empty, Flex, Grid, Spin, Tabs, Typography } from "antd";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { OrderCreateDrawer } from "@/components/orders/order-create-drawer";
 import { OrderDrawer } from "@/components/orders/order-drawer";
@@ -13,9 +13,13 @@ import { OrdersSkeleton } from "@/components/skeletons";
 import { useOrderDraft } from "@/hooks/use-order-draft";
 import { useOrderExport } from "@/hooks/use-order-export";
 import { useOrders } from "@/hooks/use-orders";
+import { rememberOrders, useOrder, useOrdersVersion } from "@/hooks/orders-store";
 import { formatMoneyShort } from "@/lib/format";
-import { applyOrderFilters, defaultOrderFilters, type OrderFilters } from "@/lib/orders/filters";
-import { deadline, isDeliveryIssue, needsAttention, paymentStateMeta, remaining, statusMeta, type PaymentState } from "@/lib/orders/labels";
+import { defaultOrderFilters, localOrderPage, orderPageQuery, type OrderFilters, type OrderPage } from "@/lib/orders/filters";
+import { api as api_ } from "@/lib/api";
+import { REMOTE } from "@/lib/data-mode";
+import { useDebounced, useServerPage } from "@/lib/use-server-page";
+import { needsAttention, paymentStateMeta, statusMeta, type PaymentState } from "@/lib/orders/labels";
 import { deliveryIssues, orderFlow, type OrderStatus } from "@/lib/orders/types";
 import { useDrawerTarget, useOpenParam } from "@/lib/use-open-param";
 import { usePageQuery } from "@/lib/use-page-query";
@@ -40,14 +44,34 @@ export function OrdersPage() {
     const sort = params.get("sort") as OrderFilters["sort"] | null;
     return { ...defaultOrderFilters, ...(status && { status }), ...(payment && payment in paymentStateMeta && { payment }), ...(sort === "ready-soon" && { sort }) };
   });
-  // Memo để bảng (memo) chỉ render lại khi dữ liệu/bộ lọc/trang đổi — không phải khi mở drawer
-  const items = useMemo(() => applyOrderFilters(orders, filters), [orders, filters]);
-  const pager = usePageQuery(api.loading ? undefined : items.length);
+  // Lọc / tìm / sắp xếp / phân trang ở BE (GET /admin/orders/page), tìm kiếm đợi ngừng gõ.
+  // Thao tác ghi đơn tới BE xong (sửa, chuyển bước, đơn mới) thì tải lại trang ở nền
+  const q = useDebounced(filters.q);
+  const version = useOrdersVersion();
+  const rawPage = Math.max(1, Number(params.get("page")) || 1);
+  const limit = Number(params.get("limit")) || 10;
+  const query = orderPageQuery({ ...filters, q }, rawPage, limit);
+  const { data, loading: pageLoading } = useServerPage<OrderPage>(
+    `orders?${query}`,
+    () => api_<OrderPage>("GET", `/admin/orders/page?${query}`),
+    () => localOrderPage(orders, { ...filters, q }, rawPage, limit),
+    [REMOTE ? version : orders],
+  );
+  // Đơn của trang vào kho trong máy: mở chi tiết, chọn nhiều đơn, thao tác ngay không cần tải thêm
+  useEffect(() => rememberOrders(data?.items ?? []), [data]);
+  const total = data?.total ?? 0;
+  const pager = usePageQuery(api.loading || !data ? undefined : total);
   const { paginationProps } = pager;
-  const pagination = useMemo(() => paginationProps(items.length, "đơn"), [paginationProps, items.length]);
-  // Đơn đã chọn để in hàng loạt; đổi bộ lọc thì bỏ chọn
+  const pagination = useMemo(() => paginationProps(total, "đơn"), [paginationProps, total]);
+  // Đơn của trang lấy bản trong máy nếu có — vừa sửa / chuyển bước là bảng đổi ngay, không đợi tải lại
+  // Memo để bảng (memo) chỉ render lại khi dữ liệu/trang đổi — không phải khi mở drawer
+  const items = useMemo(() => {
+    const byId = new Map(orders.map((o) => [o.id, o]));
+    return (data?.items ?? []).map((o) => byId.get(o.id) ?? o);
+  }, [data, orders]);
+  // Đơn đã chọn để in hàng loạt (có thể ở nhiều trang); đổi bộ lọc thì bỏ chọn
   const [selected, setSelected] = useState<string[]>([]);
-  const chosen = useMemo(() => items.filter((o) => selected.includes(o.id)), [items, selected]);
+  const chosen = useMemo(() => orders.filter((o) => selected.includes(o.id)), [orders, selected]);
   // Đổi bộ lọc thì quay về trang 1
   const setFilters = (f: OrderFilters) => {
     setFiltersState(f);
@@ -64,22 +88,19 @@ export function OrdersPage() {
   // Sửa đơn: ?edit=id, mở đè lên chi tiết đơn
   const [editId, setEditId] = useOpenParam("edit");
   const { shown: editShown, key: editKey } = useDrawerTarget(editId);
-  const editing = editShown ? orders.find((o) => o.id === editShown) : undefined;
-
-  const count = (s: OrderStatus | "all") => (s === "all" ? orders.length : orders.filter((o) => o.status === s).length);
-  const late = orders.filter((o) => deadline(o)?.tone === "danger").length;
-  const toCollect = orders.filter((o) => !["pending", "cancelled"].includes(o.status)).reduce((s, o) => s + remaining(o), 0);
+  const editing = useOrder(editShown);
+  const shown = useOrder(creating ? null : shownId);
 
   const drawer = (
     <>
-      <OrderDrawer open={!!openId && !creating} order={orders.find((o) => o.id === shownId)} api={api} onClose={() => setOpenId(null)} onEdit={setEditId} />
+      <OrderDrawer open={!!openId && !creating} order={shown} api={api} onClose={() => setOpenId(null)} onEdit={setEditId} />
       <OrderCreateDrawer key={`create:${createKey}`} open={creating} customerId={params.get("customer") ?? undefined} onClose={() => setOpenId(null)} onCreated={(id) => setOpenId(id, true)} />
       {editing && <OrderCreateDrawer key={`edit:${editKey}`} open={!!editId} order={editing} onClose={() => setEditId(null)} />}
       <PrintHost />
     </>
   );
 
-  if (api.loading)
+  if (api.loading || !data)
     return (
       <>
         <OrdersSkeleton />
@@ -87,11 +108,15 @@ export function OrdersPage() {
       </>
     );
 
+  const count = (s: OrderStatus | "all") => data.counts[s] ?? 0;
+  const { late, toCollect } = data.summary;
+  // Xuất Excel: mọi đơn khớp bộ lọc (không chỉ trang đang xem); dùng chữ tìm vừa gõ, không đợi độ trễ
+  const exportAll = async () => exportXlsx(REMOTE ? (await api_<OrderPage>("GET", `/admin/orders/page?${orderPageQuery(filters, 1, 5000)}`)).items : localOrderPage(orders, filters, 1, 1e9).items);
   const stats = [
     { label: "Chờ thanh toán", value: count("pending") },
     { label: "Cần làm", value: count("paid") + count("producing"), note: late ? `${late} đơn trễ hạn` : undefined },
     { label: "Chờ giao", value: count("ready") },
-    { label: "Giao lỗi cần xử lý", value: orders.filter((o) => isDeliveryIssue(o.status)).length },
+    { label: "Giao lỗi cần xử lý", value: deliveryIssues.reduce((n, s) => n + count(s), 0) },
     { label: "Còn phải thu", value: formatMoneyShort(toCollect) },
   ];
 
@@ -104,7 +129,7 @@ export function OrdersPage() {
           </Typography.Title>
           {!mobile && <Typography.Text type="secondary">Theo dõi từ lúc khách thanh toán, xưởng làm (2–3 ngày) tới khi giao xong.</Typography.Text>}
         </div>
-        <OrderPageActions canExport={!!items.length} onExport={() => exportXlsx(items)} onTemplate={exportTemplate} draft={!!draft} onCreate={() => setOpenId("new")} />
+        <OrderPageActions canExport={!!total} onExport={exportAll} onTemplate={exportTemplate} draft={!!draft} onCreate={() => setOpenId("new")} />
       </Flex>
 
       <StatStrip stats={stats} label="Tổng quan đơn hàng" />
@@ -129,35 +154,38 @@ export function OrdersPage() {
             };
           })}
         />
-        <OrderToolbar filters={filters} onChange={setFilters} count={items.length} />
+        <OrderToolbar filters={filters} onChange={setFilters} count={total} />
       </Card>
 
-      <Card styles={{ body: { padding: 12 } }}>
-        {chosen.length > 0 && (
-          <Flex className="bulk-bar" align="center" gap={8} wrap role="region" aria-label="Đơn đã chọn">
-            <Typography.Text strong>Đã chọn {chosen.length} đơn</Typography.Text>
-            <PrintMenu orders={chosen} label={`In ${chosen.length} đơn`} />
-            <Button onClick={() => exportXlsx(chosen)} icon={<DownloadOutlined />}>
-              Xuất Excel
-            </Button>
-            <Button type="link" onClick={() => setSelected([])}>
-              Bỏ chọn
-            </Button>
-          </Flex>
-        )}
-        {items.length ? (
-          <OrderTable items={items} onOpen={setOpenId} pagination={pagination} selected={selected} onSelect={setSelected} />
-        ) : api.orders.length ? (
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Không có đơn hàng khớp bộ lọc.">
-            <Button onClick={() => setFilters(defaultOrderFilters)}>Xóa bộ lọc</Button>
-          </Empty>
-        ) : (
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có đơn hàng nào.">
-            <Button type="primary" icon={<PlusOutlined />} onClick={() => setOpenId("new")}>
-              Tạo đơn hàng đầu tiên
-            </Button>
-          </Empty>
-        )}
+      {/* Đổi trạng thái / bộ lọc / trang: giữ danh sách cũ, phủ vòng quay đang tải — không nháy khung trống */}
+      <Card styles={{ body: { padding: 12 } }} aria-busy={pageLoading}>
+        <Spin spinning={pageLoading} delay={120}>
+          {chosen.length > 0 && (
+            <Flex className="bulk-bar" align="center" gap={8} wrap role="region" aria-label="Đơn đã chọn">
+              <Typography.Text strong>Đã chọn {chosen.length} đơn</Typography.Text>
+              <PrintMenu orders={chosen} label={`In ${chosen.length} đơn`} />
+              <Button onClick={() => exportXlsx(chosen)} icon={<DownloadOutlined />}>
+                Xuất Excel
+              </Button>
+              <Button type="link" onClick={() => setSelected([])}>
+                Bỏ chọn
+              </Button>
+            </Flex>
+          )}
+          {total ? (
+            <OrderTable items={items} onOpen={setOpenId} pagination={pagination} selected={selected} onSelect={setSelected} />
+          ) : count("all") ? (
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Không có đơn hàng khớp bộ lọc.">
+              <Button onClick={() => setFilters(defaultOrderFilters)}>Xóa bộ lọc</Button>
+            </Empty>
+          ) : (
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có đơn hàng nào.">
+              <Button type="primary" icon={<PlusOutlined />} onClick={() => setOpenId("new")}>
+                Tạo đơn hàng đầu tiên
+              </Button>
+            </Empty>
+          )}
+        </Spin>
       </Card>
 
       {drawer}

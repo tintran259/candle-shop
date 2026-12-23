@@ -4,7 +4,10 @@ import { useOrders } from "@/hooks/use-orders";
 import { useProducts } from "@/hooks/use-products";
 import { useSettings } from "@/hooks/use-settings";
 import { formatMoney } from "@/lib/format";
-import { parseOrderSheet, type ImportOrder } from "@/lib/orders/import";
+import { parseOrderSheet, sheetCodes, type ImportOrder } from "@/lib/orders/import";
+import type { OrderPage } from "@/lib/orders/filters";
+import { api } from "@/lib/api";
+import { REMOTE } from "@/lib/data-mode";
 import { runImport, todayYmd, type ImportResult } from "@/lib/orders/import-run";
 import { statusMeta } from "@/lib/orders/labels";
 import { readXlsx } from "@/lib/xlsx-read";
@@ -115,7 +118,10 @@ export function OrderImport({ trigger }: { trigger: (open: () => void) => ReactN
       const sheets = await readXlsx(await f.arrayBuffer());
       const sheet = sheets.find((s) => s.name === SHEET) ?? sheets.find((s) => !s.hidden);
       if (!sheet) throw new Error("File không có trang tính nào.");
-      const parsed = parseOrderSheet(sheet, { products, carriers: settings.carriers, orders: ordersApi.orders, depositPercent: settings.depositPercent, today: todayYmd() });
+      // Đơn có mã trong file: chế độ BE tải đúng các mã đó
+      const codes = sheetCodes(sheet);
+      const orders = !REMOTE ? ordersApi.orders : codes.length ? (await api<OrderPage>("GET", `/admin/orders/page?codes=${encodeURIComponent(codes.join(","))}&limit=5000`)).items : [];
+      const parsed = parseOrderSheet(sheet, { products, carriers: settings.carriers, orders, depositPercent: settings.depositPercent, today: todayYmd() });
       if (!parsed.length) throw new Error("File chưa có đơn nào — điền từ dòng 2 (dưới dòng tiêu đề).");
       setList(parsed);
     } catch (e) {
