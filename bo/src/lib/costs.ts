@@ -1,5 +1,5 @@
 // Giá vốn nguyên liệu và lãi gộp (docs/pages/inventory.md#giá-nhập, docs/pages/orders.md#giá-vốn)
-import type { Unit } from "@/lib/craft/types";
+import type { Unit } from "@/lib/units";
 import type { MaterialMap } from "@/lib/inventory/stock";
 import type { Material } from "@/lib/inventory/types";
 import { orderNeeds } from "@/lib/orders/materials";

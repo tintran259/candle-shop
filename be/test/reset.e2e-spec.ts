@@ -32,11 +32,5 @@ it('cần đúng câu xác nhận; xóa hết dữ liệu, giữ khóa đăng nh
   expect((await t.get('/api/admin/customers').expect(200)).body).toEqual([]);
   expect((await t.get('/api/admin/stock-movements').expect(200)).body).toEqual([]);
   expect((await t.get('/api/admin/settings').expect(200)).body.depositPercent).toBe(50);
-  // Thủ công: giữ các bước, không còn lựa chọn nào; ô nhập chữ vẫn còn
-  const craft = (await t.get('/api/admin/craft').expect(200)).body;
-  expect(craft).toMatchObject({ isDefault: false, draft: null });
-  expect(craft.saved.steps.length).toBeGreaterThan(3);
-  for (const s of craft.saved.steps) expect(s.kind === 'inputs' ? s.addons : s.options).toEqual([]);
-  expect(craft.saved.steps.find((s: { kind: string }) => s.kind === 'inputs').fields.length).toBeGreaterThan(0);
   expect(await t.prisma.loginGuard.count()).toBe(1);
 });

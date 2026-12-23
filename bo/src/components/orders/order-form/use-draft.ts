@@ -79,7 +79,7 @@ export function useOrderFormDraft({ form, editing, customerId, products, suggest
       },
     });
 
-  // Tự lưu nháp mỗi khi đổi (kể cả thêm nến tự phối) — chỉ khi tạo đơn mới. Trống thì xóa nháp
+  // Tự lưu nháp mỗi khi đổi (kể cả thêm nến theo yêu cầu) — chỉ khi tạo đơn mới. Trống thì xóa nháp
   // Chỉ ghi khi nội dung đổi thật — mỗi lần ghi làm trang Đơn hàng vẽ lại (nút Tiếp tục đơn nháp)
   const lastSaved = useRef("");
   useEffect(() => {

@@ -47,14 +47,10 @@ test("Xóa toàn bộ dữ liệu: gõ đúng XÓA HẾT mới xóa được, sa
   expect(await page.evaluate(() => !!localStorage.getItem("2510-admin-session"))).toBe(true);
   expect(await boKeys(page)).not.toContain("bo-customers-v1");
   expect(await boKeys(page)).not.toContain("bo-settings-v1");
-  // Thủ công: giữ các bước, không còn lựa chọn nào
-  const craft = await page.evaluate(() => JSON.parse(localStorage.getItem("bo-craft-builder-v5")!));
-  expect(craft.steps.length).toBeGreaterThan(3);
-  for (const s of craft.steps) expect(s.kind === "inputs" ? s.addons : s.options).toEqual([]);
-  // Trang Thủ công mở bình thường với các bước trống
+  // Kho, Sản phẩm mở bình thường khi trống
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("/craft");
-  for (const s of craft.steps.slice(0, 3)) await expect(page.getByText(s.title.vi).first()).toBeVisible();
+  await page.goto("/inventory");
+  await expect(page.getByRole("heading", { name: "Kho nguyên liệu" })).toBeVisible();
   expect(errors).toEqual([]);
 });

@@ -8,8 +8,8 @@ import { NotificationBell } from "@/components/header/notification-bell";
 import { RouteSkeleton } from "@/components/skeletons";
 import { useInventory } from "@/hooks/use-inventory";
 import { useMessages } from "@/hooks/use-messages";
-import { useStorefrontSync } from "@/hooks/use-storefront-sync";
 import { useOrders } from "@/hooks/use-orders";
+import { needsAttention } from "@/lib/orders/labels";
 import { findNavItem, navGroups, type NavItem } from "@/layouts/nav";
 import { logout, useSession } from "@/lib/auth";
 import { lockPage } from "@/lib/scroll-lock";
@@ -17,6 +17,13 @@ import { brand, radius } from "@/theme";
 
 const { Sider, Header, Content } = Layout;
 const GAP = 16;
+
+// Số trên menu đếm gì — hiện khi trỏ / nhấn giữ vào số
+const badgeHint: Record<NonNullable<NavItem["badge"]>, string> = {
+  orders: "đơn cần xử lý: Chờ thanh toán / Chờ xác nhận, Đã thanh toán (chưa bắt đầu làm), Giao không thành, Đã hoàn về",
+  inventory: "nguyên liệu đã hết hàng",
+  messages: "lời nhắn chưa xử lý",
+};
 
 const buildMenu = (badges: Record<NonNullable<NavItem["badge"]>, number>): MenuProps["items"] =>
   navGroups.map((group) => ({
@@ -30,7 +37,11 @@ const buildMenu = (badges: Record<NonNullable<NavItem["badge"]>, number>): MenuP
       label: (
         <Flex justify="space-between" align="center">
           {item.label}
-          {item.badge && <Badge count={badges[item.badge]} size="small" />}
+          {item.badge && badges[item.badge] > 0 && (
+            <Tooltip title={`${badges[item.badge]} ${badgeHint[item.badge]}`} placement="right">
+              <Badge count={badges[item.badge]} overflowCount={99} className="nav-badge" />
+            </Tooltip>
+          )}
         </Flex>
       ),
     })),
@@ -68,9 +79,8 @@ export function AppLayout() {
   const inventory = useInventory();
   // Lời nhắn khách gửi ở web chưa xử lý
   const messages = useMessages();
-  useStorefrontSync();
   const menuItems = buildMenu({
-    orders: loading ? 0 : orders.filter((o) => ["pending", "paid", "delivery_failed", "returned"].includes(o.status)).length,
+    orders: loading ? 0 : orders.filter((o) => needsAttention(o.status)).length,
     inventory: inventory.loading ? 0 : inventory.materials.filter((m) => m.tracked && m.stock <= 0).length,
     messages: messages.loading ? 0 : messages.items.filter((m) => !m.handled).length,
   });

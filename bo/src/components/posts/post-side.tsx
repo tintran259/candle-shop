@@ -1,6 +1,6 @@
 import { Card, Flex, Form, Input, Select, Switch, Typography } from "antd";
 import { SingleImage } from "@/components/site-theme/single-image";
-import { ASPECT } from "@/lib/craft/crop";
+import { ASPECT } from "@/lib/crop";
 import { useProducts } from "@/hooks/use-products";
 import { fold } from "@/lib/search";
 import { TopicSelect } from "@/components/posts/topic-select";
@@ -73,7 +73,7 @@ export function PostSide({ post, change, slugError }: Props) {
           </Form.Item>
           <Form.Item
             label={
-              <Flex justify="space-between" style={{ width: "100%" }}>
+              <Flex justify="space-between" gap={8} style={{ width: "100%" }}>
                 Tiêu đề SEO <Count n={post.seoTitle?.length ?? 0} ok={LIMITS.seoTitle} max={LIMITS.seoTitleMax} />
               </Flex>
             }
@@ -83,7 +83,7 @@ export function PostSide({ post, change, slugError }: Props) {
           </Form.Item>
           <Form.Item
             label={
-              <Flex justify="space-between" style={{ width: "100%" }}>
+              <Flex justify="space-between" gap={8} style={{ width: "100%" }}>
                 Mô tả SEO <Count n={post.seoDescription?.length ?? 0} ok={LIMITS.seoDescription} max={LIMITS.seoDescriptionMax} />
               </Flex>
             }

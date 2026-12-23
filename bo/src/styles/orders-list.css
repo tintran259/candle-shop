@@ -17,3 +17,19 @@
     min-width: 0;
   }
 }
+
+/* Tab trạng thái chờ shop xử lý còn đơn (Chờ thanh toán, Đã thanh toán, Giao không thành, Đã hoàn về): chấm màu nhấn + chữ đậm */
+.tab-attention {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.tab-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #b5652e;
+  box-shadow: 0 0 0 3px #fbf1e8;
+}

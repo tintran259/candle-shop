@@ -7,7 +7,7 @@ import { sampleProducts } from "@/lib/products/sample";
 
 const DISCOUNTS: Record<string, number> = { WELCOME10: 0.1, CANDLE2510: 0.15 };
 
-const custom = (desc: string, price: number): Omit<OrderItem, "id" | "quantity"> => ({ name: "Nến tự phối", price, custom: desc });
+const custom = (desc: string, price: number): Omit<OrderItem, "id" | "quantity"> => ({ name: "Nến theo yêu cầu", price, custom: desc });
 const product = (id: string): Omit<OrderItem, "id" | "quantity"> => {
   const p = sampleProducts.find((x) => x.id === id)!;
   return { productId: p.id, name: p.name, image: p.images[0], price: p.salePrice ?? p.price };

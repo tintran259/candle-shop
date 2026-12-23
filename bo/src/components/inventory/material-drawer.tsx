@@ -1,18 +1,20 @@
-import { DeleteOutlined } from "@ant-design/icons";
-import { App, Button, Drawer, Flex, Form, Grid, Input, Popconfirm, type FormRule } from "antd";
+import { App, Button, Drawer, Flex, Form, Grid, type FormRule } from "antd";
+import { DrawerFooter } from "@/components/drawer-footer";
 import { useDeferredValue, useRef, useState } from "react";
 import { FormSection } from "@/components/form/form-section";
 import { InfoFields, MaterialImages } from "@/components/inventory/material/info-fields";
+import { MaterialRemove } from "@/components/inventory/material/material-remove";
 import { MaterialUsage } from "@/components/inventory/material/material-usage";
 import { StockCard } from "@/components/inventory/material/stock-card";
 import { StockFields } from "@/components/inventory/material/stock-fields";
+import { SaleFields } from "@/components/inventory/material/sale-fields";
 import { RecipeField } from "@/components/products/recipe-field";
 import { DrawerFormSkeleton } from "@/components/skeletons";
 import type { InventoryApi } from "@/hooks/use-inventory";
-import { roundQty, unitLabel } from "@/lib/craft/groups";
-import { uploadError, uploadImages } from "@/lib/craft/image";
-import { uniqueId } from "@/lib/craft/steps";
-import type { Unit } from "@/lib/craft/types";
+import { roundQty, unitLabel } from "@/lib/units";
+import { uploadError, uploadImages } from "@/lib/image";
+import { uniqueId } from "@/lib/slug";
+import type { Unit } from "@/lib/units";
 import { lotPreview, lotTotal, purchaseCost, purchaseFrom, purchaseUnits, unitPrice, type LotPrice, type Purchase } from "@/lib/costs";
 import { batchError, batchPlan, batchTotal, isMade, madeFrom, madeWith, type BatchPrice } from "@/lib/inventory/production";
 import { DEFAULT_LOW_STOCK, toMap, type Usage } from "@/lib/inventory/stock";
@@ -30,9 +32,11 @@ type Values = {
   name: string;
   sku?: string;
   category: MaterialCategory;
-  // Hũ: loại hũ và dung tích — các mã cùng loại là các cỡ của một hũ ở trang Thủ công
+  // Hũ: loại hũ, dung tích, gram sáp đổ, giờ cháy — công thức sản phẩm / đơn theo yêu cầu dùng
   jarType?: string;
   capacity?: number | null;
+  fill?: number | null;
+  burnHours?: number | null;
   unit: Unit;
   tracked: boolean;
   stock?: number;
@@ -45,15 +49,15 @@ type Values = {
   swatch?: string;
   images?: string[];
   note?: string;
+  salePrice?: number | null;
 };
-// unsaved: lựa chọn gắn trong bản nháp Thủ công, chưa Lưu lên web
-type Props = { open: boolean; material?: Material; usage: Usage[]; unsaved?: Usage[]; api: InventoryApi; onClose: () => void };
+type Props = { open: boolean; material?: Material; usage: Usage[]; api: InventoryApi; onClose: () => void };
 
 const cleanRecipe = (lines?: (RecipeLine | undefined)[]) => (lines ?? []).filter((r): r is RecipeLine => !!r?.materialId && !!r.quantity);
 
 // Thêm/sửa nguyên liệu. Nguyên liệu đã có: số tồn và giá nhập chỉ đổi qua thẻ tồn kho trên cùng (có lịch sử),
 // form bên dưới chỉ sửa thông tin và cài đặt — không có ô nào trông như nhập hàng.
-export function MaterialDrawer({ open, material, usage, unsaved = [], api, onClose }: Props) {
+export function MaterialDrawer({ open, material, usage, api, onClose }: Props) {
   const { message, modal } = App.useApp();
   const screens = Grid.useBreakpoint();
   const ready = useDeferredValue(true, false);
@@ -88,7 +92,7 @@ export function MaterialDrawer({ open, material, usage, unsaved = [], api, onClo
       return err ? Promise.reject(new Error(err)) : Promise.resolve();
     },
   });
-  const history = material ? api.movements.filter((mv) => mv.materialId === material.id).slice(0, 20) : [];
+  const history = material ? api.movements.filter((mv) => mv.materialId === material.id) : [];
   // Phiếu kho gõ dở trong thẻ tồn: Lưu thông tin không ghi phiếu đó, đóng drawer thì mất
   const [pending, setPending] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -136,6 +140,8 @@ export function MaterialDrawer({ open, material, usage, unsaved = [], api, onClo
       category: v.category,
       jarType: v.category === "vessel" ? v.jarType?.trim() || undefined : undefined,
       capacity: v.category === "vessel" && v.capacity ? Math.round(v.capacity) : undefined,
+      fill: v.category === "vessel" && v.capacity && v.jarType?.trim() && v.fill ? Math.round(v.fill) : undefined,
+      burnHours: v.category === "vessel" && v.capacity && v.jarType?.trim() && v.burnHours ? Math.round(v.burnHours) : undefined,
       unit: v.unit,
       tracked,
       // Nguyên liệu mới: tồn ban đầu; đã có: giữ nguyên (đổi qua phiếu kho)
@@ -148,6 +154,7 @@ export function MaterialDrawer({ open, material, usage, unsaved = [], api, onClo
       swatch: v.hasSwatch ? v.swatch : undefined,
       images: images.length ? images : undefined,
       note: v.note?.trim() || undefined,
+      salePrice: v.salePrice ?? undefined,
     };
     const openingTotal = !material && !makes && tracked && stock > 0 ? lotTotal(v.opening) : undefined;
     if (!api.saveMaterial(next, openingTotal)) return message.error("Bộ nhớ trình duyệt đã đầy.");
@@ -166,39 +173,28 @@ export function MaterialDrawer({ open, material, usage, unsaved = [], api, onClo
       destroyOnHidden
       styles={{ header: { background: "#fff" }, body: { padding: 16 }, footer: { background: "#fff" } }}
       footer={
-        <Flex gap={8} align="center">
-          {material && (
-            <Popconfirm
-              title={`Xóa “${material.name}” khỏi kho?`}
-              description={
-                [
-                  usage.length ? `Đang dùng ở ${usage.length} lựa chọn trên web — các lựa chọn đó sẽ bị khóa như hết hàng.` : "",
-                  usedToMake.length ? `Đang dùng để sản xuất ${usedToMake.map((m) => m.name).join(", ")} — xóa thì không sản xuất được nữa.` : "",
-                ]
-                  .filter(Boolean)
-                  .join(" ") || "Xóa cả lịch sử nhập xuất. Không thể hoàn tác."
-              }
-              okText="Xóa"
-              okButtonProps={{ danger: true }}
-              cancelText="Hủy"
-              onConfirm={() => {
-                api.removeMaterial(material.id);
-                message.success(`Đã xóa ${material.name}`);
-                onClose();
-              }}
-            >
-              <Button danger type="text" icon={<DeleteOutlined />}>
-                Xóa
-              </Button>
-            </Popconfirm>
-          )}
-          <Button onClick={close} style={{ marginLeft: "auto" }}>
-            Đóng
-          </Button>
-          <Button type="primary" loading={saving} onClick={() => form.submit()}>
-            {material ? "Lưu thông tin" : "Thêm vào kho"}
-          </Button>
-        </Flex>
+        <DrawerFooter
+          start={
+            material && (
+              <MaterialRemove
+                material={material}
+                usageCount={usage.length}
+                usedToMake={usedToMake}
+                onConfirm={() => {
+                  api.removeMaterial(material.id);
+                  message.success(`Đã xóa ${material.name}`);
+                  onClose();
+                }}
+              />
+            )
+          }
+          secondary={<Button onClick={close}>Đóng</Button>}
+          primary={
+            <Button type="primary" loading={saving} onClick={() => form.submit()}>
+              {material ? "Lưu thông tin" : "Thêm vào kho"}
+            </Button>
+          }
+        />
       }
     >
       {ready ? (
@@ -219,6 +215,8 @@ export function MaterialDrawer({ open, material, usage, unsaved = [], api, onClo
               category: material?.category ?? "other",
               jarType: material?.jarType,
               capacity: material?.capacity ?? null,
+              fill: material?.fill ?? null,
+              burnHours: material?.burnHours ?? null,
               unit: material?.unit ?? "pcs",
               tracked: material?.tracked ?? true,
               stock: 0,
@@ -229,6 +227,7 @@ export function MaterialDrawer({ open, material, usage, unsaved = [], api, onClo
               swatch: material?.swatch ?? "#e8dccb",
               images: material?.images ?? [],
               note: material?.note,
+              salePrice: material?.salePrice ?? null,
             }}
             onValuesChange={(changed: Partial<Values>) => {
               // Đổi đơn vị khi tạo mới thì gợi ý lại ngưỡng sắp hết
@@ -277,15 +276,11 @@ export function MaterialDrawer({ open, material, usage, unsaved = [], api, onClo
                 buyCost={buyCost}
               />
 
-              <FormSection title="Ghi chú">
-                <Form.Item name="note" noStyle>
-                  <Input.TextArea autoSize={{ minRows: 2, maxRows: 5 }} maxLength={300} placeholder="VD: nhà cung cấp, hạn dùng, nơi cất…" />
-                </Form.Item>
-              </FormSection>
+              <SaleFields unit={unit} unitCost={material?.unitCost ?? (tracked === false ? buyCost : undefined)} />
             </Flex>
           </Form>
 
-          {material && <MaterialUsage usage={usage} unsaved={unsaved} history={history} materials={api.materials} />}
+          {material && <MaterialUsage materialId={material.id} usage={usage} history={history} materials={api.materials} />}
         </Flex>
       ) : (
         <DrawerFormSkeleton />

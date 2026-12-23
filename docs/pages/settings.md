@@ -13,14 +13,15 @@ Thanh thông báo, logo, hero của web: trang riêng [Giao diện web](./site-t
 | Mức cọc | 1–99% | 50% | Tạo đơn, chi tiết đơn. Tính trên tiền hàng (sau giảm giá), không gồm phí vận chuyển | Đang dùng |
 | Số cây làm được mỗi ngày | 0–1.000 cây, 0 = không giới hạn | 20 | Gợi ý ngày làm xong, cảnh báo ngày quá tải, lịch xưởng trên Dashboard | Đang dùng |
 | Số ngày làm tối thiểu | 0–30 ngày | 3 | Ngày làm xong gợi ý sớm nhất = hôm nay + số này | Đang dùng |
-| Lãi tối thiểu | 0–95% | 50% | Thủ công: cỡ, lựa chọn lãi dưới mức có cảnh báo cam và giá gợi ý (thấp hơn giá vốn luôn báo đỏ) | Đang dùng |
-| Hệ số gợi ý giá | ×1–×20 | ×2,5 | Thủ công: giá gợi ý = giá vốn × hệ số, không thấp hơn mức lãi tối thiểu | Đang dùng |
+| Lãi tối thiểu | 0–95% | 50% | Sản phẩm, nến theo yêu cầu, đơn hàng: lãi dưới mức có cảnh báo cam và giá gợi ý (thấp hơn giá vốn luôn báo đỏ) | Đang dùng |
+| Hệ số gợi ý giá | ×1–×20 | ×2,5 | Sản phẩm, nến theo yêu cầu: giá gợi ý = giá vốn × hệ số, không thấp hơn mức lãi tối thiểu | Đang dùng |
 | Số lần giao tối đa | 1–10 lần | 3 | Giao hàng lỗi: hết số lần thì đơn tự hoàn về | Đang dùng |
 | Phí gửi lại đơn | Từ 0 ₫ | 30.000 ₫, số tạm | Gửi lại đơn: phí mặc định, sửa được | Đang dùng |
 | Phương thức giao | Tên, phí, số ngày, bật/tắt | Tiêu chuẩn miễn phí 3 ngày; Nhanh 50.000 ₫ 1 ngày | Tạo đơn, chi tiết đơn. Phí phương thức đang bật đầu tiên dùng để kiểm tra giá sản phẩm khi khách bỏ cọc | Đang dùng |
 | Người gửi | Tên shop (bắt buộc), SĐT, địa chỉ lấy hàng ([ô địa chỉ](./address.md), lưu kèm mã hành chính) | 2510 Candle, SĐT và địa chỉ trống | Nhãn giao hàng, phiếu đơn; SĐT là số Zalo của nút "Liên hệ đặt nến" trên web (chưa có SĐT thì web ẩn nút) | Đang dùng |
 | Đơn vị vận chuyển | Tên, link tra cứu, bắt buộc mã, bật/tắt | GHN, GHTK, Viettel Post, J&T Express, Shop tự giao | Tạo đơn (chọn đơn vị), Giao cho vận chuyển, Tra cứu | Đang dùng |
 | Mạng xã hội | Nền tảng, tên hiện, link, bật/tắt (tối đa 10) | Trống | Chân trang web, cột "Theo dõi" | Đang dùng |
+| Vật dụng kèm đơn | Nguyên liệu theo dõi tồn + số lượng + **Tính tiền khách** (giá 1 đơn vị) hoặc tặng (tối đa 30), mục `#vat-dung-kem-don` | Trống | Tạo / Sửa đơn: nút **Thêm vật dụng mặc định** ([orders.md](./orders.md#vật-dụng-kèm-đơn)). Giá nhập luôn vào giá vốn đơn | Đang dùng |
 
 Tự đặt tên được, nên có thể tạo "Nội thành", "Ngoại tỉnh" để tính phí theo khu vực.
 
@@ -70,7 +71,7 @@ Chọn phương thức thì ô Phí vận chuyển tự điền. Admin sửa đ�
 
 Dữ liệu nằm trên máy chủ (BE). Khối **Sao lưu dữ liệu** cuối trang để cất thêm một bản riêng:
 
-- **Sao lưu (tải file):** tải lại mọi dữ liệu từ BE rồi tải về `2510-bo-sao-luu-YYYY-MM-DD-HHmm.json` gồm toàn bộ dữ liệu BO (đơn, sản phẩm, danh mục, sản phẩm hủy đơn, kho và phiếu kho, khách, mã giảm giá, Thủ công, cài đặt, đơn nháp). Không gồm phiên đăng nhập. Cất file ở nơi an toàn (Google Drive, máy khác).
+- **Sao lưu (tải file):** tải lại mọi dữ liệu từ BE rồi tải về `2510-bo-sao-luu-YYYY-MM-DD-HHmm.json` gồm toàn bộ dữ liệu BO (đơn, sản phẩm, danh mục, sản phẩm hủy đơn, kho và phiếu kho, khách, mã giảm giá, cài đặt, đơn nháp). Không gồm phiên đăng nhập. Cất file ở nơi an toàn (Google Drive, máy khác).
 - **Khôi phục:** làm trên máy chủ bằng `pnpm db:import <file>` ở thư mục `be` (xóa dữ liệu hiện có rồi ghi lại theo file, xem [backend.md](../backend.md#nhập-dữ-liệu-từ-bo)). Trang chỉ ghi hướng dẫn này, không có nút khôi phục.
 - **Chế độ dữ liệu trên trình duyệt** (`VITE_DATA_SOURCE=local`, dùng cho test): có nút **Khôi phục từ file**, chọn file sao lưu → hiện ngày sao lưu và số đơn, sản phẩm, khách, nguyên liệu, mã giảm giá → bấm **Khôi phục** thì **thay toàn bộ** dữ liệu hiện tại bằng dữ liệu trong file rồi tải lại trang. Nên sao lưu dữ liệu hiện tại trước khi khôi phục.
 - File không phải file sao lưu của BO, hoặc hỏng, thì báo lỗi và không đổi gì. Trình duyệt hết chỗ lưu khi khôi phục thì giữ nguyên dữ liệu cũ.
@@ -80,7 +81,7 @@ Dữ liệu nằm trên máy chủ (BE). Khối **Sao lưu dữ liệu** cuối 
 
 Khối cuối cột trái, nút đỏ **Xóa toàn bộ dữ liệu…**: đưa BO về trạng thái trống để bắt đầu lại.
 
-- Xóa đơn hàng, sản phẩm, danh mục, sản phẩm hủy đơn, kho và phiếu kho, khách hàng, mã giảm giá, cấu hình Thủ công, cài đặt, đơn nháp. Cài đặt về mặc định. **Thủ công** giữ các bước của cấu hình mẫu (Hũ, Sáp, Hương, Bấc, Màu, Trang trí, Cá nhân hóa) nhưng **bỏ hết lựa chọn** và tuỳ chọn thêm (vì lựa chọn mẫu trỏ tới Kho mẫu không còn); ô nhập chữ giữ nguyên. Thêm lựa chọn gắn Kho thật ở trang Thủ công.
+- Xóa đơn hàng, sản phẩm, danh mục, sản phẩm hủy đơn, kho và phiếu kho, khách hàng, mã giảm giá, cài đặt, đơn nháp. Cài đặt về mặc định.
 - **Giữ đăng nhập:** PIN (nằm ở BE), trạng thái khóa khi nhập sai, phiên đang dùng — không bị đăng xuất.
 - **Hộp thoại xác nhận:** cảnh báo đỏ "Không thể hoàn tác" kèm danh sách sẽ xóa; nút **Sao lưu trước** tải file sao lưu ngay trong hộp thoại (xong thì ghi "Đã tải file sao lưu."); phải gõ **XÓA HẾT** (không phân biệt hoa thường) thì nút **Xóa toàn bộ** mới bật, Enter cũng xác nhận. Hủy / đóng thì không đổi gì; đang xóa thì không đóng được.
 - Xóa xong báo "Đã xóa toàn bộ dữ liệu." và tải lại BO về Dashboard.
@@ -104,7 +105,7 @@ Cách chạy và độ phủ chung ở [testing.md](../testing.md).
 - `settings-socials`: thêm mạng xã hội, link không phải https / nền tảng Khác thiếu tên thì báo lỗi, tắt, xóa, lưu đúng thứ tự, tải lại. BE: `be/test/shop.e2e-spec.ts` (lưu, `/shop/contact` chỉ trả mạng đang bật, tên trống = tên nền tảng, chặn link http / nền tảng lạ / quá 10, không gửi thì giữ nguyên).
 - `settings`: giá trị mặc định, xem trước, hỏi khi rời trang chưa lưu, chặn tên trùng và tắt hết phương thức, lưu, tải lại, áp dụng vào tạo đơn, đơn cũ không lỗi, nút Mặc định.
 - `misc-extra`: mức cọc ngoài 1–99% không lưu được.
-- `craft-pricing`: Lãi tối thiểu và Hệ số gợi ý giá có giá trị mặc định, lưu được.
+- `pricing-settings`: Lãi tối thiểu và Hệ số gợi ý giá có giá trị mặc định, lưu được.
 - Số lần giao tối đa và Phí gửi lại đơn được dùng trong `orders-decisions`.
 - `backup`: tải file sao lưu (đủ dữ liệu bo-, không có phiên đăng nhập), nhớ lần sao lưu, khôi phục thay dữ liệu và tải lại trang, từ chối file sai hoặc hỏng.
 - `shipping`: người gửi in lên nhãn; thêm đơn vị vận chuyển, chặn link thiếu `{code}`, đơn vị mới dùng được khi giao.

@@ -3,6 +3,7 @@ import dayjs, { type Dayjs } from "dayjs";
 import type { AddressArea } from "@/lib/address/admin";
 import { toLines, type DraftLine, type OrderChannel } from "@/lib/orders/create";
 import type { Order, PaymentPlan, PaymentProvider, ShippingMethod } from "@/lib/orders/types";
+import { toDrafts, type SupplyDraft } from "@/lib/orders/supplies";
 
 // Hồ sơ khách vãng lai cho số điện thoại chưa có hồ sơ (sửa đơn đổi sang số mới)
 export const guestProfile = (v: { name: string; phone: string; email?: string }) => ({
@@ -27,6 +28,8 @@ export type OrderFormValues = {
   area?: AddressArea;
   channel: OrderChannel;
   lines: DraftLine[];
+  // Vật dụng kèm đơn (hộp, thiệp…) — nguyên liệu trong Kho + lượng
+  supplies?: SupplyDraft[];
   shippingMethod: ShippingMethod;
   carrierId?: string;
   shippingFee?: number;
@@ -53,6 +56,7 @@ export const fromOrder = (order: Order): Partial<OrderFormValues> => ({
   address: order.shippingAddress,
   area: order.shippingArea,
   lines: toLines(order.items),
+  supplies: toDrafts(order.supplies),
   shippingMethod: order.shippingMethod,
   carrierId: order.shipment?.carrierId ?? order.carrier?.id,
   shippingFee: order.shippingFee,

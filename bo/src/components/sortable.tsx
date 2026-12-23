@@ -6,7 +6,7 @@ import { Button } from "antd";
 import { useContext, type ReactNode } from "react";
 import { HandleContext, type SortableHandleValue } from "@/hooks/use-sortable-item";
 
-// Kéo thả sắp xếp danh sách dọc, dùng chung cho Danh mục và các bước Thủ công.
+// Kéo thả sắp xếp danh sách dọc, vd Danh mục.
 // Chỉ kéo từ tay nắm (chuột/chạm) hoặc bàn phím: Space nhấc, mũi tên di chuyển, Space đặt, Esc hủy.
 
 type Props = { ids: string[]; name: (id: string) => string; onMove: (id: string, to: string) => void; children: ReactNode };

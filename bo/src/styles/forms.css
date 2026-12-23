@@ -109,27 +109,6 @@
   border-end-start-radius: 6px;
 }
 
-/* Form sản phẩm (drawer ~600px): thẻ chọn nguyên liệu 3 cột, tên không bị cắt */
-.product-craft .cfg-grid {
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-}
-
-/* Drawer lựa chọn Thủ công: thanh "Dùng ảnh của nguyên liệu" phía trên ô ảnh */
-.material-images-bar {
-  margin-bottom: 12px;
-  padding: 8px 12px;
-  border: 1px dashed var(--ant-color-border);
-  border-radius: 10px;
-  background: var(--ant-color-fill-quaternary);
-}
-.material-images-thumb {
-  width: 36px;
-  height: 36px;
-  border-radius: 6px;
-  object-fit: cover;
-  border: 1px solid var(--ant-color-border-secondary);
-}
-
 /* Khối trắng của form (components/form/form-section.tsx): điện thoại đệm 16px thay 20px — ô nhập rộng hơn */
 .form-section {
   padding: 20px;
@@ -138,4 +117,9 @@
   .form-section {
     padding: 16px;
   }
+}
+
+/* Ô nhiều dòng có bộ đếm ký tự: bộ đếm nằm ở góc phải ngay dưới ô, cùng hàng với dòng hướng dẫn — chừa chỗ để chữ hướng dẫn không chạy đè lên */
+.ant-form-item:has(.ant-input-textarea-show-count) .ant-form-item-extra {
+  padding-inline-end: 88px;
 }

@@ -1,10 +1,10 @@
 import { App, Form, Input, Modal } from "antd";
 import { useState } from "react";
 import { ImageUpload } from "@/components/form/image-upload";
-import { FREE_FIRST } from "@/lib/craft/crop";
+import { FREE_FIRST } from "@/lib/crop";
 import { MoneyInput } from "@/components/money-input";
 import type { OrdersApi } from "@/hooks/use-orders";
-import { uploadError, uploadImages } from "@/lib/craft/image";
+import { uploadError, uploadImages } from "@/lib/image";
 import { formatMoney } from "@/lib/format";
 import { overpaid, paidAmount } from "@/lib/orders/labels";
 import type { Order, Refund } from "@/lib/orders/types";

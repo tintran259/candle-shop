@@ -1,4 +1,4 @@
-// Sản phẩm hủy đơn (docs/pages/cancelled-products.md): nến tự phối đã làm xong nhưng đơn bị hủy. Chỉ quản lý ở BO.
+// Sản phẩm hủy đơn (docs/pages/cancelled-products.md): nến theo yêu cầu đã làm xong nhưng đơn bị hủy. Chỉ quản lý ở BO.
 // Bản ghi do API đơn hàng tạo khi hủy đơn đã làm (nhóm 4). Ở đây: xem danh sách, đổi trạng thái (bỏ / đã tạo sản phẩm trưng bày)
 import { BadRequestException, Body, Controller, Get, Injectable, Module, NotFoundException, Param, Patch } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';

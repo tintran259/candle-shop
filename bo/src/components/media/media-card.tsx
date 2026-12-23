@@ -1,7 +1,7 @@
 import { Checkbox, Image, Tag, Typography } from "antd";
 import { Tooltip } from "@/components/tooltip";
 import { MediaVideo } from "@/components/media/media-video";
-import { imageUrl } from "@/lib/craft/image";
+import { imageUrl } from "@/lib/image";
 import { formatBytes, type MediaImage } from "@/lib/media";
 
 // Một ảnh / video trong Kho ảnh: ảnh thu nhỏ (bấm xem ảnh gốc; video: khung đầu, bấm xem video), tên, cỡ / dung lượng / ngày tải, nơi đang dùng.

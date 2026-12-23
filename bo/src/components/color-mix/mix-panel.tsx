@@ -99,25 +99,25 @@ export function MixPanel({ mode, set, shared, onAddCheck, prefs, onPrefs }: Prop
               <ColorField label="Màu mục tiêu" value={target} onChange={setTarget} whiteRef={set.base} />
             </Form.Item>
             <Row gutter={12}>
-              <Col span={12}>
+              <Col xs={24} sm={12}>
                 <Form.Item label="Tổng bột cho khuôn (g)" tooltip={`Gồm thạch cao + ${term}. Trang tự trừ phần màu ra khỏi thạch cao để tổng vào khuôn đúng số này, mực khuôn không đổi.`}>
                   <InputNumber min={0} value={plaster} onChange={(v) => setPlaster(v ?? 0)} style={{ width: "100%" }} />
                 </Form.Item>
               </Col>
-              <Col span={12}>
+              <Col xs={24} sm={12}>
                 <Form.Item label="Nước (ml / 100 g tổng bột)">
                   <InputNumber min={0} value={waterPer100} onChange={(v) => setWater(v ?? 0)} style={{ width: "100%" }} />
                 </Form.Item>
               </Col>
               {/* Kết hợp: hai ô giới hạn đứng cùng hàng, độ chính xác của cân xuống cuối */}
-              <Col span={12} order={combo ? 1 : undefined}>
+              <Col xs={24} sm={12} order={combo ? 1 : undefined}>
                 <Form.Item label="Độ chính xác của cân">
                   <Select value={precision} onChange={setPrecision} options={[0.001, 0.01, 0.1].map((v) => ({ value: v, label: `${v.toLocaleString("vi-VN")} g` }))} />
                 </Form.Item>
               </Col>
               {combo ? (
                 <>
-                  <Col span={12}>
+                  <Col xs={24} sm={12}>
                     <LimitField
                       label="Oxit tối đa (%)"
                       tooltip="% so với thạch cao. Màu cần đậm hơn mức này thì trang chọn màu gần nhất có thể."
@@ -126,7 +126,7 @@ export function MixPanel({ mode, set, shared, onAddCheck, prefs, onPrefs }: Prop
                       onChange={setMaxTotal}
                     />
                   </Col>
-                  <Col span={12}>
+                  <Col xs={24} sm={12}>
                     <LimitField
                       label="Màu nước tối đa (ml / 100 g)"
                       tooltip="% so với thạch cao. Màu cần đậm hơn mức này thì trang chọn màu gần nhất có thể."
@@ -137,7 +137,7 @@ export function MixPanel({ mode, set, shared, onAddCheck, prefs, onPrefs }: Prop
                   </Col>
                 </>
               ) : (
-                <Col span={12}>
+                <Col xs={24} sm={12}>
                   <LimitField
                     label={mode === "liquid" ? "Tổng màu nước tối đa (ml / 100 g thạch cao)" : `Tổng ${term} tối đa (% thạch cao)`}
                     extra={`= tối đa ${formatGrams(maxGrams(maxTotal), 1, mode === "liquid" ? "ml" : "g")} ${term} cho khuôn ${formatGrams(plaster, 0)}`}

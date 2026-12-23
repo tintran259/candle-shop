@@ -97,7 +97,7 @@ describe('Số tiền giảm', () => {
     expect(run(code({ scope: 'products' }), lines).amount).toBe(40_000);
     expect(run(code({ scope: 'custom' }), lines).amount).toBe(60_000);
     expect(run(code({ scope: 'all' }), lines).amount).toBe(100_000);
-    expect(run(code({ scope: 'custom' }), [product(400_000)]).error).toBe('Mã chỉ áp dụng cho nến tự phối.');
+    expect(run(code({ scope: 'custom' }), [product(400_000)]).error).toBe('Mã chỉ áp dụng cho nến theo yêu cầu.');
     expect(run(code({ scope: 'products' }), [custom(400_000)]).error).toBe('Mã chỉ áp dụng cho nến có sẵn.');
   });
 
@@ -112,6 +112,6 @@ describe('Sửa đơn giữ mã cũ (relaxed)', () => {
     const previous = [{ status: 'completed', discountCode: 'GIAM10' }];
     expect(run(d, [product(500_000)], { previous, relaxed: true }).amount).toBe(50_000);
     expect(run(d, [product(200_000)], { previous, relaxed: true }).error).toMatch(/^Đơn từ 300.000/);
-    expect(run({ ...d, scope: 'custom' }, [product(500_000)], { relaxed: true }).error).toBe('Mã chỉ áp dụng cho nến tự phối.');
+    expect(run({ ...d, scope: 'custom' }, [product(500_000)], { relaxed: true }).error).toBe('Mã chỉ áp dụng cho nến theo yêu cầu.');
   });
 });

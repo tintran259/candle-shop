@@ -29,7 +29,11 @@ test("Xuất thẻ sản phẩm: chọn sản phẩm, nhắc thiếu thông số
   // Chọn một mẫu đủ thông số: hết nhắc
   await dialog.getByLabel("Sản phẩm").click();
   await page.keyboard.type(first.name);
-  await page.locator(".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option").filter({ hasText: first.name }).first().click();
+  const option = page.locator(".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option").filter({ hasText: first.name }).first();
+  await expect(option).toBeVisible();
+  // Danh sách còn đang mở / lọc thì cú bấm có thể không ăn
+  await page.waitForTimeout(250);
+  await option.click();
   await page.keyboard.press("Escape");
   await expect(dialog.getByRole("status")).toHaveText("1 trang · A4 ngang");
   await expect(dialog).not.toContainText("chưa có kích thước");

@@ -1,6 +1,6 @@
 // Lọc và tổng hợp phiếu kho cho trang Phiếu kho (docs/pages/stock-movements.md)
 import dayjs from "dayjs";
-import { unitLabel } from "@/lib/craft/groups";
+import { unitLabel } from "@/lib/units";
 import { movementLabels } from "@/lib/inventory/stock";
 import type { Material, MovementType, StockMovement } from "@/lib/inventory/types";
 import { fold } from "@/lib/search";

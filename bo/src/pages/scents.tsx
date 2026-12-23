@@ -7,7 +7,7 @@ import { ScentDrawer } from "@/components/scents/scent-drawer";
 import { useInventory } from "@/hooks/use-inventory";
 import { useProducts } from "@/hooks/use-products";
 import { useScents } from "@/hooks/use-scents";
-import { imageUrl } from "@/lib/craft/image-url";
+import { imageUrl } from "@/lib/image-url";
 import { formatNumber } from "@/lib/format";
 import { familyName, productsOfScent, SCENT_FAMILIES, type Scent } from "@/lib/scents/types";
 import { useTitle } from "@/lib/use-title";

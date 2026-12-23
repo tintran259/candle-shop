@@ -2,15 +2,15 @@ import { Alert, App, Flex, Form, Input, InputNumber, Modal, Radio, Typography } 
 import dayjs, { type Dayjs } from "dayjs";
 import { useState } from "react";
 import { ImageUpload } from "@/components/form/image-upload";
-import { FREE_FIRST } from "@/lib/craft/crop";
+import { FREE_FIRST } from "@/lib/crop";
 import { MoneyInput } from "@/components/money-input";
 import { ItemThumb } from "@/components/orders/order-view";
 import { CapacityDatePicker, CapacityHint } from "@/components/orders/ready-date";
 import type { OrdersApi } from "@/hooks/use-orders";
 import { useStockHold } from "@/hooks/use-stock-hold";
 import { useWorkshop } from "@/hooks/use-workshop";
-import { unitLabel } from "@/lib/craft/groups";
-import { uploadError, uploadImages } from "@/lib/craft/image";
+import { unitLabel } from "@/lib/units";
+import { uploadError, uploadImages } from "@/lib/image";
 import { formatMoney, formatNumber } from "@/lib/format";
 import { buildReplacement, maxComplaintRefund, resolutionLabels } from "@/lib/orders/complaint";
 import { linesNeeds, shortages } from "@/lib/orders/materials";

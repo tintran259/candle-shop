@@ -27,7 +27,7 @@ Trong khối Giá sỉ (khi bật Nến thơm), `price-list-risk.tsx` + `discoun
 ## Cách tính giá
 
 - **Nến thơm:** giá lẻ = giá niêm yết của sản phẩm (`price`, không tính giá khuyến mãi); giá sỉ = giá lẻ × (1 − chiết khấu).
-- **Nguyên liệu:** giá lẻ = giá nhập bình quân × đơn vị bán × (1 + % lời); giá sỉ = giá lẻ × (1 − chiết khấu). Đơn vị bán: gram → **kg**, ml → **100 ml**, cái → **cái**. Bỏ nguyên liệu chưa có giá nhập và nguyên liệu nháp (chưa Lưu ở Thủ công).
+- **Nguyên liệu:** giá lẻ = giá nhập bình quân × đơn vị bán × (1 + % lời); giá sỉ = giá lẻ × (1 − chiết khấu). Đơn vị bán: gram → **kg**, ml → **100 ml**, cái → **cái**. Bỏ nguyên liệu chưa có giá nhập.
 - **Làm tròn:** từ 10.000 ₫ tròn nghìn, dưới đó tròn trăm (vd 693.750 → 694.000 ₫; 5.850 → 5.900 ₫).
 - File **không có giá nhập, không có tên / liên lạc nguồn sỉ**.
 
@@ -58,4 +58,4 @@ Kiểu **menu**, tông thương hiệu: dải đầu **nâu chủ đạo của l
 
 ## Chưa làm
 
-- Giá sỉ theo bậc số lượng; giá sỉ riêng từng sản phẩm; nến tự phối (Thủ công) trong bảng giá.
+- Giá sỉ theo bậc số lượng; giá sỉ riêng từng sản phẩm; nến theo yêu cầu trong bảng giá.

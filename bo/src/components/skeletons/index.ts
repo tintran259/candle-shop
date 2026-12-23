@@ -1,6 +1,6 @@
 // Khung xương có đúng bố cục từng trang để khi tải xong nội dung không bị nhảy chỗ
 export { Bar, PageHeaderSkeleton, StatsSkeleton, ToolbarSkeleton, TableSkeleton } from "@/components/skeletons/parts";
-export { DashboardSkeleton, ListPageSkeleton, CraftSkeleton, DrawerFormSkeleton, CustomerDetailSkeleton, OrderDetailSkeleton } from "@/components/skeletons/details";
+export { DashboardSkeleton, ListPageSkeleton, DrawerFormSkeleton, CustomerDetailSkeleton, OrderDetailSkeleton } from "@/components/skeletons/details";
 export {
   OrdersSkeleton,
   ProductsSkeleton,

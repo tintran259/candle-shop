@@ -2,11 +2,13 @@
 // Trước khi Bắt đầu làm sửa được cả sản phẩm và mã giảm giá; sau đó chỉ còn liên hệ, địa chỉ, giao hàng, ngày làm xong, ghi chú
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { areaFromDb, areaToDb } from '../common/address-area.js';
+import { Prisma } from '../generated/prisma/client.js';
 import { DEFAULT_DEPOSIT, depositAmount, formatMoney, viDate } from './money.js';
 import type { EditOrderDto } from './orders.dto.js';
 import { addEvent, itemDto, orderDto } from './orders.map.js';
 import { OrdersService } from './orders.service.js';
 import { assertAvailable } from './order-stock.js';
+import { cleanSupplies, suppliesCharge, suppliesFromDb, suppliesText, supplyNeeds } from './supplies.js';
 
 export const itemsEditable = (s: string) => s === 'pending' || s === 'paid';
 const orderEditable = (s: string) => s !== 'completed' && s !== 'cancelled';
@@ -37,14 +39,13 @@ export class OrderEditService {
       let discountId: string | null = null;
       let items = o.items.map((i) => itemDto(o.id, i));
       let newItems: Awaited<ReturnType<OrdersService['items']>> = [];
+      // Vật dụng kèm đơn đổi cùng sản phẩm (trước khi Bắt đầu làm); không gửi thì giữ nguyên
+      const supplies = canItems && dto.supplies ? await cleanSupplies(tx, dto.supplies) : undefined;
       if (canItems) {
-        await assertAvailable(
-          tx,
-          dto.lines!.map((l) => ({ productId: l.productId, recipe: l.recipe, quantity: l.quantity })),
-          o.id,
-        );
+        await assertAvailable(tx, [...dto.lines!.map((l) => ({ productId: l.productId, recipe: l.recipe, quantity: l.quantity })), ...supplyNeeds(dto.supplies ?? suppliesFromDb(o.supplies))], o.id);
         const d = await this.orders.discount(tx, { code: dto.discountCode, lines: dto.lines!, shippingFee, phone: dto.customer.phone, selfId: o.id, relaxedCode: o.discountCode });
-        subtotal = dto.lines!.reduce((s, l) => s + l.price * l.quantity, 0);
+        // Tạm tính gồm vật dụng có tính tiền khách
+        subtotal = dto.lines!.reduce((s, l) => s + l.price * l.quantity, 0) + suppliesCharge(supplies ?? suppliesFromDb(o.supplies));
         discount = d.amount;
         discountCode = d.code;
         discountId = d.id;
@@ -78,6 +79,7 @@ export class OrderEditService {
       const before = o.items.map((i) => itemDto(o.id, i));
       if (canItems && itemsText(before) !== itemsText(items)) changes.push(`Sản phẩm: ${itemsText(items)}`);
       else if (canItems && JSON.stringify(before.map((i) => [i.price, i.custom, i.recipe])) !== JSON.stringify(items.map((i) => [i.price, i.custom, i.recipe]))) changes.push('Cấu hình sản phẩm');
+      if (supplies && suppliesText(supplies) !== suppliesText(suppliesFromDb(o.supplies))) changes.push(`Vật dụng kèm đơn: ${suppliesText(supplies)}`);
       if ((o.discountCode ?? '') !== (discountCode ?? '')) changes.push(discountCode ? `Mã giảm giá: ${discountCode}` : 'Bỏ mã giảm giá');
       diff('Ghi chú của khách', o.note, next.note, false);
       diff('Ghi chú nội bộ', o.internalNote, next.internalNote, false);
@@ -102,6 +104,7 @@ export class OrderEditService {
           total,
           updatedAt: new Date(),
           ...(canItems && { items: { deleteMany: {}, createMany: { data: newItems } } }),
+          ...(supplies && { supplies: supplies.length ? supplies : Prisma.DbNull }),
         },
       });
       // Chưa thanh toán: khoản đang chờ thu đổi theo tổng mới (cọc theo % lúc tạo đơn)

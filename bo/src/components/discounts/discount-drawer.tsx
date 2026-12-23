@@ -1,5 +1,6 @@
 import { DeleteOutlined, ThunderboltOutlined } from "@ant-design/icons";
 import { App, Button, Col, DatePicker, Drawer, Flex, Form, Grid, Input, InputNumber, Popconfirm, Radio, Row, Segmented, Select, Typography } from "antd";
+import { DrawerFooter, DrawerStatus } from "@/components/drawer-footer";
 import dayjs from "dayjs";
 import { useDeferredValue, useState } from "react";
 import { fromFormValues, toFormValues, type DiscountFormValues } from "@/components/discounts/discount-form";
@@ -18,6 +19,8 @@ import { Performance } from "@/components/discounts/discount-performance";
 // presetCustomerId: mở từ hồ sơ khách (Tạo mã riêng) thì chọn sẵn khách đó
 type Props = { open: boolean; discount?: Discount; api: DiscountsApi; presetCustomerId?: string; onClose: () => void };
 
+// Điện thoại: ba lựa chọn trên một hàng hẹp — nhãn ngắn để không bị cắt "Miễn phí gi…"
+const shortTypeLabels: Record<DiscountType, string> = { percent: "Giảm %", fixed: "Giảm tiền", freeship: "Freeship" };
 const options = <K extends string>(labels: Record<K, string>) => (Object.keys(labels) as K[]).map((value) => ({ value, label: labels[value] }));
 
 // Drawer tạo/sửa mã: phiếu xem trước cập nhật theo form, các khối Mã → Ưu đãi → Điều kiện → Thời gian & giới hạn
@@ -64,37 +67,37 @@ export function DiscountDrawer({ open, discount, api, presetCustomerId, onClose 
       destroyOnHidden
       styles={{ header: { background: "#fff" }, body: { padding: 16 }, footer: { background: "#fff" } }}
       footer={
-        <Flex gap={8} align="center">
-          {discount && (
-            <Popconfirm
-              title={`Xóa mã ${discount.code}?`}
-              description={discount.used ? `Mã đã được dùng ${discount.used} lần — nên tạm dừng thay vì xóa để giữ lịch sử.` : "Không thể hoàn tác."}
-              okText="Xóa"
-              okButtonProps={{ danger: true }}
-              cancelText="Hủy"
-              onConfirm={() => {
-                api.remove(discount.id);
-                message.success(`Đã xóa mã ${discount.code}`);
-                onClose();
-              }}
-            >
-              <Button danger type="text" icon={<DeleteOutlined />}>
-                Xóa
-              </Button>
-            </Popconfirm>
-          )}
-          {dirty && (
-            <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-              Có thay đổi chưa lưu
-            </Typography.Text>
-          )}
-          <Button onClick={requestClose} style={{ marginLeft: "auto" }}>
-            Hủy
-          </Button>
-          <Button type="primary" onClick={() => form.submit()}>
-            {discount ? "Lưu thay đổi" : "Tạo mã"}
-          </Button>
-        </Flex>
+        <DrawerFooter
+          status={dirty && <DrawerStatus>Có thay đổi chưa lưu</DrawerStatus>}
+          start={
+            <>
+              {discount && (
+                <Popconfirm
+                  title={`Xóa mã ${discount.code}?`}
+                  description={discount.used ? `Mã đã được dùng ${discount.used} lần — nên tạm dừng thay vì xóa để giữ lịch sử.` : "Không thể hoàn tác."}
+                  okText="Xóa"
+                  okButtonProps={{ danger: true }}
+                  cancelText="Hủy"
+                  onConfirm={() => {
+                    api.remove(discount.id);
+                    message.success(`Đã xóa mã ${discount.code}`);
+                    onClose();
+                  }}
+                >
+                  <Button danger type="text" icon={<DeleteOutlined />}>
+                    Xóa
+                  </Button>
+                </Popconfirm>
+              )}
+            </>
+          }
+          secondary={<Button onClick={requestClose}>Hủy</Button>}
+          primary={
+            <Button type="primary" onClick={() => form.submit()}>
+              {discount ? "Lưu thay đổi" : "Tạo mã"}
+            </Button>
+          }
+        />
       }
     >
       {ready ? (
@@ -149,7 +152,7 @@ export function DiscountDrawer({ open, discount, api, presetCustomerId, onClose 
 
             <FormSection title="Ưu đãi">
               <Form.Item name="type" style={{ marginBottom: 16 }}>
-                <Segmented<DiscountType> block options={options(typeLabels)} />
+                <Segmented<DiscountType> block options={options(screens.sm === false ? shortTypeLabels : typeLabels)} />
               </Form.Item>
               {type === "percent" && (
                 <Row gutter={16}>

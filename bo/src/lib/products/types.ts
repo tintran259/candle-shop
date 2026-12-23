@@ -1,5 +1,3 @@
-import type { ProductBuild } from "@/lib/products/build";
-
 // Sản phẩm trưng bày: mẫu nến hiện trên web. Gộp các trường của bảng Product bên BE (Prisma)
 // với các thuộc tính lọc mà web đang dùng (danh mục, kích thước).
 // Shop làm theo đơn (2–3 ngày) nên không quản lý tồn kho ở đây.
@@ -38,10 +36,8 @@ export type Product = {
   // Kích thước ghi tự do ("8 × 8 × 9 cm"), trọng lượng (gram) — trang sản phẩm trên web, ảnh báo giá
   dimensions?: string;
   weight?: number;
-  // Công thức để giữ và trừ Kho khi khách đặt — suy ra từ build. Sản phẩm cũ có thể chưa có
+  // Công thức 1 cây để giữ và trừ Kho khi khách đặt (form dựng từ hũ, sáp, tinh dầu… — lib/formula.ts). Sản phẩm cũ có thể chưa có
   recipe?: RecipeLine[];
-  // Dựng từ Kho: hũ, sáp, hương, màu, bấc và phụ kiện (lib/products/build.ts)
-  build?: ProductBuild;
   status: ProductStatus;
   isNew: boolean;
   isFeatured: boolean;

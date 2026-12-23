@@ -9,31 +9,28 @@ import { MovementModal, type ManualMovement } from "@/components/inventory/movem
 import { RestockPanel } from "@/components/inventory/restock-panel";
 import { InventorySkeleton } from "@/components/skeletons";
 import { StatStrip, type PageStat } from "@/components/stat-strip";
-import { useCraftConfig, useCraftDraftConfig } from "@/hooks/use-craft-config";
 import { useInventory } from "@/hooks/use-inventory";
+import { useProducts } from "@/hooks/use-products";
 import { useStockHold } from "@/hooks/use-stock-hold";
 import { applyInventoryFilters, defaultInventoryFilters, matchStatus, statusOrder, type InventoryFilters, type InventoryStatus } from "@/lib/inventory/filters";
 import { lotTotal } from "@/lib/costs";
 import { formatMoneyShort } from "@/lib/format";
-import { materialLevel, materialUsage, movementLabels, unsavedUsage } from "@/lib/inventory/stock";
+import { materialLevel, materialUsage, movementLabels } from "@/lib/inventory/stock";
 import { useDrawerTarget, useOpenParam } from "@/lib/use-open-param";
 import { usePageQuery } from "@/lib/use-page-query";
 import { useTitle } from "@/lib/use-title";
 import { PriceListButton } from "@/components/price-list/price-list-button";
 
-// Kho nguyên liệu của xưởng: số tồn, ngưỡng cảnh báo, phiếu nhập/xuất/kiểm kê.
-// Trang Thủ công chỉ gắn lựa chọn với nguyên liệu ở đây.
+// Kho nguyên liệu của xưởng: số tồn, ngưỡng cảnh báo, phiếu nhập/xuất/kiểm kê. Công thức sản phẩm / đơn chọn nguyên liệu ở đây.
 export function InventoryPage() {
   useTitle("Kho nguyên liệu");
   const { message } = App.useApp();
   const api = useInventory();
   const { held } = useStockHold();
-  const craft = useCraftConfig();
-  const loading = api.loading || craft.loading;
+  const products = useProducts();
+  const loading = api.loading || products.loading;
   const phone = Grid.useBreakpoint().sm === false;
-  const usage = useMemo(() => materialUsage(craft.config), [craft.config]);
-  const draft = useCraftDraftConfig();
-  const unsaved = useMemo(() => unsavedUsage(usage, draft), [usage, draft]);
+  const usage = useMemo(() => materialUsage(products.products, api.materials), [products.products, api.materials]);
   const [filters, setFiltersState] = useState<InventoryFilters>(defaultInventoryFilters);
 
   // Trạng thái lọc nằm trên URL (?status=out) — thông báo trên header link thẳng tới
@@ -82,7 +79,7 @@ export function InventoryPage() {
           <Typography.Title level={3} style={{ marginBottom: phone ? 0 : 4 }}>
             Kho nguyên liệu
           </Typography.Title>
-          {!phone && <Typography.Text type="secondary">Tồn kho của xưởng — lựa chọn trên trang Thủ công trừ kho theo nguyên liệu gắn kèm.</Typography.Text>}
+          {!phone && <Typography.Text type="secondary">Tồn kho của xưởng — đơn hàng giữ và trừ Kho theo công thức của sản phẩm và nến theo yêu cầu.</Typography.Text>}
         </div>
         <Flex gap={8} wrap className="page-actions">
           <Popconfirm title="Khôi phục dữ liệu mẫu?" description="Số tồn và lịch sử kho trên trình duyệt này sẽ mất." okText="Khôi phục" cancelText="Hủy" onConfirm={api.reset}>
@@ -110,10 +107,10 @@ export function InventoryPage() {
 
       <Card styles={{ body: { padding: 12 } }}>
         {items.length ? (
-          <MaterialTable items={items} usage={usage} unsaved={unsaved} held={held} pagination={pagination} onOpen={setOpenId} onReceive={setMoving} />
+          <MaterialTable items={items} usage={usage} held={held} pagination={pagination} onOpen={setOpenId} onReceive={setMoving} />
         ) : !materials.length ? (
           // Kho trống khác với lọc không ra kết quả — hướng admin thêm nguyên liệu đầu tiên
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Kho chưa có nguyên liệu nào. Thêm sáp, tinh dầu, hũ… để gắn vào các lựa chọn trên trang Thủ công.">
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Kho chưa có nguyên liệu nào. Thêm sáp, tinh dầu, hũ… để dựng công thức sản phẩm.">
             <Button type="primary" icon={<PlusOutlined />} onClick={() => setOpenId("new")}>
               Thêm nguyên liệu đầu tiên
             </Button>
@@ -137,7 +134,6 @@ export function InventoryPage() {
         open={openId !== null && (openId === "new" || !!current)}
         material={current}
         usage={current ? (usage.get(current.id) ?? []) : []}
-        unsaved={current ? (unsaved.get(current.id) ?? []) : []}
         api={api}
         onClose={() => setOpenId(null)}
       />

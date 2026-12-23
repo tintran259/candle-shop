@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { api } from "@/lib/api";
-import { uploadImages } from "@/lib/craft/image";
+import { uploadImages } from "@/lib/image";
 import { uploadVideo } from "@/lib/site-theme/video";
 import { createLocalStore, useLocalStore } from "@/lib/local-store";
 import { compact, DEFAULT_THEME, defaultTheme, type SiteTheme, type ThemeContent } from "@/lib/site-theme/types";

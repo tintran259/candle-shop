@@ -22,7 +22,6 @@ describe("mapBackup", () => {
     expect(data.movements).toHaveLength(inv.movements.length);
     expect(data.categories.length).toBeGreaterThanOrEqual(raw("bo-categories-v1").length);
     expect(data.cancelled).toHaveLength(raw("bo-cancelled-products-v4").length);
-    expect(data.craft.map((c) => c.id)).toEqual(["saved"]);
     expect(warnings).toEqual([]);
   });
 

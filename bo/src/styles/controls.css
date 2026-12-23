@@ -26,3 +26,8 @@
   width: var(--btn-h);
   padding-inline: 0;
 }
+
+/* Dấu ✓ của lựa chọn đã chọn (ô chọn nhiều): cách chữ / số tồn bên trái, không dính sát */
+.ant-select-item-option-state {
+  margin-inline-start: 8px;
+}

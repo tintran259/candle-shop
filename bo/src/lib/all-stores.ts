@@ -3,7 +3,6 @@ import "@/hooks/use-cancelled-products";
 import "@/hooks/use-categories";
 import "@/hooks/use-color-mix";
 import "@/hooks/use-concepts";
-import "@/hooks/use-craft-config";
 import "@/hooks/use-customers";
 import "@/hooks/use-discounts";
 import "@/hooks/use-inventory";

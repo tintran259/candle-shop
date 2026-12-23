@@ -33,18 +33,26 @@ Mỗi việc chỉ có một chỗ làm, để không nhầm giữa "sửa thôn
 - Nguyên liệu **không theo dõi tồn** không có phiếu nhập, nên ô **Giá nhập** ("Mua … giá …") nằm ngay trong phần cài đặt.
 - **Phiếu gõ dở:** đã nhập số lượng trong thẻ tồn kho mà chưa bấm Ghi nhận thì **Lưu thông tin** bị chặn kèm nhắc. Đóng drawer thì hỏi "Bỏ phiếu kho chưa ghi nhận?".
 
-Hũ và nắp: mỗi dung tích là một nguyên liệu riêng. Màu nhuộm tính theo ml. Sáp pha trộn không còn dùng ở Thủ công, nguyên liệu vẫn còn trong Kho để admin tự quyết định.
+Hũ và nắp: mỗi dung tích là một nguyên liệu riêng. Màu nhuộm tính theo ml.
 
-**Hũ:** nguyên liệu loại **Hũ & nắp** có thêm ô **Loại hũ** (gợi ý từ các loại đã có) và **Dung tích** (ml, bắt buộc khi có Loại hũ). Điền hai ô thì tên tự gợi ý "Hũ thạch cao 150ml" (đã sửa tên thì không ghi đè). Các mã cùng Loại hũ là các cỡ của một hũ ở [Thủ công](./craft.md#hũ-và-kích-thước). Nắp để trống Loại hũ. Hũ tự sản xuất (vd hũ thạch cao làm từ thạch cao) cũng điền như vậy.
+**Hũ:** nguyên liệu loại **Hũ & nắp** có thêm ô **Loại hũ** (gợi ý từ các loại đã có) và **Dung tích** (ml, bắt buộc khi có Loại hũ). Điền hai ô thì tên tự gợi ý "Hũ thạch cao 150ml" (đã sửa tên thì không ghi đè). Các mã cùng Loại hũ là các cỡ của một hũ. Nắp để trống Loại hũ. Hũ tự sản xuất (vd hũ thạch cao làm từ thạch cao) cũng điền như vậy. Chỉ nguyên liệu có Loại hũ + Dung tích mới hiện ở ô **Hũ** của [Công thức](./products.md#công-thức); nắp chọn ở Nguyên liệu khác.
+
+### Hũ: Sáp đổ, Giờ cháy
+
+Hũ (có Loại hũ + Dung tích) có thêm hai ô, chuyển từ trang Thủ công cũ sang (migration `drop_craft` chép số đã có):
+
+- **Sáp đổ** (g): lượng sáp cho 1 hũ. Để trống thì 80% dung tích (1 ml ≈ 1 g), ô hiện số này làm gợi ý. Công thức sản phẩm / nến theo yêu cầu chọn hũ thì Gram sáp tự điền theo số này.
+- **Giờ cháy** (giờ): đã đo. Sản phẩm để trống Thời gian cháy thì lấy số này.
+- Nắp, hoặc bỏ Loại hũ / Dung tích, thì BE bỏ hai số này (`Material.fill`, `Material.burnHours`).
 
 ## Trang danh sách
 
 - **Thẻ thống kê:** Nguyên liệu (kèm giá trị tồn kho), Sắp hết, Hết hàng, Chưa dùng.
-- **Khối Cần nhập thêm:** nguyên liệu hết hoặc sắp hết, kèm bước đang dùng.
+- **Khối Cần nhập thêm:** nguyên liệu hết hoặc sắp hết, kèm số sản phẩm đang dùng.
 - **Bộ lọc:** trạng thái, tìm theo tên hoặc mã không dấu, loại.
 - **Sắp xếp:** cần nhập trước, tên A–Z, mới cập nhật.
-- **Bảng:** tồn kho kèm thanh mức, **giá bình quân**, ngưỡng, nơi dùng trên web, cập nhật, nút **+** nhập nhanh.
-- **Dùng trên web** tính theo cấu hình Thủ công **đã lưu** (bản web đang dùng). Lựa chọn mới gắn trong **bản nháp** Thủ công mà chưa bấm Lưu thay đổi: bảng ghi nhãn vàng **Chưa lưu** (rê chuột xem bước, lựa chọn); chi tiết nguyên liệu vẫn ghi "Dùng trên web (0)" kèm cảnh báo "Đã gắn N lựa chọn trong bản nháp Thủ công nhưng chưa lưu", link sang trang Thủ công và danh sách lựa chọn đó có nhãn Chưa lưu.
+- **Bảng:** tồn kho kèm thanh mức, **giá bình quân**, ngưỡng, **Dùng trong sản phẩm** ("N sản phẩm", rê chuột xem tên; "Chưa dùng"), cập nhật, nút **+** nhập nhanh.
+- **Dùng trong sản phẩm** tính từ công thức (`recipe`) của sản phẩm trưng bày + nguyên liệu Sản xuất dùng nó (`materialUsage` ở `lib/inventory/stock.ts`). Chi tiết nguyên liệu có mục "Dùng trong sản phẩm (N)" (hiện 5, **Xem thêm N** để mở hết), bấm tên mở sản phẩm. Mục **Lịch sử kho** chỉ hiện 5 phiếu gần nhất + link **Xem tất cả N phiếu** sang [Phiếu kho](./stock-movements.md) đã lọc sẵn nguyên liệu (`/stock-movements?material=<id>`) — drawer không bị dài. Tab **Chưa dùng trong sản phẩm** lọc nguyên liệu chưa sản phẩm nào dùng. Xóa nguyên liệu đang dùng thì cảnh báo số sản phẩm.
 - **Giá bình quân** trên bảng: nguyên liệu tính theo gram hiện giá **100 g** (giá 1 g thường lẻ, khó đọc), ml và cái hiện giá 1 đơn vị. Vd sáp đậu nành 90 ₫/g hiện "9.000 ₫ / 100 g". Chưa có giá thì ghi "Chưa có giá".
 - **Phiếu kho:** không hiện trên trang này; xem ở trang [Phiếu kho](./stock-movements.md) (mục con dưới Kho nguyên liệu trên sidebar) hoặc lịch sử trong drawer từng nguyên liệu.
 
@@ -56,7 +64,7 @@ Hũ và nắp: mỗi dung tích là một nguyên liệu riêng. Màu nhuộm t�
 | Sản xuất | Admin, khi thêm thành phẩm hoặc tab Sản xuất | Cộng thành phẩm, trừ từng nguyên liệu theo công thức, chung một mã mẻ. Xem mục Sản xuất |
 | Xuất / hao hụt | Admin | Trừ tồn, không cho xuất quá số đang có |
 | Kiểm kê | Admin | Đặt lại theo số đếm thực tế |
-| Theo đơn hàng | Tự động khi Bắt đầu làm | Trừ nguyên liệu của nến tự phối và nến có sẵn có công thức |
+| Theo đơn hàng | Tự động khi Bắt đầu làm | Trừ nguyên liệu của nến theo yêu cầu và nến có sẵn có công thức |
 | Nhập thêm "Hoàn kho do hủy đơn" | Tự động khi hủy đơn Đang làm, chọn Chưa làm | Hoàn đúng lượng đã trừ, cả nến có sẵn |
 | Nhập thêm "Tồn ban đầu" | Tự động khi tạo nguyên liệu có tồn | Ghi nhận số đầu kỳ, kèm tiền mua nếu tạo ở Kho |
 | Sửa giá nhập | Admin, nút Sửa giá trên thẻ tồn kho | Đổi giá bình quân, không đổi số tồn. Lịch sử ghi giá mới và giá trước đó |
@@ -82,16 +90,16 @@ Không sửa, không xóa phiếu. Ghi sai thì ghi phiếu ngược lại.
 - **Thêm nguyên liệu** luôn có ô **Tổng tiền đã trả** cạnh ô Tồn ban đầu, vì lần nhập đầu đã biết giá. Có tồn thì bắt buộc (hoặc Không mất tiền). Hệ thống ra giá nhập ban đầu, vd 5.000 g giá 300.000 ₫ = 60 ₫/g, và ghi tiền vào phiếu "Tồn ban đầu". Chưa có hàng thì để trống, giá có từ phiếu Nhập thêm đầu tiên. Ghi tiền mà tồn 0 thì báo "Nhập tồn ban đầu để chia ra giá mỗi đơn vị". Lỗi chỉ báo khi bấm Thêm vào kho, không báo lúc đang gõ.
 - **Sửa giá** chỉ dùng khi giá đang sai (nhập nhầm tiền lô) hoặc chưa có giá. Ghi theo lần mua: "Mua **5** **kg** giá **300.000 ₫**", hệ thống tự ra **60 ₫/g**. Mua theo kg hoặc g (sáp), lít hoặc ml (tinh dầu, màu), cái (hũ, bấc…). Giá đang có hiện lại theo 1 kg, 1 lít hoặc 1 cái. Mỗi lần sửa ghi một dòng "Sửa giá nhập" trong lịch sử.
 - Lịch sử kho hiện tiền lô và giá lô của từng phiếu nhập, "Không mất tiền" với hàng tặng.
-- Nguyên liệu tạo nhanh từ trang Thủ công (kèm tồn ban đầu) chưa có giá. Thẻ tồn kho hiện "Chưa có giá nhập" kèm nút **Đặt giá**.
+- Nguyên liệu chưa có giá: thẻ tồn kho hiện "Chưa có giá nhập" kèm nút **Đặt giá**.
 - **Giá trị tồn kho** = tồn × giá nhập của các nguyên liệu có theo dõi tồn và có giá.
-- Giá nhập dùng tính giá vốn ở chi tiết đơn, cột Giá vốn tối thiểu ở [Thủ công](./craft.md#giá-bán-và-giá-vốn), form Sản phẩm trưng bày, popup Tự phối nến và thẻ Lãi gộp trên Dashboard.
+- Giá nhập dùng tính giá vốn ở chi tiết đơn, form Sản phẩm trưng bày, popup Nến theo yêu cầu và thẻ Lãi gộp trên Dashboard.
 - Dữ liệu cũ chưa có giá nhập được điền giá mẫu theo mã nguyên liệu. Giá mẫu chỉ để tham khảo, cần sửa theo giá thật của xưởng.
 
 ## Sản xuất
 
 Thành phẩm xưởng tự làm từ nguyên liệu khác trong Kho, vd hũ gốm làm từ thạch cao và màu pha thạch cao.
 
-- **Ảnh nguyên liệu:** khối **Ảnh** dưới Thông tin (giống ô ảnh sản phẩm: chọn ảnh chỉ nén + xem trước, có nút [Chỉnh ảnh](products.md#chỉnh-ảnh), bấm Lưu mới tải lên kho ảnh). Lựa chọn Thủ công gắn nguyên liệu này có thể **dùng lại** ảnh (xem [Thủ công](craft.md)) — chỉ chép sang, sửa ảnh ở Thủ công không đổi ảnh nguyên liệu và ngược lại.
+- **Ảnh nguyên liệu:** khối **Ảnh** dưới Thông tin (giống ô ảnh sản phẩm: chọn ảnh chỉ nén + xem trước, có nút [Chỉnh ảnh](products.md#chỉnh-ảnh), bấm Lưu mới tải lên kho ảnh).
 - **Nguồn:** drawer nguyên liệu có hai thẻ chọn **Nguyên liệu** (mua về) hoặc **Sản xuất** (thẻ đang chọn viền + nền nhạt, nút tròn bên phải). Chọn Sản xuất thì hiện phần **Sản xuất từ**: nguyên liệu và lượng cho 1 đơn vị, vd Hũ gốm 150ml = 350 g thạch cao + 2 ml màu. Ô chọn hiện số đang có của từng nguyên liệu. Không chọn được chính nó, hoặc thứ đang được làm từ nó.
 - **Thêm thành phẩm mới:** thay cho Tồn ban đầu và Tổng tiền đã trả là **Số lượng sản xuất** (cũng là tồn ban đầu) và **Giá**. Hệ thống nhân định mức ra lượng cần, vd làm 20 hũ thì hiện "Thạch cao: trừ 7.000 g · còn 12.000".
 - **Bấm Thêm vào kho:** trừ từng nguyên liệu, mỗi nguyên liệu một phiếu Sản xuất "Làm Hũ gốm 150ml · 20 cái". Cộng thành phẩm bằng phiếu Sản xuất "Mẻ đầu tiên". Các phiếu chung một mã mẻ `SX-…`. Để số lượng 0 thì chỉ lưu công thức, làm sau.
@@ -105,25 +113,25 @@ Thành phẩm xưởng tự làm từ nguyên liệu khác trong Kho, vd hũ g�
 - Bảng kho ghi "Tự sản xuất" dưới tên. Xóa một nguyên liệu đang dùng để sản xuất thì cảnh báo tên thành phẩm.
 - **Đã dùng bao nhiêu thạch cao để làm hũ:** xem các phiếu Sản xuất (số âm) trong lịch sử kho của thạch cao, mỗi phiếu ghi làm thành phẩm nào, bao nhiêu cái, mã mẻ.
 
-## Lượng tiêu hao mỗi hũ
+## Lượng tiêu hao mỗi cây
 
-| Nguyên liệu | Công thức |
+Theo [Công thức](./products.md#công-thức) của sản phẩm, hoặc công thức lưu trên dòng nến theo yêu cầu của đơn:
+
+| Nguyên liệu | Lượng |
 |---|---|
-| Hũ, nắp, phụ kiện | 1 cái |
-| Sáp, màu, trang trí theo khối lượng | Lượng sáp × hệ số của bước. Màu nhuộm tính theo ml, mặc định 1 ml cho 100 g sáp |
-| Tinh dầu | Lượng sáp × tỉ lệ tinh dầu × tỉ lệ phối, tỉ lệ tinh dầu mặc định 8% (Thủ công › Mùi hương › Cài đặt) |
+| Hũ | 1 cái |
+| Sáp | Gram sáp (mặc định Sáp đổ của hũ) × % từng loại |
+| Tinh dầu | Gram sáp × tỉ lệ tinh dầu (mặc định 8%) × % từng mùi |
+| Nguyên liệu khác (bấc, nắp, màu, trang trí, bao bì…) | Lượng nhập tay cho 1 cây |
 
-Làm tròn lên tới 0,1 g / ml (9,6 ml giữ 9,6). Mọi ô lượng tính theo g / ml (tồn ban đầu, phiếu nhập / xuất / kiểm kê, sản xuất, ngưỡng báo hết, công thức, Lượng cho 1 hũ) nhận 1 chữ số lẻ, vd 2,5 ml; tính theo cái vẫn là số nguyên. Nhiều dòng dùng chung nguyên liệu thì cộng lại. Chọn nhiều loại sáp hoặc màu thì chia đều cho số loại.
-
-Đây là lượng mặc định. Admin điền lượng khác ở popup Tự phối nến thì trừ theo số đã điền. Nến có sẵn trừ theo công thức của sản phẩm.
+Làm tròn tới 0,1 g / ml (9,6 ml giữ 9,6). Mọi ô lượng tính theo g / ml (tồn ban đầu, phiếu nhập / xuất / kiểm kê, sản xuất, ngưỡng báo hết, công thức) nhận 1 chữ số lẻ, vd 2,5 ml; tính theo cái vẫn là số nguyên. Nhiều dòng dùng chung nguyên liệu thì cộng lại.
 
 ## Giữ nguyên liệu
 
-Đơn Đã thanh toán giữ nguyên liệu cho tới khi Bắt đầu làm hoặc hủy. Số tồn không đổi, cột Tồn kho hiện thêm "Đang giữ … · Dùng được …". Tạo đơn mới chỉ dùng được phần còn lại. Mức Hết hàng, Sắp hết và trang Thủ công vẫn tính theo tồn thực tế.
+Đơn Đã thanh toán giữ nguyên liệu cho tới khi Bắt đầu làm hoặc hủy. Số tồn không đổi, cột Tồn kho hiện thêm "Đang giữ … · Dùng được …". Tạo đơn mới chỉ dùng được phần còn lại. Mức Hết hàng, Sắp hết vẫn tính theo tồn thực tế.
 
 ## Liên kết trang khác
 
-- **Thủ công:** hết nguyên liệu thì lựa chọn bị khóa.
 - **Tạo đơn:** kiểm tra đủ nguyên liệu cho cả đơn, tính trên số dùng được.
 - **Đơn hàng:** giữ khi nhận cọc hoặc đủ tiền, trừ khi Bắt đầu làm, thiếu thì chặn.
 - **Sản phẩm trưng bày:** công thức từng sản phẩm trỏ tới nguyên liệu trong Kho.
@@ -143,7 +151,7 @@ Cách chạy và độ phủ chung ở [testing.md](../testing.md).
 - `workshop-cost`: Sửa giá theo lần mua (kg, g) tự chia ra giá mỗi gram, tổng tiền lô ở phiếu Nhập thêm và Phiếu kho tự ra giá lô và tính lại bình quân, lịch sử ghi tiền lô, giá trị tồn kho.
 - `logic/costs-capacity`: chia tổng tiền ra giá mỗi đơn vị, quy đổi kg/lít, điền lại theo 1 kg, tiền lô bắt buộc hoặc Không mất tiền, xem trước giá lô và bình quân, giá nhập bình quân, tiền nguyên liệu và nguyên liệu chưa có giá.
 - `inventory`: thêm nguyên liệu (chặn khi có tồn ban đầu mà chưa ghi tiền mua, tự ra giá mỗi gam, hàng không mất tiền, tồn 0 chưa có giá), đơn vị, ngưỡng mặc định, nhập (chặn thiếu tiền lô, giá từ lô đầu tiên), xuất (chặn quá tồn), kiểm kê, nhập nhanh từ bảng (chặn thiếu tiền lô, bình quân tính cả hàng tặng), tìm không dấu, lọc, sửa mã nội bộ không đụng giá.
-- `inventory-ui`: lọc Hết hàng và Chưa dùng từ đường dẫn, sắp xếp tên, nhập thêm hiện ở trang Phiếu kho, lựa chọn đang dùng nguyên liệu, hũ theo từng cỡ ở Thủ công, nguyên liệu không theo dõi tồn (sửa giá trong form, không có phiếu), Nhập thêm thiếu tiền lô bị chặn và Không mất tiền, ô Tổng tiền đã trả luôn hiện khi thêm nguyên liệu (có tồn thì bắt buộc, chưa bấm lưu thì chưa báo đỏ, tự ra giá mỗi gam), tồn 0 mà ghi tiền thì báo và hết báo khi ghi số tồn, để trống thì tạo chưa có giá, form nguyên liệu đã có không có ô giá kiểu mua hàng và Sửa giá ghi lịch sử, Lưu thông tin sau khi nhập kho giữ giá bình quân mới, phiếu gõ dở chặn lưu và hỏi khi đóng.
+- `inventory-ui`: lọc Hết hàng và Chưa dùng trong sản phẩm từ đường dẫn, sắp xếp tên, nhập thêm hiện ở trang Phiếu kho, mục Dùng trong sản phẩm (bấm mở sản phẩm, bảng đếm số sản phẩm), hũ lưu Sáp đổ + Giờ cháy (nắp không có), nguyên liệu không theo dõi tồn (sửa giá trong form, không có phiếu), Nhập thêm thiếu tiền lô bị chặn và Không mất tiền, ô Tổng tiền đã trả luôn hiện khi thêm nguyên liệu (có tồn thì bắt buộc, chưa bấm lưu thì chưa báo đỏ, tự ra giá mỗi gam), tồn 0 mà ghi tiền thì báo và hết báo khi ghi số tồn, để trống thì tạo chưa có giá, form nguyên liệu đã có không có ô giá kiểu mua hàng và Sửa giá ghi lịch sử, Lưu thông tin sau khi nhập kho giữ giá bình quân mới, phiếu gõ dở chặn lưu và hỏi khi đóng.
 - `logic/inventory`: mức tồn, phiếu kho, bộ lọc gồm Không theo dõi và Chưa dùng, 3 cách sắp xếp.
 - Giữ nguyên liệu (Đang giữ, Dùng được) ở `orders-decisions` và `logic/products`.
 

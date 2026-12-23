@@ -8,7 +8,7 @@ import { ThemeForm } from "@/components/site-theme/theme-form";
 import { SettingsSkeleton } from "@/components/skeletons";
 import { useConcepts } from "@/hooks/use-concepts";
 import { useSiteThemes } from "@/hooks/use-site-themes";
-import { uploadError } from "@/lib/craft/image";
+import { uploadError } from "@/lib/image";
 import { seasonLabels, seasonOf } from "@/lib/products/concepts";
 import { scheduleText, themeState } from "@/lib/site-theme/schedule";
 import { compact, heldConcepts, LIMITS, merged, type BaseTheme, type ThemeContent } from "@/lib/site-theme/types";

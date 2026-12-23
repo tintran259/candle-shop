@@ -4,7 +4,7 @@ import { useConcepts } from "@/hooks/use-concepts";
 import { useProducts } from "@/hooks/use-products";
 import { PreviewEffect } from "@/components/site-theme/preview-effect";
 import { PreviewBlocks } from "@/components/site-theme/preview-blocks";
-import { imageUrl } from "@/lib/craft/image";
+import { imageUrl } from "@/lib/image";
 import { blockDefaults } from "@/lib/site-theme/blocks";
 import { formatMoney } from "@/lib/format";
 import { outOfSeason } from "@/lib/products/concepts";

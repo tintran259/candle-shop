@@ -1,64 +1,31 @@
-// Chỗ có thể bán lỗ âm thầm: phụ thu nắp, ô nhập / tuỳ chọn thêm, sản phẩm sau khi giá nhập đổi, mã giảm giá trên đơn, cọc đơn nhỏ
-// (docs/pages/craft.md#giá-bán-và-giá-vốn, docs/pages/products.md#giá-vốn, docs/pages/orders.md#giá-vốn)
+// Chỗ có thể bán lỗ âm thầm: nến theo yêu cầu giá nhập tay, sản phẩm sau khi giá nhập đổi, mã giảm giá trên đơn, cọc đơn nhỏ
+// (docs/pages/products.md#giá-vốn, docs/pages/orders.md#giá-vốn)
 import { expect, test } from "@playwright/test";
-import { defaultCraftConfig as config } from "@/lib/craft/default-config";
-import { belowCost, depositCheck, depositLoss, inputsChecks, itemCheck, lidCheck, lowMargin, suggestFullPrice } from "@/lib/craft/pricing";
-import { emptySelection, materialNeeds, type CraftSelection } from "@/lib/craft/selection";
-import { validateSelection } from "@/lib/craft/validate";
-import type { InputsStep, VesselOption, VesselStep } from "@/lib/craft/types";
 import { mockInventory } from "@/lib/inventory/mock";
 import { toMap } from "@/lib/inventory/stock";
 import { depositAmount, goodsCheck, orderTotals } from "@/lib/orders/create";
+import { belowCost, depositCheck, depositLoss, lowMargin, priceCheck, suggestFullPrice, suggestPrice } from "@/lib/pricing";
 import { applyFilters, defaultFilters } from "@/lib/products/filters";
 import { productPriceCheck, productsToReview } from "@/lib/products/pricing";
 import { sampleProducts } from "@/lib/products/sample";
 
-// Giá nhập mẫu: nắp thiếc 5.000 ₫, nắp gốm 12.000 ₫, hộp quà 25.000 ₫, nhãn decal 1.500 ₫
 const map = toMap(mockInventory.materials);
-const vessel = config.steps.find((s) => s.kind === "vessel") as VesselStep;
-const jar = (id: string) => vessel.options.find((o) => o.id === id) as VesselOption;
-const inputs = config.steps.find((s) => s.kind === "inputs") as InputsStep;
-
-test.describe("Nắp: phụ thu nắp ≥ giá vốn mã nắp", () => {
-  test("Hũ thiếc nắp 0 ₫ mà vốn 5.000 ₫ → thấp hơn vốn; nắp gốm 25.000 ₫ vốn 12.000 ₫ → lãi 52%", () => {
-    const tin = lidCheck(jar("tin"), map)!;
-    expect(tin).toMatchObject({ price: 0, floor: 5_000 });
-    expect(belowCost(tin)).toBe(true);
-    const ceramic = lidCheck(jar("ceramic"), map)!;
-    expect(ceramic).toMatchObject({ price: 25_000, floor: 12_000 });
-    expect(belowCost(ceramic)).toBe(false);
-    expect(Math.round(ceramic.margin! * 100)).toBe(52);
-  });
-  test("Lấy cỡ có nắp đắt nhất; hũ không nắp hoặc nắp không theo dõi tồn thì bỏ qua", () => {
-    const ceramic = jar("ceramic");
-    const sizes = ceramic.sizes.map((s, i) => (i === 1 ? { ...s, lidMaterialId: "box-gift" } : s));
-    expect(lidCheck({ ...ceramic, sizes }, map)).toMatchObject({ floor: 25_000, size: { id: sizes[1].id } });
-    expect(lidCheck({ ...ceramic, lid: null }, map)).toBeNull();
-    expect(lidCheck({ ...ceramic, sizes: ceramic.sizes.map((s) => ({ ...s, lidMaterialId: undefined })) }, map)).toBeNull();
-  });
-});
-
-test.describe("Cá nhân hóa: ô nhập và tuỳ chọn thêm gắn nguyên liệu", () => {
-  test("Hộp quà 75.000 ₫ so với vốn 25.000 ₫; in nhãn 25.000 ₫ so với nhãn decal 1.500 ₫; ô không gắn nguyên liệu thì bỏ qua", () => {
-    expect(inputsChecks(inputs, map).map((x) => [x.id, x.check.price, x.check.floor])).toEqual([
-      ["labelText", 25_000, 1_500],
-      ["giftBox", 75_000, 25_000],
-    ]);
-    expect(itemCheck(20_000, "box-gift", map)).toMatchObject({ price: 20_000, floor: 25_000 });
-    expect(belowCost(itemCheck(20_000, "box-gift", map)!)).toBe(true);
-    expect(itemCheck(20_000, undefined, map)).toBeNull();
-  });
-  test("Khách nhập chữ in nhãn thì trừ 1 nhãn decal; bỏ trống thì không trừ; hết nhãn thì báo", () => {
-    const sel = (text: string): CraftSelection => ({ personalization: { kind: "inputs", values: { labelText: text }, addons: [] } });
-    const base = emptySelection(config);
-    expect(materialNeeds(config, { ...base, ...sel("Mai") }, map).get("label-decal")).toBe(1);
-    expect(materialNeeds(config, { ...base, ...sel("  ") }, map).has("label-decal")).toBe(false);
-    const out = toMap(mockInventory.materials.map((m) => (m.id === "label-decal" ? { ...m, stock: 0 } : m)));
-    expect(validateSelection(config, { ...base, ...sel("Mai") }, out).map((i) => i.message)).toContain("Chữ in trên nhãn: nguyên liệu đã hết.");
-  });
-});
-
 const review50 = { minMargin: 50, depositPercent: 50, shipping: 30_000 };
+
+test.describe("Nến theo yêu cầu: giá nhập tay so với giá vốn công thức", () => {
+  test("Giá gợi ý = vốn × hệ số, ít nhất đủ lãi tối thiểu, làm tròn lên 5.000 ₫", () => {
+    expect(suggestPrice(60_000, { priceMarkup: 2.5, minMargin: 50 })).toBe(150_000);
+    // Hệ số thấp hơn mức lãi: 60.000 / (1 − 0,7) = 200.000
+    expect(suggestPrice(60_000, { priceMarkup: 2, minMargin: 70 })).toBe(200_000);
+    expect(suggestPrice(61_000, { priceMarkup: 2.5, minMargin: 0 })).toBe(155_000);
+  });
+  test("Giá thấp hơn vốn / lãi dưới mức thì báo; thiếu giá nhập thì vốn chưa đủ", () => {
+    expect(belowCost(priceCheck(50_000, 60_000, []))).toBe(true);
+    expect(lowMargin(priceCheck(100_000, 60_000, []), 50)).toBe(true);
+    expect(lowMargin(priceCheck(150_000, 60_000, []), 50)).toBe(false);
+    expect(priceCheck(150_000, 60_000, []).margin).toBeCloseTo(0.6);
+  });
+});
 
 test.describe("Khách chỉ cọc rồi không nhận hàng", () => {
   const s = { priceMarkup: 2.5, minMargin: 50, depositPercent: 50, shipping: 30_000 };

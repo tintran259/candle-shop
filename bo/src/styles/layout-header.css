@@ -138,3 +138,23 @@
     display: none !important;
   }
 }
+
+/* Số trên menu trái (đơn cần xử lý, nguyên liệu hết hàng, lời nhắn chưa xử lý): viên thuốc trắng chữ nâu đậm trên nền mocha —
+   không dùng chấm đỏ có viền trắng mặc định (lệch tâm, viền chói trên nền tối) */
+.app-sider .nav-badge .ant-badge-count {
+  min-width: 22px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #fff;
+  color: #7a3f17;
+  box-shadow: none;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.app-sider .nav-badge .ant-scroll-number-only,
+.app-sider .nav-badge .ant-scroll-number-only-unit {
+  height: 20px;
+  line-height: 20px;
+}

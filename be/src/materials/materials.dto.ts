@@ -12,13 +12,23 @@ export class RecipeLineDto {
   @IsNumber() @Min(0.01) @Max(1_000_000) quantity: number;
 }
 
+// Vật dụng kèm đơn: price có = tính tiền khách (giá 1 đơn vị), không có = tặng
+export class SupplyDto extends RecipeLineDto {
+  @IsOptional() @IsInt() @Min(0) @Max(100_000_000) price?: number;
+}
+
 class MaterialFields {
   @IsOptional() @IsString() @MaxLength(30) sku?: string;
   @IsOptional() @IsString() @MaxLength(60) jarType?: string;
   // null = bỏ dung tích
   @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(1) @Max(100_000) capacity?: number | null;
+  // Hũ: gram sáp đổ, giờ cháy đã đo. null = bỏ
+  @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(1) @Max(100_000) fill?: number | null;
+  @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(1) @Max(10_000) burnHours?: number | null;
   // Giá nhập bình quân: chỉ sửa thẳng được khi không theo dõi tồn (theo dõi tồn thì đổi qua phiếu nhập / Sửa giá). null = chưa có giá
   @IsOptional() @ValidateIf((_, v) => v !== null) @IsNumber() @Min(0) unitCost?: number | null;
+  // Giá bán 1 đơn vị khi bán kèm đơn (vật dụng kèm đơn Tính tiền khách). null = bỏ
+  @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(0) @Max(100_000_000) salePrice?: number | null;
   // Xưởng tự sản xuất: định mức cho 1 đơn vị. [] = nguyên liệu mua về
   @IsOptional() @ValidateNested({ each: true }) @Type(() => RecipeLineDto) recipe?: RecipeLineDto[];
   @IsOptional() @IsString() @MaxLength(30) swatch?: string;

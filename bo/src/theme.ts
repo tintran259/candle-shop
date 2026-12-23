@@ -71,6 +71,12 @@ export const theme: ThemeConfig = {
     // Rãnh đậm hơn nền trang / drawer (#f6f6f3) một chút — trước đây trùng màu nên chỉ thấy viên trắng, mất viền ngoài
     Segmented: { itemSelectedBg: "#fff", trackBg: "#ebe9e3", borderRadius: 999, borderRadiusSM: 999 },
     Progress: { remainingColor: brand.page },
+    // Danh sách thả xuống: bo góc đồng tâm — khung 12 = lựa chọn 8 + khoảng cách mép 4 (khung dùng bo của thẻ 20 thì góc lựa chọn lệch khỏi góc khung)
+    Select: { borderRadiusLG: radius.inner, borderRadiusSM: 8 },
+    TreeSelect: { borderRadiusLG: radius.inner, borderRadiusSM: 8 },
+    Cascader: { borderRadiusLG: radius.inner, borderRadiusSM: 8 },
+    Dropdown: { borderRadiusLG: radius.inner, borderRadiusSM: 8 },
+    DatePicker: { borderRadiusLG: radius.inner },
     // Khung thông báo: một kiểu cho mọi nơi (styles/alerts.css)
     Alert: { withDescriptionPadding: "12px 16px", defaultPadding: "8px 12px", withDescriptionIconSize: 18 },
   },

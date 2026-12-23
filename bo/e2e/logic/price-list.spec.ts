@@ -30,13 +30,12 @@ test("Sản phẩm: chỉ đang bán, theo thứ tự danh mục rồi tên, mô
   expect(sized.rows[0].meta).toContain("8 × 8 × 9 cm");
 });
 
-test("Nguyên liệu bán lại: giá nhập × kg / 100 ml / cái + % lời; bỏ chưa có giá, nháp; không có giá nhập trong kết quả", () => {
+test("Nguyên liệu bán lại: giá nhập × kg / 100 ml / cái + % lời; bỏ chưa có giá; không có giá nhập trong kết quả", () => {
   const materials = [
     mat({ id: "soy", name: "Sáp đậu nành", unit: "g", unitCost: 90 }), // 90 ₫/g → 90.000 ₫/kg
     mat({ id: "oil", name: "Tinh dầu", category: "fragrance", unit: "ml", unitCost: 1500 }), // 150.000 ₫/100 ml
     mat({ id: "jar", name: "Hũ", category: "vessel", unit: "pcs", unitCost: 35_000, capacity: 200 }),
     mat({ id: "free", name: "Chưa giá", unitCost: undefined }),
-    mat({ id: "draft", name: "Nháp", unitCost: 50, draft: true }),
     mat({ id: "wick", name: "Bấc", category: "wick", unit: "pcs", unitCost: 1000 }),
   ];
   const secs = materialSections(materials, ["wax", "fragrance", "vessel"], 30, 20);
@@ -125,8 +124,8 @@ test("Concept lên đầu: mỗi concept một phần (thứ tự trang Concept,
 
 test("Cảnh báo nguyên liệu: % lời không bù đủ % chiết khấu → giá sỉ thấp hơn giá nhập; % lời tối thiểu để hòa vốn / còn lãi 10%", () => {
   // Giá nhập 100 ₫/g → 100.000 ₫/kg
-  const ms = [mat({ id: "a", unitCost: 100 }), mat({ id: "b", unitCost: 100, draft: true }), mat({ id: "c", category: "wick", unit: "pcs", unitCost: 2000 })];
-  // Lời 0%, chiết khấu 20%: sỉ 80.000 < 100.000 → lỗ (bỏ nháp, bỏ nhóm không chọn)
+  const ms = [mat({ id: "a", unitCost: 100 }), mat({ id: "c", category: "wick", unit: "pcs", unitCost: 2000 })];
+  // Lời 0%, chiết khấu 20%: sỉ 80.000 < 100.000 → lỗ (bỏ nhóm không chọn)
   expect(materialMarkupRisk(ms, ["wax"], 0, 20)).toEqual({ total: 1, loss: 1, thin: 0, breakEven: 25, safe: 39 });
   // Lời 30%: 130.000 × 0,8 = 104.000 → lãi ~3,8% → lãi mỏng
   expect(materialMarkupRisk(ms, ["wax"], 30, 20)).toMatchObject({ loss: 0, thin: 1 });

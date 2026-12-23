@@ -48,7 +48,7 @@ export function MovementToolbar({ filters, setFilter, materials, count }: Props)
   const material = (
     <MaterialSelect
       materials={materials}
-      allowNone={false}
+
       ariaLabel="Nguyên liệu"
       placeholder="Mọi nguyên liệu"
       allowClear

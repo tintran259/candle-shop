@@ -181,6 +181,6 @@ Web chạy trên **Vercel** (nền tảng của Next.js: không ngủ, CDN, tố
 ## Việc còn lại
 
 1. Ảnh 3 sản phẩm, câu chuyện, nhận tin, chân trang vẫn là ảnh Figma (hũ in chữ EMBER & EARTH) — thay bằng ảnh hũ 2510; rà lại câu chữ, tên / giá / nốt hương mẫu.
-2. Trang chi tiết sản phẩm, giỏ hàng, đặt hàng, nến tự phối (BE phải tự tính giá).
+2. Trang chi tiết sản phẩm, giỏ hàng, đặt hàng (hiện khách đặt qua Liên hệ; nến theo yêu cầu chỉ tạo ở BO, giá nhập tay).
 3. API nhận tin / liên hệ.
 4. Đưa lên Render (thêm service Node vào `render.yaml`, đặt `API_URL`), thêm job `fe` vào CI.

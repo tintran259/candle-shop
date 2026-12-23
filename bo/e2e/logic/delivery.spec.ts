@@ -125,12 +125,13 @@ test("Ước lượng: đường chim bay × 1,3, xe máy 25 km/h; ô OSRM bỏ 
   expect(formatDuration(20)).toBe("1 phút");
 });
 
-test("Đơn lập chuyến được: Shop tự giao + Chờ giao / Giao không thành còn lượt; tọa độ cũ khi đã sửa địa chỉ", () => {
+test("Đơn lập chuyến được: Shop tự giao + Chờ giao / Đang giao (ngoài chuyến) / Giao không thành còn lượt; tọa độ cũ khi đã sửa địa chỉ", () => {
   const o = (status: Order["status"], carrier?: string) => ({ status, carrier: carrier ? { id: carrier, name: carrier } : undefined }) as Order;
   expect(isSelfDelivery(o("ready", "self"))).toBe(true);
   expect(isSelfDelivery(o("ready", "spx"))).toBe(false);
   expect(isSelfDelivery(o("ready"))).toBe(false);
-  expect(isSelfDelivery(o("shipping", "self"))).toBe(false);
+  expect(isSelfDelivery(o("shipping", "self"))).toBe(true);
+  expect(isSelfDelivery(o("shipping", "ghn"))).toBe(false);
   expect(isSelfDelivery(o("delivery_failed", "self"))).toBe(true);
   expect(isSelfDelivery(o("delivery_failed", "ghn"))).toBe(false);
   expect(isSelfDelivery(o("returning", "self"))).toBe(false);

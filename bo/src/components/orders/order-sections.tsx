@@ -1,3 +1,4 @@
+import { GiftOutlined } from "@ant-design/icons";
 import { App, Button, Divider, Flex, Image, Input, Tag, Typography } from "antd";
 import { Tooltip } from "@/components/tooltip";
 import dayjs from "dayjs";
@@ -11,10 +12,10 @@ import { orderCost } from "@/lib/costs";
 import { orderProfit } from "@/lib/orders/money";
 import { resolutionLabels } from "@/lib/orders/complaint";
 import type { OrdersApi } from "@/hooks/use-orders";
-import { unitLabel } from "@/lib/craft/groups";
+import { unitLabel } from "@/lib/units";
 import { formatMoney, formatNumber } from "@/lib/format";
 import type { Order } from "@/lib/orders/types";
-import { imageUrl } from "@/lib/craft/image";
+import { imageUrl } from "@/lib/image";
 
 type Props = { order: Order; api: OrdersApi };
 
@@ -55,7 +56,7 @@ export function ItemsSection({ order }: { order: Order }) {
             <Flex vertical style={{ flex: 1, minWidth: 0 }}>
               <Flex gap={6} align="center" wrap>
                 <Typography.Text strong>{i.name}</Typography.Text>
-                {i.custom && <Tag color="orange">Tự phối</Tag>}
+                {i.custom && <Tag color="orange">Theo yêu cầu</Tag>}
               </Flex>
               {i.custom && (
                 <Typography.Text type="secondary" style={{ fontSize: 12 }}>
@@ -76,6 +77,17 @@ export function ItemsSection({ order }: { order: Order }) {
             </Typography.Text>
           </Flex>
         ))}
+        {order.supplies && order.supplies.length > 0 && (
+          <Flex gap={12} align="flex-start" aria-label="Vật dụng kèm đơn" role="group">
+            <GiftOutlined aria-hidden style={{ fontSize: 18, color: "#b5652e", width: 52, marginTop: 2 }} />
+            <Flex vertical style={{ flex: 1, minWidth: 0 }}>
+              <Typography.Text strong>Vật dụng kèm đơn</Typography.Text>
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                {order.supplies.map((x) => `${x.name} × ${formatNumber(x.quantity)} · ${x.price === undefined ? "tặng" : formatMoney(Math.round(x.price * x.quantity))}`).join(" · ")}
+              </Typography.Text>
+            </Flex>
+          </Flex>
+        )}
       </Flex>
       <Divider style={{ margin: "16px 0 12px" }} />
       <Flex vertical gap={6}>
@@ -91,7 +103,7 @@ export function ItemsSection({ order }: { order: Order }) {
             <Flex justify="space-between">
               <Typography.Text type="secondary">
                 Giá vốn nguyên liệu{" "}
-                <Tooltip title={cost.final ? "Chốt theo giá nhập lúc Bắt đầu làm." : "Ước tính theo công thức và giá nhập hiện tại; chốt khi Bắt đầu làm."}>
+                <Tooltip title={cost.final ? "Chốt theo giá nhập lúc Bắt đầu làm." : "Ước tính theo công thức (gồm vật dụng kèm đơn) và giá nhập hiện tại; chốt khi Bắt đầu làm."}>
                   <Tag style={{ marginInlineEnd: 0 }}>{cost.final ? "đã chốt" : "ước tính"}</Tag>
                 </Tooltip>
               </Typography.Text>

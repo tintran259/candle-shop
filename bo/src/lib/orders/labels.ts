@@ -43,6 +43,10 @@ export const nextStatus = (s: OrderStatus): OrderStatus | undefined => {
 // Hủy được trước khi giao, hoặc sau khi hàng đã hoàn về shop
 export const canCancel = (s: OrderStatus) => ["pending", "paid", "producing", "ready", "returned"].includes(s);
 
+// Trạng thái chờ shop xử lý: số trên menu Đơn hàng + chấm trên tab ở trang Đơn hàng
+export const attentionStatuses: readonly OrderStatus[] = ["pending", "paid", "delivery_failed", "returned"];
+export const needsAttention = (s: OrderStatus) => attentionStatuses.includes(s);
+
 export const isDeliveryIssue = (s: OrderStatus) => (deliveryIssues as readonly OrderStatus[]).includes(s);
 // Số lần giao không thành của các đơn, để cảnh báo khách hay bom hàng
 export const failedDeliveries = (orders: Order[]) => orders.reduce((n, o) => n + o.history.filter((e) => e.status === "delivery_failed").length, 0);

@@ -1,5 +1,5 @@
 import dayjs from "dayjs";
-import { slugify } from "@/lib/craft/groups";
+import { slugify } from "@/lib/slug";
 import { paymentState, type PaymentState } from "@/lib/orders/labels";
 import type { Order, OrderStatus } from "@/lib/orders/types";
 

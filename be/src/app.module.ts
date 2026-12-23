@@ -13,7 +13,6 @@ import { AuthModule } from './auth/auth.module.js';
 import { CustomersModule } from './customers/customers.module.js';
 import { DiscountsModule } from './discounts/discounts.module.js';
 import { MaterialsModule } from './materials/materials.module.js';
-import { CraftModule } from './craft/craft.module.js';
 import { CancelledModule } from './cancelled/cancelled.module.js';
 import { DraftsModule } from './drafts/drafts.module.js';
 import { ResetModule } from './reset/reset.module.js';
@@ -46,7 +45,6 @@ import { DeliveryModule } from './delivery/delivery.module.js';
     CustomersModule,
     DiscountsModule,
     MaterialsModule,
-    CraftModule,
     CancelledModule,
     DraftsModule,
     ResetModule,

@@ -76,16 +76,16 @@ test("Tạo mã: chuẩn hóa mã, chặn mã ngắn và mã trùng, tạo ngẫ
   expect(created).toMatchObject({ type: "percent", value: 10, used: 0, active: true });
 });
 
-test("Tạo mã giảm số tiền chỉ cho nến tự phối, có giới hạn lượt", async ({ page }) => {
+test("Tạo mã giảm số tiền chỉ cho nến theo yêu cầu, có giới hạn lượt", async ({ page }) => {
   await page.getByRole("button", { name: "Tạo mã" }).first().click();
   await drawer(page).locator("#code").fill("TUPHOI30K");
   await drawer(page).locator(".ant-segmented-item").filter({ hasText: "Giảm số tiền" }).click();
   await drawer(page).locator("#amount").fill("30000");
-  await drawer(page).locator(".ant-radio-button-wrapper").filter({ hasText: "Chỉ nến tự phối" }).click();
+  await drawer(page).locator(".ant-radio-button-wrapper").filter({ hasText: "Chỉ nến theo yêu cầu" }).click();
   await drawer(page).locator("#usageLimit").fill("50");
   await drawer(page).locator("#perCustomerLimit").fill("1");
   // Phiếu xem trước đi theo form
-  await expect(drawer(page)).toContainText("chỉ nến tự phối");
+  await expect(drawer(page)).toContainText("chỉ nến theo yêu cầu");
   await drawer(page).getByRole("button", { name: "Tạo mã" }).click();
   await expect(drawer(page)).toHaveCount(0);
   const created = (await saved(page)).find((d) => d.code === "TUPHOI30K");

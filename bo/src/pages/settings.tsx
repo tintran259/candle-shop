@@ -16,6 +16,10 @@ import { ResetSection } from "@/components/settings/reset-section";
 import { SessionSection } from "@/components/settings/session-section";
 import { CarrierFields } from "@/components/settings/carrier-fields";
 import { SocialFields } from "@/components/settings/social-fields";
+import { SupplyRows } from "@/components/orders/supply-rows";
+import { toDrafts, toSupplies, type SupplyDraft } from "@/lib/orders/supplies";
+import { useInventory } from "@/hooks/use-inventory";
+import { toMap } from "@/lib/inventory/stock";
 import { ShippingOptionFields } from "@/components/settings/shipping-option-fields";
 
 export function SettingsPage() {
@@ -29,10 +33,16 @@ function SettingsForm({ settings, save }: { settings: ShopSettings; save: (s: Sh
   const { message, modal } = App.useApp();
   const [form] = Form.useForm<ShopSettings>();
   const [dirty, setDirty] = useState(false);
+  const { materials } = useInventory();
   const phone = Grid.useBreakpoint().sm === false;
   const values = (Form.useWatch([], { form, preserve: true }) ?? settings) as ShopSettings;
 
   // Rời trang khi còn thay đổi chưa lưu thì hỏi lại
+  // Mở từ link có # (vd Tạo đơn › Sửa danh sách mặc định → #vat-dung-kem-don): cuộn tới mục đó
+  useEffect(() => {
+    if (window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: "start" });
+  }, []);
+
   const blocker = useBlocker(dirty);
   useEffect(() => {
     if (blocker.state !== "blocked") return;
@@ -61,13 +71,21 @@ function SettingsForm({ settings, save }: { settings: ShopSettings; save: (s: Sh
       },
       carriers: v.carriers.map((c) => ({ ...c, name: c.name.trim(), trackingUrl: c.trackingUrl?.trim() || undefined })),
       socials: (v.socials ?? []).map((s) => ({ ...s, label: s.label?.trim() ?? "", url: s.url.trim() })),
+      orderSupplies: toSupplies(v.orderSupplies as SupplyDraft[] | undefined, toMap(materials)).map(({ materialId, quantity, price }) => ({ materialId, quantity, price })),
     });
     setDirty(false);
     message.success("Đã lưu cài đặt. Áp dụng cho đơn tạo từ bây giờ.");
   };
 
   return (
-    <Form form={form} layout="vertical" initialValues={settings} onFinish={finish} onValuesChange={() => setDirty(true)} scrollToFirstError={{ behavior: "smooth", block: "center", focus: true }}>
+    <Form
+      form={form}
+      layout="vertical"
+      initialValues={{ ...settings, orderSupplies: toDrafts(settings.orderSupplies) }}
+      onFinish={finish}
+      onValuesChange={() => setDirty(true)}
+      scrollToFirstError={{ behavior: "smooth", block: "center", focus: true }}
+    >
       <Flex vertical gap={16}>
         <PageHeader
           title="Cài đặt"
@@ -136,13 +154,13 @@ function SettingsForm({ settings, save }: { settings: ShopSettings; save: (s: Sh
                 </Row>
               </FormSection>
 
-              <FormSection title="Giá bán" description="So giá bán ở trang Thủ công với giá vốn nguyên liệu trong Kho. Chỉ cảnh báo và gợi ý, không tự đổi giá.">
+              <FormSection title="Giá bán" description="So giá bán (sản phẩm, nến theo yêu cầu, đơn hàng) với giá vốn nguyên liệu trong Kho. Chỉ cảnh báo và gợi ý, không tự đổi giá.">
                 <Row gutter={[16, 16]}>
                   <Col xs={24} sm={12}>
                     <Form.Item
                       name="minMargin"
                       label="Lãi tối thiểu"
-                      extra="Cỡ hoặc lựa chọn lãi thấp hơn mức này có cảnh báo ở Thủ công."
+                      extra="Sản phẩm, nến theo yêu cầu hoặc đơn lãi thấp hơn mức này có cảnh báo."
                       rules={[{ required: true, type: "number", min: 0, max: 95, message: "Nhập từ 0 đến 95%." }]}
                       style={{ marginBottom: 0 }}
                     >
@@ -184,6 +202,15 @@ function SettingsForm({ settings, save }: { settings: ShopSettings; save: (s: Sh
               </FormSection>
 
               <ShippingOptionFields />
+
+              <div id="vat-dung-kem-don">
+                <FormSection
+                  title="Vật dụng kèm đơn"
+                  description="Danh sách mặc định (hộp đóng gói, thiệp…): nút “Thêm vật dụng mặc định” ở Tạo đơn thêm cả danh sách, sửa / xóa từng dòng trên đơn. Bật “Tính tiền khách” cho vật dụng luôn bán kèm (vd hũ trứng 30.000 ₫); tắt là tặng — shop chịu giá nhập. Chỉ nguyên liệu theo dõi tồn."
+                >
+                  <SupplyRows name="orderSupplies" empty="Chưa có vật dụng mặc định." />
+                </FormSection>
+              </div>
 
               <FormSection title="Người gửi" description="In trên nhãn giao hàng và phiếu đơn. Số điện thoại cũng hiện trên web: nút “Liên hệ đặt nến” mở Zalo theo số này.">
                 <Row gutter={16}>

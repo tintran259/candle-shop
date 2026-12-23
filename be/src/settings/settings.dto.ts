@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
 import { AreaDto } from '../common/address-area.js';
 import { GeoDto } from '../common/geo-point.js';
+import { SupplyDto } from '../materials/materials.dto.js';
 import { ArrayMaxSize, ArrayMinSize, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 import { PLATFORM_IDS, SOCIALS_MAX, type Platform } from './socials.js';
 
@@ -50,5 +51,7 @@ export class SettingsDto {
   @ArrayMinSize(1) @ValidateNested({ each: true }) @Type(() => ShippingOptionDto) shippingOptions: ShippingOptionDto[];
   @ArrayMinSize(1) @ValidateNested({ each: true }) @Type(() => CarrierDto) carriers: CarrierDto[];
   // Không gửi (BO cũ) thì giữ nguyên danh sách đang có
+  // Vật dụng kèm đơn mặc định (hộp, thiệp…). Không gửi (BO cũ) thì giữ nguyên
+  @IsOptional() @ArrayMaxSize(30) @ValidateNested({ each: true }) @Type(() => SupplyDto) orderSupplies?: SupplyDto[];
   @IsOptional() @ArrayMaxSize(SOCIALS_MAX, { message: `Tối đa ${SOCIALS_MAX} mạng xã hội.` }) @ValidateNested({ each: true }) @Type(() => SocialDto) socials?: SocialDto[];
 }

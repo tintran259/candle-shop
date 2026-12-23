@@ -11,7 +11,7 @@ export const statusMeta: Record<CancelledStatus, { label: string; color: string 
 // Đơn có nến thủ công thì mới có gì để hoàn kho hoặc chuyển sang Sản phẩm hủy đơn
 export const hasCustomItems = (order: Order) => order.items.some((i) => i.custom);
 
-// Mỗi dòng nến tự phối là một bản ghi; id cố định theo đơn để không sinh trùng
+// Mỗi dòng nến theo yêu cầu là một bản ghi; id cố định theo đơn để không sinh trùng
 export function fromOrder(order: Order, reason: string, at: string): CancelledProduct[] {
   return order.items
     .filter((item) => item.custom)
@@ -20,7 +20,8 @@ export function fromOrder(order: Order, reason: string, at: string): CancelledPr
       name: item.name,
       custom: item.custom,
       recipe: item.recipe,
-      personalized: Object.values(item.craft ?? {}).some((s) => s.kind === "inputs" && Object.values(s.values).some((v) => v.trim())),
+      // Đơn cũ (trước khi bỏ Thủ công): có chữ khắc / lời nhắn ở bước Cá nhân hóa
+      personalized: Object.values(item.craft ?? {}).some((s) => s?.kind === "inputs" && Object.values(s.values ?? {}).some((v) => v.trim())),
       images: item.image ? [item.image] : [],
       price: item.price,
       quantity: item.quantity,

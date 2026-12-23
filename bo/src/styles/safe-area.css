@@ -1,5 +1,5 @@
 /* iPhone (viewport-fit=cover ở index.html): chừa vạch Home ở đáy, tai thỏ khi xoay ngang. Máy khác env() = 0 nên không đổi gì.
-   Thanh dính đáy riêng (vd .save-bar ở craft.css) tự cộng env(safe-area-inset-bottom) */
+   Thanh dính đáy riêng tự cộng env(safe-area-inset-bottom) */
 body {
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);

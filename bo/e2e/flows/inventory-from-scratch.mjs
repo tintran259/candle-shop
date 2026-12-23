@@ -1,4 +1,4 @@
-// Luồng E2E 1 dựng kho nguyên liệu từ trống. Dùng ở inventory.spec.mjs (kiểm tra) và craft-builder.spec.mjs (cần kho này để dựng Thủ công).
+// Luồng E2E 1 dựng kho nguyên liệu từ trống. Dùng ở inventory.spec.mjs.
 // t.ok là no-op khi chỉ cần dữ liệu.
 export async function inventoryFromScratch(t) {
   const base = t.base;
@@ -10,8 +10,7 @@ export async function inventoryFromScratch(t) {
 
   // TC-K0: xóa sạch dữ liệu 2 trang
   await go(base + "/", 1200);
-  await ev(`localStorage.setItem('bo-inventory-v2', JSON.stringify({materials:[],movements:[]}));
-  localStorage.setItem('bo-craft-builder-v5', JSON.stringify({version:1,currency:'VND',steps:[]}));`);
+  await ev(`localStorage.setItem('bo-inventory-v2', JSON.stringify({materials:[],movements:[]}));`);
   await go(base + "/inventory", 2500);
   const empty = await ev("document.querySelector('main').innerText");
   ok("TC-K0 kho trống hướng dẫn thêm nguyên liệu (không báo 'khớp bộ lọc')", empty.includes("Kho chưa có nguyên liệu") && !empty.includes("khớp bộ lọc"), empty.replace(/\s+/g, " ").slice(0, 400));
@@ -37,7 +36,7 @@ export async function inventoryFromScratch(t) {
     await type(`document.querySelector('.ant-drawer-open input#name')`, s.name);
     if (s.sku) await type(`document.querySelector('.ant-drawer-open input#sku')`, s.sku);
     await pick(`document.querySelector('.ant-drawer-open input#category').closest('.ant-select')`, s.cat);
-    // Hũ: loại hũ + dung tích (các mã cùng loại là các cỡ ở trang Thủ công); nắp chỉ có dung tích
+    // Hũ: loại hũ + dung tích (các mã cùng loại là các cỡ của một hũ); nắp chỉ có dung tích
     if (s.jar) await type(`document.querySelector('.ant-drawer-open input#jarType')`, s.jar);
     if (s.ml) await type(`document.querySelector('.ant-drawer-open input#capacity')`, s.ml);
     await clickText(".ant-drawer-open .ant-radio-button-wrapper", s.unit, true);

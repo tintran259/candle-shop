@@ -1,7 +1,7 @@
 import { Col, Form, Input, Row, Switch } from "antd";
 import { FormSection } from "@/components/form/form-section";
 import { SingleImage } from "@/components/site-theme/single-image";
-import { ASPECT } from "@/lib/craft/crop";
+import { ASPECT } from "@/lib/crop";
 import { BLOCK_LIMITS as L, blockDefaults as D, lineRule, type BlockKey, type BlocksTheme } from "@/lib/site-theme/blocks";
 
 type Props = {

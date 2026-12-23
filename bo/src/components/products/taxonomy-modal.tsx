@@ -1,7 +1,7 @@
 import { Col, DatePicker, Flex, Form, Input, Modal, Row, Select, Tag } from "antd";
 import dayjs, { type Dayjs } from "dayjs";
 import type { TaxonomyApi } from "@/hooks/use-taxonomy";
-import { slugify } from "@/lib/craft/groups";
+import { slugify } from "@/lib/slug";
 import { taxonomyColors, type Taxonomy, type TaxonomyKind } from "@/lib/products/taxonomy";
 
 // range: thời gian bán của concept — mỗi đầu để trống được

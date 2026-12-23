@@ -1,4 +1,4 @@
-import { DeleteOutlined, EditOutlined, EyeInvisibleOutlined, EyeOutlined, StarFilled, StarOutlined } from "@ant-design/icons";
+import { CopyOutlined, DeleteOutlined, EditOutlined, EyeInvisibleOutlined, EyeOutlined, StarFilled, StarOutlined } from "@ant-design/icons";
 import { Button, Flex, Popconfirm, Switch, Table, Typography, type TablePaginationConfig, type TableProps } from "antd";
 import { Tooltip } from "@/components/tooltip";
 import { memo, useState } from "react";
@@ -12,10 +12,10 @@ import type { Product } from "@/lib/products/types";
 import { brand } from "@/theme";
 
 // review: sản phẩm cần xem lại giá (thấp hơn vốn / lãi dưới mức)
-type Props = { items: Product[]; api: ProductsApi; onEdit: (id: string) => void; pagination: TablePaginationConfig; review: ReadonlyMap<string, ProductReview> };
+type Props = { items: Product[]; api: ProductsApi; onEdit: (id: string) => void; onCopy: (id: string) => void; pagination: TablePaginationConfig; review: ReadonlyMap<string, ProductReview> };
 
 // Bảng sản phẩm: chọn nhiều để ẩn/hiện/xóa hàng loạt; bật/tắt bán và nổi bật ngay trên dòng
-function ProductTableView({ items, api, onEdit, pagination, review }: Props) {
+function ProductTableView({ items, api, onEdit, onCopy, pagination, review }: Props) {
   const [selected, setSelected] = useState<string[]>([]);
   // Bỏ các id không còn trong danh sách đang lọc
   const picked = selected.filter((id) => items.some((p) => p.id === id));
@@ -105,8 +105,15 @@ function ProductTableView({ items, api, onEdit, pagination, review }: Props) {
     },
     {
       key: "actions",
-      width: 56,
-      render: (_, p) => <Button type="text" icon={<EditOutlined />} aria-label={`Sửa ${p.name}`} onClick={() => onEdit(p.id)} />,
+      width: 88,
+      render: (_, p) => (
+        <Flex gap={0}>
+          <Tooltip title="Nhân bản">
+            <Button type="text" icon={<CopyOutlined />} aria-label={`Nhân bản ${p.name}`} onClick={() => onCopy(p.id)} />
+          </Tooltip>
+          <Button type="text" icon={<EditOutlined />} aria-label={`Sửa ${p.name}`} onClick={() => onEdit(p.id)} />
+        </Flex>
+      ),
     },
   ];
 

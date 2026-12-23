@@ -1,6 +1,6 @@
 # Kho nguyên liệu: đặc tả dữ liệu & nghiệp vụ
 
-Tài liệu cho người làm **BE**: lưu nguyên liệu, ghi phiếu kho, tính lượng tiêu hao của nến tự phối và trừ kho theo đơn. Phần cấu hình trang Thủ công nằm ở tài liệu riêng: [Trình dựng Thủ công](./craft-builder.md).
+Tài liệu cho người làm **BE**: lưu nguyên liệu, ghi phiếu kho, công thức trừ Kho của sản phẩm / nến theo yêu cầu và trừ kho theo đơn. Trang Thủ công đã bỏ (22/12/2026): công thức chọn thẳng từ Kho ở form sản phẩm và popup Nến theo yêu cầu ([pages/products.md](./pages/products.md#công-thức)).
 
 > **Trạng thái:** bản nháp, chưa có BE. BO đã dựng xong giao diện ở trang `/inventory`, dữ liệu đang lưu tạm trên trình duyệt (`localStorage`, khóa `bo-inventory-v2`).
 >
@@ -19,7 +19,7 @@ Tài liệu cho người làm **BE**: lưu nguyên liệu, ghi phiếu kho, tín
 2. [Nguyên liệu](#2-nguyên-liệu)
 3. [Mức tồn](#3-mức-tồn)
 4. [Phiếu kho](#4-phiếu-kho)
-5. [Liên kết với trang Thủ công](#5-liên-kết-với-trang-thủ-công)
+5. [Nơi dùng nguyên liệu](#5-nơi-dùng-nguyên-liệu)
 6. [Lượng nguyên liệu mỗi hũ](#6-lượng-nguyên-liệu-mỗi-hũ)
 7. [Số lượng tối đa & trừ kho theo đơn](#7-số-lượng-tối-đa--trừ-kho-theo-đơn)
 8. [API](#8-api)
@@ -29,9 +29,9 @@ Tài liệu cho người làm **BE**: lưu nguyên liệu, ghi phiếu kho, tín
 ## 1. Tổng quan
 
 - Kho là nơi **duy nhất** giữ số tồn của xưởng: sáp, tinh dầu, màu, bấc, hũ, nắp, phụ kiện, bao bì.
-- Trang Thủ công **không giữ số tồn**. Mỗi lựa chọn chỉ trỏ tới một nguyên liệu qua id (mục 5). Nhiều lựa chọn có thể dùng chung một nguyên liệu.
+- Sản phẩm và nến theo yêu cầu **không giữ số tồn**: công thức (`recipe`) chỉ trỏ tới nguyên liệu qua id (mục 5).
 - **Số tồn chỉ thay đổi qua phiếu kho** (nhập, xuất, kiểm kê, trừ theo đơn). Mỗi phiếu được lưu lại làm lịch sử, nên luôn biết vì sao số tồn thành như hiện tại.
-- Khách trên web **không thấy** tên hay mã nội bộ của kho. Web chỉ nhận mức tồn (còn / sắp hết / hết) của từng lựa chọn.
+- Khách trên web **không thấy** tên hay mã nội bộ của kho.
 
 ## 2. Nguyên liệu
 
@@ -39,7 +39,7 @@ Tài liệu cho người làm **BE**: lưu nguyên liệu, ghi phiếu kho, tín
 
 | Trường | Kiểu | Ghi chú |
 |---|---|---|
-| `id` | `string` | Slug, **cố định sau khi tạo**: lựa chọn trên trang Thủ công và lịch sử kho trỏ tới id này. |
+| `id` | `string` | Slug, **cố định sau khi tạo**: công thức sản phẩm, đơn hàng và lịch sử kho trỏ tới id này. |
 | `name` | `string` | Tên nội bộ của xưởng. Khách không thấy. |
 | `sku` | `string?` | Mã nội bộ hoặc mã nhà cung cấp. |
 | `category` | `vessel \| wax \| fragrance \| wick \| dye \| decor \| packaging \| other` | Hũ & nắp, sáp, tinh dầu, bấc, màu nhuộm, trang trí, bao bì, khác. Chỉ để lọc. |
@@ -49,6 +49,11 @@ Tài liệu cho người làm **BE**: lưu nguyên liệu, ghi phiếu kho, tín
 | `lowStock` | `number` | Dưới ngưỡng này là "sắp hết". Mỗi nguyên liệu một ngưỡng riêng. |
 | `unitCost` | `number?` | Giá nhập bình quân mỗi đơn vị, VNĐ, 2 chữ số lẻ. |
 | `recipe` | `{ materialId, quantity }[]?` | Xưởng tự sản xuất: lượng từng nguyên liệu cho 1 đơn vị. Không có = mua về. Không được chứa chính nó, trực tiếp hay gián tiếp. |
+| `jarType` | `string?` | Loại hũ (vd gốm trụ). Hũ = Hũ & nắp có Loại hũ + Dung tích; nắp không có Loại hũ. |
+| `capacity` | `number?` | Dung tích (ml). |
+| `fill` | `number?` | Chỉ hũ: gram sáp đổ, trống = 80% dung tích. Form công thức điền sẵn Gram sáp theo số này. |
+| `burnHours` | `number?` | Chỉ hũ: giờ cháy, điền sẵn vào sản phẩm. |
+| `salePrice` | `number?` | Giá bán 1 đơn vị khi bán kèm đơn: vật dụng kèm đơn bật **Tính tiền khách** điền sẵn giá này ([pages/orders.md](./pages/orders.md#vật-dụng-kèm-đơn)). Drawer nguyên liệu, mục **Bán kèm đơn** (`material/sale-fields.tsx`), có nút **Dùng giá gợi ý** = giá nhập × hệ số gợi ý giá (Cài đặt), làm tròn lên nghìn. |
 | `swatch` | `string?` | Màu nhận diện trong bảng kho. |
 | `note` | `string?` | |
 | `updatedAt` | `string` (ISO) | Cập nhật khi sửa thông tin hoặc có phiếu mới. |
@@ -61,7 +66,7 @@ Tài liệu cho người làm **BE**: lưu nguyên liệu, ghi phiếu kho, tín
 | `g` | Gram | Sáp | 500 |
 | `ml` | Mililít | Tinh dầu, màu lỏng | 500 |
 
-Khi tính lượng tiêu hao, `ml` dùng chung công thức với `g` và coi **1ml ≈ 1g**. Tinh dầu thực tế nhẹ hơn nước một chút. Nếu cần chính xác, sau này thêm trường `density` cho nguyên liệu, không phải đổi cấu hình Thủ công.
+Khi tính lượng tiêu hao, `ml` dùng chung công thức với `g` và coi **1ml ≈ 1g**. Tinh dầu thực tế nhẹ hơn nước một chút. Nếu cần chính xác, sau này thêm trường `density` cho nguyên liệu.
 
 ### 2.3 Hũ và nắp: mỗi dung tích là một nguyên liệu
 
@@ -72,7 +77,7 @@ Hũ 150ml và hũ 250ml không thay được cho nhau, nên **mỗi dung tích l
 | Hũ | `jar-<loại>-<ml>` | `jar-ceramic-150` · "Hũ gốm trụ 150ml" |
 | Nắp | `lid-<loại>-<ml>` | `lid-ceramic-150` · "Nắp gỗ hũ gốm 150ml" |
 
-Quy ước này chỉ giúp dễ đọc, BE không dựa vào nó. Việc hũ nào, cỡ nào dùng nguyên liệu nào do `sizeMaterials` trên trang Thủ công quyết định (mục 5).
+Quy ước này chỉ giúp dễ đọc, BE không dựa vào nó. Hũ nào dùng trong sản phẩm nào do công thức (`recipe`) quyết định.
 
 ## 3. Mức tồn
 
@@ -83,7 +88,7 @@ Quy ước này chỉ giúp dễ đọc, BE không dựa vào nó. Việc hũ n�
 | `low` | `stock < lowStock` | Sắp hết |
 | `ok` | còn lại | Còn hàng |
 
-Các mức này dùng chung cho bảng kho, khối "Cần nhập thêm", badge trên menu, thông báo và việc khóa lựa chọn trên web.
+Các mức này dùng chung cho bảng kho, khối "Cần nhập thêm", badge trên menu và thông báo.
 
 ## 4. Phiếu kho
 
@@ -127,76 +132,51 @@ Quy tắc:
 - **Không sửa, không xóa phiếu.** Ghi sai thì ghi thêm một phiếu ngược lại.
 - Phiếu và số tồn mới phải lưu trong **cùng một transaction**.
 
-## 5. Liên kết với trang Thủ công
+## 5. Nơi dùng nguyên liệu
 
-Những chỗ trong cấu hình Thủ công trỏ tới nguyên liệu (chi tiết ở [Trình dựng Thủ công](./craft-builder.md)):
+Công thức (`recipe`: `{ materialId, quantity }[]`, lượng cho 1 cây) nằm ở:
 
-| Chỗ trỏ tới | Trường | Trừ khi |
-|---|---|---|
-| Lựa chọn của bước `cards`, `swatches`, `blend` | `option.materialId` | khách chọn mục đó |
-| Hũ, theo từng cỡ | `option.sizeMaterials[sizeId].materialId` | khách chọn hũ đó **ở cỡ đó** |
-| Nắp, theo từng cỡ | `option.sizeMaterials[sizeId].lidMaterialId` | khách chọn thêm nắp ở cỡ đó |
-| Tuỳ chọn thêm của bước `inputs` | `addon.materialId` | khách tích tuỳ chọn đó |
+| Chỗ | Trường |
+|---|---|
+| Sản phẩm trưng bày | `Product.recipe` |
+| Dòng nến theo yêu cầu trong đơn | `OrderItem.recipe` (bản chụp lúc tạo đơn) |
+| Nguyên liệu tự sản xuất | `Material.recipe` |
 
-**Mức tồn của một lựa chọn:**
+**Nơi dùng (`usage`):** tính từ công thức sản phẩm và nguyên liệu sản xuất, không lưu riêng. Dùng cho mục "Dùng trong sản phẩm" ở drawer nguyên liệu, bộ lọc "Chưa dùng trong sản phẩm" và cảnh báo khi xóa.
 
-- không gắn nguyên liệu: `untracked`, luôn bán được (vd "Không mùi", "Không màu");
-- gắn nguyên liệu: lấy mức của nguyên liệu đó (mục 3);
-- gắn id không còn trong kho: coi như `out`, và BO hiện cảnh báo.
+## 6. Lượng nguyên liệu mỗi cây
 
-**Riêng hũ**, mức tồn tính trên các cỡ hũ đổ được:
+Form công thức (`bo/src/lib/formula.ts`) quy ra `recipe`:
 
-- một cặp (hũ, cỡ) bán được khi mã hũ của cỡ đó không `out`;
-- hũ `out` chỉ khi **mọi** cỡ đều `out`;
-- hũ `low` khi có cỡ `out` hoặc `low`;
-- nắp `out` ở một cỡ chỉ khóa việc thêm nắp ở cỡ đó, không khóa hũ.
+| Phần | Lượng mỗi cây |
+|---|---|
+| Hũ | 1 cái |
+| Sáp (một hoặc nhiều loại, chia %) | Gram sáp × % |
+| Tinh dầu (chia %) | Gram sáp × tỉ lệ tinh dầu × % (tỉ lệ mặc định 8%) |
+| Nguyên liệu khác (bấc, nắp, màu, phụ kiện…) | Lượng nhập tay |
 
-Ví dụ: hũ gốm còn 10 cái 150ml, 0 cái 200ml, 6 cái 250ml. Khách vẫn đặt được cỡ 150ml và 250ml; riêng cỡ 200ml bị khóa.
-
-**Nơi dùng (`usage`):** mỗi nguyên liệu biết đang được lựa chọn nào dùng. Danh sách này cho cột "Dùng trên web", bộ lọc "Chưa dùng trên web", và chặn xóa nguyên liệu đang dùng (mục 8).
-
-## 6. Lượng nguyên liệu mỗi hũ
-
-`grams` là **lượng sáp đổ** của cỡ khách chọn (`size.grams`), không phải dung tích `size.ml`. Ví dụ cỡ 150ml đổ 120g sáp.
-
-| Nguồn | Nguyên liệu `pcs` | Nguyên liệu `g` / `ml` |
-|---|---|---|
-| Hũ của cỡ đã chọn | 1 | 1 (nên để `pcs`) |
-| Nắp của cỡ đã chọn (khi `withLid`) | 1 | 1 (nên để `pcs`) |
-| Tuỳ chọn thêm đã tích | 1 | 1 |
-| `cards` / `swatches` | 1 | `grams × (step.gramsPerGram ?? 1)`, bước Sáp và `swatches` chọn nhiều thì chia đều cho số loại. Màu nhuộm tính theo ml, hệ số mặc định 0,01 |
-| `blend`, mỗi mục không `exclusive` | 1 | `grams × load × percent / 100` |
-
-- Đây là lượng mặc định. BO cho admin điền lượng khác theo từng lựa chọn (`amounts` trong lựa chọn của bước, [Trình dựng Thủ công, mục 6](./craft-builder.md#6-lựa-chọn-của-khách)), hũ và nắp thì không. Có `amounts` thì dùng số đó.
-- `load` = tỉ lệ tinh dầu của bước (`step.load`, mặc định 0.08).
-- `percent` là tỉ lệ phối đã quy ra phần trăm ([Trình dựng Thủ công, mục 7.1](./craft-builder.md#71-quy-weight-ra-phần-trăm-blend)).
-- Làm tròn lên tới 0,1 lượng cần của mỗi nguyên liệu g / ml cho một hũ (9,6 ml giữ 9,6; 9,61 → 9,7). Trước 04/12/2026 làm tròn lên số nguyên (9,6 → 10).
-- Không trừ khi: không gắn nguyên liệu, nguyên liệu `tracked = false`, hoặc mục `exclusive` của `blend`.
-- **Nhiều lựa chọn dùng chung một nguyên liệu:** cộng dồn lượng cần trước khi so với tồn kho. Vd hai lựa chọn cùng trỏ `wax-soy` thì cộng cả hai.
-
-Ví dụ một hũ gốm 150ml (120g sáp), có nắp, sáp đậu nành, Vanilla 70% / Lavender 30%, tỉ lệ tinh dầu 8%:
+Ví dụ hũ gốm 150ml, 120 g sáp đậu nành, Vanilla 70% / Lavender 30%, tỉ lệ 8%:
 
 | Nguyên liệu | Lượng trừ |
 |---|---|
 | `jar-ceramic-150` | 1 cái |
-| `lid-ceramic-150` | 1 cái |
 | `wax-soy` | 120 g |
-| `oil-vanilla` | 120 × 0.08 × 70% = 6.72 → 6.8 ml |
-| `oil-lavender` | 120 × 0.08 × 30% = 2.88 → 2.9 ml |
+| `oil-vanilla` | 120 × 0.08 × 70% = 6.72 ml |
+| `oil-lavender` | 120 × 0.08 × 30% = 2.88 ml |
 
 ## 7. Số lượng tối đa & trừ kho theo đơn
 
-**Số hũ tối đa** khách đặt được với một cấu hình:
+**Số cây tối đa** làm được với một công thức:
 
 ```
 N = min over mọi nguyên liệu có theo dõi ( floor( stock / lượng cần mỗi hũ ) )
 ```
 
-Với hũ và nắp, chỉ xét mã **của cỡ đã chọn**. Web hiện "Chỉ còn đủ làm N hũ" khi N ≤ 5, và khóa nút thêm giỏ khi N = 0.
+BO dùng số này khi tạo đơn để cảnh báo thiếu Kho.
 
 **Trừ kho:**
 
-- Trừ khi đơn chuyển sang **"Đang làm"** (bấm "Bắt đầu làm"). Kho thiếu thì không cho bắt đầu và liệt kê nguyên liệu thiếu. Nến tự phối trừ theo `OrderItem.recipe`, bản chụp công thức 1 hũ lúc tạo đơn gồm lượng admin tự điền (`amounts` trong lựa chọn từng bước). Nến có sẵn trừ theo công thức của sản phẩm (`Product.recipe`: `{ materialId, quantity }[]`, lượng cho 1 cây); sản phẩm chưa có công thức thì không trừ.
+- Trừ khi đơn chuyển sang **"Đang làm"** (bấm "Bắt đầu làm"). Kho thiếu thì không cho bắt đầu và liệt kê nguyên liệu thiếu. Nến theo yêu cầu trừ theo `OrderItem.recipe`, bản chụp công thức 1 cây lúc tạo đơn. Nến có sẵn trừ theo công thức của sản phẩm (`Product.recipe`: `{ materialId, quantity }[]`, lượng cho 1 cây); sản phẩm chưa có công thức thì không trừ.
 - Trong **một transaction**: khóa các dòng nguyên liệu liên quan, kiểm tra lại `stock` đủ (tránh bán âm khi hai đơn cùng lúc), trừ, rồi ghi một phiếu `order` cho mỗi nguyên liệu, kèm `orderCode`.
 - Không đủ tồn thì từ chối với mã `outOfStock` cho bước liên quan.
 - **Giữ nguyên liệu:** đơn ở trạng thái Đã thanh toán giữ lượng của cả đơn. `stock` không đổi; số dùng được = `stock` − tổng lượng giữ, dùng để kiểm tra khi tạo đơn. BO tính số giữ từ đơn, không lưu riêng. BE nên tính trong cùng transaction để hai đơn không giữ trùng.
@@ -214,8 +194,8 @@ Với hũ và nắp, chỉ xét mã **của cỡ đã chọn**. Web hiện "Ch�
 
 - **Sản phẩm trưng bày** (`/products`): mẫu nến hiện trên web để khách đặt, không có số tồn thành phẩm, không kiểm tra Kho khi hiển thị, nguyên liệu tính theo `recipe`.
 - **Sản phẩm hủy đơn** (`/cancelled-products`): nến thủ công có thật, chỉ quản lý ở BO, không hiện trên web.
-  - Chỉ nến tự phối mới vào đây. Nến có sẵn đã có ở Sản phẩm trưng bày nên không sinh bản ghi, kể cả trong đơn có cả hai loại.
-  - Mỗi dòng nến tự phối là một bản ghi kèm `quantity`: đơn đặt 2 cây cùng cấu hình là 1 sản phẩm số lượng 2. Tự tạo khi hủy đơn với `cancelOutcome = stocked`.
+  - Chỉ nến theo yêu cầu mới vào đây. Nến có sẵn đã có ở Sản phẩm trưng bày nên không sinh bản ghi, kể cả trong đơn có cả hai loại.
+  - Mỗi dòng nến theo yêu cầu là một bản ghi kèm `quantity`: đơn đặt 2 cây cùng cấu hình là 1 sản phẩm số lượng 2. Tự tạo khi hủy đơn với `cancelOutcome = stocked`.
   - Mỗi bản ghi có 2 cách xử lý, áp dụng cho cả số lượng: **Tạo sản phẩm trưng bày** hoặc **Bỏ**.
   - **Tạo sản phẩm trưng bày:** sang trang Sản phẩm trưng bày, drawer tạo sản phẩm đã điền sẵn thông tin nến và công thức. Chỉ khi tạo thành công, bản ghi mới chuyển sang "Đã tạo trưng bày" và lưu `displayProductId`.
   - Đóng drawer mà không tạo thì bản ghi vẫn là Chờ xử lý.
@@ -224,11 +204,11 @@ Với hũ và nắp, chỉ xét mã **của cỡ đã chọn**. Web hiện "Ch�
 
 | Method | Đường dẫn | Mô tả |
 |---|---|---|
-| `GET` | `/api/admin/inventory` | Danh sách nguyên liệu. Lọc `?status=out\|low\|ok\|untracked\|unused`, `?category=`, `?q=` (tên, sku, id). Sắp xếp `?sort=urgent\|name\|updated`. Mỗi dòng kèm `usage` (lựa chọn đang dùng). |
+| `GET` | `/api/admin/inventory` | Danh sách nguyên liệu. Lọc `?status=out\|low\|ok\|untracked\|unused`, `?category=`, `?q=` (tên, sku, id). Sắp xếp `?sort=urgent\|name\|updated`. Mỗi dòng kèm `usage` (sản phẩm đang dùng). |
 | `GET` | `/api/admin/inventory/:id` | Một nguyên liệu, kèm `usage` và 20 phiếu gần nhất. |
-| `POST` | `/api/admin/inventory` | Tạo nguyên liệu. Nhận `stock` làm tồn ban đầu và ghi phiếu `in` với note "Tồn ban đầu" nếu > 0, kèm `openingTotal` (tiền mua số tồn đó, bắt buộc khi tạo từ Kho có tồn > 0) thì ra `unitCost` ban đầu. Tạo từ trang Thủ công thì chưa có giá. |
+| `POST` | `/api/admin/inventory` | Tạo nguyên liệu. Nhận `stock` làm tồn ban đầu và ghi phiếu `in` với note "Tồn ban đầu" nếu > 0, kèm `openingTotal` (tiền mua số tồn đó, bắt buộc khi tạo từ Kho có tồn > 0) thì ra `unitCost` ban đầu. |
 | `PATCH` | `/api/admin/inventory/:id` | Sửa thông tin. **Không nhận `stock`** (đổi tồn qua phiếu) và không cho đổi `id`. Chỉ nhận `unitCost` với nguyên liệu không theo dõi tồn; có theo dõi tồn thì sửa giá qua phiếu `cost`. |
-| `DELETE` | `/api/admin/inventory/:id` | Xóa nguyên liệu. Đang được lựa chọn dùng thì trả `409` kèm danh sách nơi dùng, trừ khi có `?force=true`. |
+| `DELETE` | `/api/admin/inventory/:id` | Xóa nguyên liệu. Đang được dùng thì trả `409` kèm danh sách nơi dùng, trừ khi có `?force=true`. |
 | `POST` | `/api/admin/inventory/:id/movements` | Ghi phiếu `{ type: "in", amount, totalCost, note? }`, `{ type: "out" \| "adjust", amount, note? }` hoặc `{ type: "cost", unitCost }`. Trả nguyên liệu sau cập nhật và phiếu vừa ghi. |
 | `POST` | `/api/admin/inventory/:id/produce` | Sản xuất một mẻ `{ count, totalCost?, note? }`. Bỏ `totalCost` thì tính theo giá nhập bình quân của nguyên liệu, nguyên liệu nào chưa có giá thì từ chối. Trừ nguyên liệu, cộng thành phẩm, ghi các phiếu `make` chung `batch`, tất cả trong một transaction. `POST /api/admin/inventory` nhận thêm `recipe` và `count` để làm mẻ đầu khi tạo. |
 | `GET` | `/api/admin/inventory/movements` | Lịch sử phiếu, lọc `?materialId=`, `?type=`, `?orderCode=`, `?batch=`, `?from=lọc `?materialId=`, `?type=`, `?orderCode=`, phân trang, mới nhất trước.to=` (ngày), `?q=` (tên nguyên liệu, ghi chú, mã đơn, mã mẻ), phân trang, mới nhất trước. Trả kèm tổng theo bộ lọc (số phiếu, tiền nhập, số phiếu cộng / trừ tồn) cho trang Phiếu kho. |
@@ -238,8 +218,6 @@ Với hũ và nắp, chỉ xét mã **của cỡ đã chọn**. Web hiện "Ch�
 - `id` dạng `^[a-z0-9]+(-[a-z0-9]+)*$`, không trùng.
 - `name` không rỗng; `category` và `unit` thuộc danh sách; `stock`, `lowStock`, `amount` ≥ 0 (g / ml nhận số lẻ, cái là số nguyên).
 - **Đổi `unit` của nguyên liệu đang được dùng** làm thay đổi cách trừ kho (vd từ `pcs` sang `g`). Vẫn cho đổi, nhưng trả kèm cảnh báo; BO đã hiện nhắc nhở này.
-
-**Trang Thủ công dùng kho thế nào:** BE trả cấu hình công khai cho web kèm mức tồn của từng lựa chọn và từng cỡ hũ, thay cho id kho ([Trình dựng Thủ công, mục 9.1](./craft-builder.md#91-api)).
 
 ## 9. Lưu trữ (Prisma, gợi ý)
 
@@ -283,35 +261,35 @@ model StockMovement {
 ```
 
 - **Giá nhập:** phiếu nhập có `totalCost` thì BE tính `unitCost` của lô và cập nhật giá bình quân của nguyên liệu trong cùng transaction: (tồn × giá cũ + lượng × giá lô) ÷ tổng. Phiếu `cost` đặt thẳng giá mới và giữ `previousCost`. Giá mẫu trong mock chỉ để tham khảo.
-- **Seed** từ `bo/src/lib/inventory/mock.ts` để các id khớp với cấu hình Thủ công mặc định (`bo/src/lib/craft/default-config.ts`).
-- `usage` không lưu riêng: tính từ cấu hình Thủ công mỗi lần đọc (dữ liệu nhỏ), hoặc cache lại sau mỗi lần `PUT` cấu hình.
+- **Seed** từ `bo/src/lib/inventory/mock.ts` (id khớp công thức sản phẩm mẫu).
+- `usage` không lưu riêng: tính từ công thức sản phẩm mỗi lần đọc (dữ liệu nhỏ).
 - Nếu không muốn mất lịch sử khi xóa nguyên liệu, đổi `onDelete: Cascade` thành xóa mềm (`deletedAt`).
 
 ## 10. BO đã có gì
 
 Trang **Kho nguyên liệu** (`/inventory`):
 
-- **Thống kê:** tổng nguyên liệu, sắp hết, hết hàng, chưa dùng trên web.
-- **Khối "Cần nhập thêm":** nguyên liệu hết hoặc sắp hết, kèm bước đang dùng chúng; bấm để mở.
+- **Thống kê:** tổng nguyên liệu, sắp hết, hết hàng, chưa dùng trong sản phẩm.
+- **Khối "Cần nhập thêm":** nguyên liệu hết hoặc sắp hết, bấm để mở.
 - **Bộ lọc:**
   - trạng thái trên URL (`?status=out|low|ok|untracked|unused`), có số đếm từng trạng thái;
   - tìm theo tên, mã hoặc id; lọc theo loại;
   - sắp xếp "Cần nhập trước" (mặc định), "Tên A–Z", "Mới cập nhật".
-- **Bảng:** tồn kho kèm thanh mức, ngưỡng sắp hết, "Dùng trên web", thời gian cập nhật, nút **+** để nhập nhanh.
+- **Bảng:** tồn kho kèm thanh mức, ngưỡng sắp hết, thời gian cập nhật, nút **+** để nhập nhanh.
 - **Drawer nguyên liệu** (`?material=<id>` hoặc `?material=new`):
   - số tồn hiện tại và phiếu nhanh: nhập thêm, sản xuất (thành phẩm), xuất, kiểm kê;
   - nguồn: nguyên liệu mua về hoặc sản xuất, kèm công thức "Sản xuất từ";
   - thông tin: tên, mã, loại, đơn vị (Cái / Gram / Mililít), theo dõi tồn hay không, ngưỡng sắp hết, màu, ghi chú;
-  - danh sách lựa chọn đang dùng, bấm để sang trang Thủ công;
+  - hũ: Sáp đổ, Giờ cháy;
+  - danh sách sản phẩm đang dùng, bấm để mở sản phẩm;
   - 20 phiếu gần nhất.
 - **Nút "Phiếu kho":** ghi phiếu cho bất kỳ nguyên liệu nào, có xem trước số tồn sau phiếu.
 - **Chặn xuất quá tồn** ở cả drawer và modal phiếu, kèm gợi ý dùng Kiểm kê.
 - **Cột Tồn kho hiện "Đang giữ · Dùng được"** khi có đơn Đã thanh toán đang giữ nguyên liệu.
-- **Tạo nguyên liệu có tồn ban đầu** (từ Kho hoặc từ trang Thủ công) tự ghi phiếu "Tồn ban đầu".
+- **Tạo nguyên liệu có tồn ban đầu** tự ghi phiếu "Tồn ban đầu".
 - **Ô chọn nguyên liệu** tìm không phân biệt dấu ("sap dau" ra "Sáp đậu nành").
 - **Phiếu kho:** trang riêng `/inventory/movements` (xem [pages/stock-movements.md](./pages/stock-movements.md)), không hiện trên trang Kho.
 - **Ở các chỗ khác:**
   - menu "Kho nguyên liệu" có badge số nguyên liệu hết hàng;
   - chuông thông báo báo hết hàng / sắp hết, bấm mở thẳng trang Kho đã lọc;
   - ô tìm kiếm trên header tìm được nguyên liệu;
-  - trang Thủ công tạo được nguyên liệu mới khi thêm lựa chọn (kể cả mã hũ / nắp cho từng cỡ). Nguyên liệu đó thuộc bản nháp ("Chờ lưu") và **chỉ vào Kho khi bấm Lưu** trên trang Thủ công; Bỏ thay đổi, xóa lựa chọn hay hoàn tác bước thì không tạo gì trong Kho. Khi có BE: tạo nguyên liệu (`POST /api/admin/inventory`) rồi mới `PUT` cấu hình, trong cùng một lần Lưu.

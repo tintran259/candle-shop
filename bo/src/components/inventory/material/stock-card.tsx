@@ -4,7 +4,7 @@ import { useState } from "react";
 import { BatchNeeds, BatchPriceInput } from "@/components/inventory/batch-inputs";
 import { LotPriceInput, PurchaseInput } from "@/components/inventory/price-inputs";
 import type { InventoryApi } from "@/hooks/use-inventory";
-import { qtyPrecision, unitLabel } from "@/lib/craft/groups";
+import { qtyPrecision, unitLabel } from "@/lib/units";
 import { averageCost, lotPreview, lotTotal, purchaseCost, purchaseFrom, unitPrice, type LotPrice, type Purchase } from "@/lib/costs";
 import { formatCostChange, formatMoney, formatNumber, formatUnitCost } from "@/lib/format";
 import { batchError, batchPlan, batchTotal, isMade, type BatchPrice } from "@/lib/inventory/production";

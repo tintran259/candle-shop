@@ -1,18 +1,14 @@
 // E2E 10 — Sản phẩm hủy đơn: 2 cách xử lý (tạo sản phẩm trưng bày / bỏ)
 import { test } from "./support/harness.mjs";
+import { fillFormula } from "./support/custom-candle.mjs";
 
-test("E2E 10 — Sản phẩm hủy đơn: 2 cách xử lý (tạo sản phẩm trưng bày / bỏ)", async ({ t }) => {
+test("E2E 10 — Sản phẩm hủy đơn: 2 cách xử lý (tạo sản phẩm trưng bày / bỏ)", async ({ page, t }) => {
   const base = t.base;
   const bo = t.base;
-  const { ev, sleep, shot, click, clickText, type, pick, text, go, ok } = t;
+  const { ev, sleep, shot, click, clickText, type, text, go, ok } = t;
   const D = ".ant-drawer-open";
-  // Bản ghi hủy đơn chưa có công thức: thêm ở phần Phụ kiện khác
-  const recipe = async () => {
-    await clickText(`${D} button`, "Thêm phụ kiện");
-    await sleep(300);
-    await pick(`document.querySelector('${D} [aria-label="Phụ kiện dòng 1"]').closest('.ant-select')`, "Sáp dừa", true);
-    await type(`document.querySelector('${D} input[aria-label="Lượng phụ kiện dòng 1"]')`, "150");
-  };
+  // Bản ghi hủy đơn chưa có công thức: chọn hũ + sáp ở phần Công thức
+  const recipe = () => fillFormula(page, page.locator(D).last(), { jar: "Hũ gốm trụ 150ml", waxes: ["Sáp dừa"], wax: 150 });
   const P = base + "/cancelled-products";
   const KEY = "bo-cancelled-products-v4";
   const store = () => ev(`JSON.parse(localStorage.getItem('${KEY}')||'null')`);

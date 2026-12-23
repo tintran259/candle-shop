@@ -2,12 +2,12 @@
 // tạm tính − giảm giá + phí giao; đặt cọc theo % trong Cài đặt hoặc trả đủ. Tiền là VNĐ, số nguyên.
 import dayjs from "dayjs";
 import type { AddressArea } from "@/lib/address/admin";
-import type { CraftSelection } from "@/lib/craft/selection";
 import { discountStatus } from "@/lib/discounts/labels";
 import type { Discount } from "@/lib/discounts/types";
 import { formatMoney } from "@/lib/format";
 import type { Order, OrderEvent, OrderItem, PaymentPlan, PaymentProvider } from "@/lib/orders/types";
 import type { RecipeLine } from "@/lib/products/types";
+import { supplyCharge, type Supply } from "@/lib/orders/supplies";
 import { shippingOptionLabel, type Carrier, type ShippingOption } from "@/lib/settings/types";
 
 // Kênh khách đặt — ghi vào lịch sử đơn
@@ -20,14 +20,13 @@ export const BO_ORDER_NOTE = "Tạo đơn tại BO";
 // Kênh khách đặt nếu đơn tạo tại BO, không thì undefined (đơn khách tự đặt trên web)
 export const boChannel = (note?: string) => (note?.startsWith(BO_ORDER_NOTE) ? note.slice(BO_ORDER_NOTE.length).replace(/^ · /, "") : undefined);
 
-// Một dòng trong form: nến có sẵn (productId) hoặc nến tự phối (cấu hình theo các bước Thủ công → mô tả + giá)
+// Một dòng trong form: nến có sẵn (productId) hoặc nến theo yêu cầu (công thức từ Kho + mô tả + giá tự đặt)
 export type DraftLine = {
   kind: "product" | "custom";
   productId?: string;
   name?: string;
   image?: string;
   custom?: string;
-  craft?: CraftSelection;
   recipe?: RecipeLine[];
   price?: number;
   quantity?: number;
@@ -57,7 +56,7 @@ export function evaluateDiscount(code: string | undefined, discounts: Discount[]
   if (d.type === "freeship") return shippingFee ? { discount: d, amount: shippingFee } : { amount: 0, error: "Đơn đang miễn phí giao — mã không có tác dụng." };
   // Phạm vi: chỉ tính trên các dòng phù hợp
   const base = lines.filter((l) => d.scope === "all" || (d.scope === "products" ? l.kind === "product" : l.kind === "custom")).reduce((s, l) => s + lineTotal(l), 0);
-  if (!base) return { amount: 0, error: d.scope === "products" ? "Mã chỉ áp dụng cho nến có sẵn." : "Mã chỉ áp dụng cho nến tự phối." };
+  if (!base) return { amount: 0, error: d.scope === "products" ? "Mã chỉ áp dụng cho nến có sẵn." : "Mã chỉ áp dụng cho nến theo yêu cầu." };
   const raw = d.type === "percent" ? Math.round((base * d.value) / 100 / 1000) * 1000 : d.value;
   return { discount: d, amount: Math.min(base, d.type === "percent" && d.maxDiscount ? Math.min(raw, d.maxDiscount) : raw) };
 }
@@ -65,7 +64,7 @@ export function evaluateDiscount(code: string | undefined, discounts: Discount[]
 export type OrderTotals = { subtotal: number; discount: number; shippingFee: number; total: number; dueNow: number };
 
 // Tiền hàng sau giảm giá (tạm tính − giảm giá, không tính phí giao — giống lãi gộp) so với giá vốn nguyên liệu của các dòng.
-// Cùng dạng PriceCheck ở Thủ công: price = tiền hàng, floor = giá vốn
+// Cùng dạng PriceCheck (lib/pricing): price = tiền hàng, floor = giá vốn
 export function goodsCheck(totals: Pick<OrderTotals, "subtotal" | "discount">, cost: number) {
   const price = Math.max(0, totals.subtotal - totals.discount);
   return { price, floor: cost, missing: [], margin: price > 0 ? (price - cost) / price : null };
@@ -74,8 +73,9 @@ export function goodsCheck(totals: Pick<OrderTotals, "subtotal" | "discount">, c
 // Tiền cọc làm tròn tới nghìn đồng, ít nhất 1.000 ₫ và không quá tổng (đơn nhỏ không bị cọc 0 ₫)
 export const depositAmount = (total: number, percent: number) => (total > 0 && percent > 0 ? Math.min(total, Math.max(1000, Math.round((total * percent) / 100 / 1000) * 1000)) : 0);
 
-export function orderTotals(lines: DraftLine[], shippingFee: number, plan: PaymentPlan, discount: number, depositPercent: number): OrderTotals {
-  const subtotal = lines.reduce((s, l) => s + lineTotal(l), 0);
+// extra: tiền vật dụng kèm đơn có tính tiền khách (lib/orders/supplies.ts) — cộng vào tạm tính
+export function orderTotals(lines: DraftLine[], shippingFee: number, plan: PaymentPlan, discount: number, depositPercent: number, extra = 0): OrderTotals {
+  const subtotal = lines.reduce((s, l) => s + lineTotal(l), 0) + extra;
   const total = Math.max(0, subtotal - discount + shippingFee);
   // Cọc tính trên tiền hàng (tạm tính − giảm giá), không gồm phí vận chuyển — phí giao thu cùng phần còn lại khi giao
   // Trả sau: không thu gì lúc đặt, thu toàn bộ khi giao
@@ -104,6 +104,7 @@ export type CreateOrderInput = {
   shippingFee: number;
   depositPercent: number;
   lines: DraftLine[];
+  supplies?: Supply[];
   discount: DiscountResult;
   paymentPlan: PaymentPlan;
   paymentMethod: PaymentProvider;
@@ -122,12 +123,11 @@ export const toItems = (lines: DraftLine[], stamp: string): OrderItem[] =>
   lines.map((l, i) => ({
     id: `${stamp}-${i}`,
     productId: l.kind === "product" ? l.productId : undefined,
-    name: l.kind === "product" ? (l.name ?? "") : "Nến tự phối",
+    name: l.kind === "product" ? (l.name ?? "") : l.name || "Nến theo yêu cầu",
     image: l.kind === "product" ? l.image : undefined,
     price: Math.round(l.price ?? 0),
     quantity: Math.round(l.quantity ?? 1),
     custom: l.kind === "custom" ? l.custom?.trim() : undefined,
-    craft: l.kind === "custom" ? l.craft : undefined,
     recipe: l.kind === "custom" ? l.recipe : undefined,
   }));
 
@@ -139,7 +139,6 @@ export const toLines = (items: OrderItem[]): DraftLine[] =>
     name: i.name,
     image: i.image,
     custom: i.custom,
-    craft: i.craft,
     recipe: i.recipe,
     price: i.price,
     quantity: i.quantity,
@@ -148,7 +147,7 @@ export const toLines = (items: OrderItem[]): DraftLine[] =>
 export function buildOrder(input: CreateOrderInput, orders: Order[]): Order {
   const now = dayjs();
   const at = now.toISOString();
-  const totals = orderTotals(input.lines, input.shippingFee, input.paymentPlan, input.discount.amount, input.depositPercent);
+  const totals = orderTotals(input.lines, input.shippingFee, input.paymentPlan, input.discount.amount, input.depositPercent, supplyCharge(input.supplies));
   const items = toItems(input.lines, now.valueOf().toString(36));
   const history: OrderEvent[] = [{ at, status: "pending", by: input.by, note: `${BO_ORDER_NOTE} · ${channelLabels[input.channel]}` }];
   // received: đã nhận tiền (cọc / đủ); trả sau thì là đã xác nhận đơn (chưa thu gì)
@@ -161,6 +160,7 @@ export function buildOrder(input: CreateOrderInput, orders: Order[]): Order {
     customer: { name: input.customer.name.trim(), phone: input.customer.phone.trim(), email: input.customer.email.trim() },
     shippingAddress: input.shippingAddress.trim(),
     shippingArea: input.shippingArea,
+    ...(input.supplies?.length && { supplies: input.supplies }),
     shippingMethod: input.shipping.id,
     shippingName: shippingOptionLabel(input.shipping),
     shippingDays: input.shipping.days,

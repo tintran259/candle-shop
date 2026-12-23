@@ -1,7 +1,7 @@
 import { Card, Col, Flex, Row, Skeleton, Typography } from "antd";
 import { brand, radius } from "@/theme";
 import { Busy, Bar, PageHeaderSkeleton, StatsSkeleton, ToolbarSkeleton, TableSkeleton } from "@/components/skeletons/parts";
-import { DashboardSkeleton, ListPageSkeleton, CraftSkeleton } from "@/components/skeletons/details";
+import { DashboardSkeleton, ListPageSkeleton } from "@/components/skeletons/details";
 
 // Chọn khung theo đường dẫn — dùng khi đang chuyển trang (tải code trang)
 // Khung riêng từng trang danh sách — trang và lúc chuyển trang dùng chung để không đổi khung giữa chừng.
@@ -149,7 +149,6 @@ export const InventorySkeleton = () => (
 
 export function RouteSkeleton({ pathname }: { pathname: string }) {
   if (pathname === "/") return <DashboardSkeleton />;
-  if (pathname.startsWith("/craft")) return <CraftSkeleton />;
   if (pathname.startsWith("/orders")) return <OrdersSkeleton />;
   if (pathname.startsWith("/products")) return <ProductsSkeleton />;
   if (pathname.startsWith("/cancelled-products")) return <CancelledSkeleton />;

@@ -42,7 +42,7 @@ export function PriceListButton() {
   // Nhóm nguyên liệu có giá nhập (nhóm không có thì không hiện)
   const groups = useMemo(() => {
     const m = new Map<MaterialCategory, number>();
-    for (const x of materials) if (!x.draft && (x.unitCost ?? 0) > 0) m.set(x.category, (m.get(x.category) ?? 0) + 1);
+    for (const x of materials) if ((x.unitCost ?? 0) > 0) m.set(x.category, (m.get(x.category) ?? 0) + 1);
     return materialCategories.filter((c) => m.get(c)).map((c) => ({ value: c, label: categoryLabels[c], count: m.get(c)! }));
   }, [materials]);
   const active = products.filter((p) => p.status === "active");

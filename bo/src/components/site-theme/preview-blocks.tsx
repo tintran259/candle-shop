@@ -1,4 +1,4 @@
-import { imageUrl } from "@/lib/craft/image";
+import { imageUrl } from "@/lib/image";
 import { blockDefaults as D, type BlocksTheme, type CareTheme, type ContactTheme, type StoryTheme } from "@/lib/site-theme/blocks";
 import { C, serif, type Device } from "@/lib/site-theme/preview";
 

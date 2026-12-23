@@ -1,7 +1,7 @@
 import { Flex, Form, Input, InputNumber, Modal, Segmented, Typography } from "antd";
 import { MaterialSelect } from "@/components/inventory/material-select";
 import { LotPriceInput } from "@/components/inventory/price-inputs";
-import { qtyPrecision, roundQty, unitLabel } from "@/lib/craft/groups";
+import { qtyPrecision, roundQty, unitLabel } from "@/lib/units";
 import { lotPreview, lotTotal, type LotPrice } from "@/lib/costs";
 import { formatCostChange, formatNumber, formatUnitCost } from "@/lib/format";
 import { lotPriceRequired, manualMovements, movementShort, stockAfter, type ManualMovement } from "@/lib/inventory/stock";
@@ -46,7 +46,7 @@ export function MovementModal({ open, materials, preset, onCancel, onSubmit }: P
           <Segmented<ManualMovement> block options={manualMovements.map((t) => ({ value: t, label: movementShort[t] }))} />
         </Form.Item>
         <Form.Item name="materialId" label="Nguyên liệu" rules={[{ required: true, message: "Chọn nguyên liệu." }]}>
-          <MaterialSelect materials={tracked} allowNone={false} />
+          <MaterialSelect materials={tracked} />
         </Form.Item>
         <Form.Item
           name="amount"

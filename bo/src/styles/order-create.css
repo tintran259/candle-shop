@@ -5,95 +5,7 @@
   background: #fff;
 }
 
-/* Modal "Nến tự phối" khi tạo đơn: thẻ lựa chọn theo từng bước của trang Thủ công */
-.cfg-step + .cfg-step {
-  padding-top: 20px;
-  border-top: 1px solid #f1ece4;
-}
-.cfg-step {
-  scroll-margin-top: 8px;
-}
-.cfg-step-index {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: #fbf1e8;
-  color: #7a3f17;
-  font-size: 12px;
-  font-weight: 600;
-}
-.cfg-grid {
-  display: grid;
-  /* 140px: điện thoại vẫn được 2 cột thẻ, đỡ phải cuộn dài */
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 8px;
-}
-.cfg-option {
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 52px;
-  padding: 8px 10px;
-  border: 1px solid #eadfd3;
-  border-radius: 12px;
-  background: #fff;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-  transition:
-    border-color 0.15s ease-out,
-    background-color 0.15s ease-out;
-}
-@media (hover: hover) {
-  .cfg-option:hover:not(:disabled) {
-    border-color: #c98a5a;
-  }
-}
-.cfg-option:focus-visible {
-  outline: 2px solid #b5652e;
-  outline-offset: 1px;
-}
-.cfg-option[aria-checked="true"] {
-  border-color: #b5652e;
-  background: #fbf3ea;
-  box-shadow: 0 0 0 1px #b5652e;
-}
-.cfg-option:disabled {
-  cursor: not-allowed;
-  background: #f7f5f2;
-  opacity: 0.7;
-}
-.cfg-dot {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 30px;
-  height: 30px;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  border-radius: 50%;
-}
-.cfg-option[aria-checked="true"] .cfg-dot {
-  box-shadow: inset 0 0 0 30px rgba(122, 63, 23, 0.55);
-}
-.cfg-option-name {
-  font-size: 13px;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.cfg-option-meta {
-  font-size: 12px;
-  color: #6b6b6b;
-}
-.cfg-box {
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: #faf7f2;
-}
+/* Modal "Nến theo yêu cầu" + tóm tắt công thức sản phẩm: khối tóm tắt và dòng "Kho đủ làm N cây" */
 .cfg-summary {
   position: sticky;
   top: 0;
@@ -140,4 +52,125 @@
 }
 .cap-bar.is-full {
   background: #ff7875;
+}
+
+/* Điện thoại (< 768px): popup "Nến theo yêu cầu" thành tấm trượt gần full màn hình — chỉ phần nội dung cuộn, đầu và nút luôn hiện, chừa vạch Home */
+@media (max-width: 767px) {
+  .ant-modal-wrap:has(.candle-modal) {
+    overflow: hidden;
+  }
+  .candle-modal.ant-modal {
+    position: fixed;
+    inset: 12px 0 0;
+    top: 12px;
+    width: 100% !important;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+  .candle-modal .ant-modal-container {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 12px);
+    padding: 16px 16px calc(12px + env(safe-area-inset-bottom));
+    border-radius: 16px 16px 0 0;
+  }
+  .candle-modal .ant-modal-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .candle-modal .ant-modal-footer {
+    margin-top: 12px;
+  }
+}
+
+/* Ô số trong Công thức (Gram sáp, Tỉ lệ tinh dầu): máy tính nằm cạnh ô chọn; điện thoại xuống hàng riêng cả chiều ngang, có nhãn bên trái */
+.formula-amount-label {
+  display: none;
+}
+@media (max-width: 575px) {
+  .formula-amount {
+    display: flex;
+    flex: 1 1 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .formula-amount-label {
+    display: inline;
+    font-size: 13px;
+    color: var(--ant-color-text-secondary, #454545);
+  }
+}
+
+/* Vật dụng kèm đơn (components/orders/supply-rows.tsx): mỗi vật dụng một thẻ.
+   Hàng 1: chọn vật dụng (cả hàng) + Xóa · Hàng 2: Số lượng + Tính tiền khách · Hàng 3: giá hoặc "Tặng · shop chịu" */
+.supply-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
+  gap: 8px 12px;
+  align-items: end;
+  padding: 12px;
+  border: 1px solid #eee5da;
+  border-radius: 12px;
+  background: #fffdfa;
+}
+.supply-card .ant-form-item {
+  margin-bottom: 0;
+}
+.supply-card .ant-form-item-label {
+  padding-bottom: 2px;
+}
+.supply-card .ant-form-item-label > label {
+  font-size: 13px;
+  color: var(--ant-color-text-secondary, #454545);
+}
+.supply-material {
+  grid-column: 1 / 3;
+}
+.supply-remove.ant-btn {
+  width: 44px;
+  height: 44px;
+  align-self: start;
+}
+.supply-qty {
+  grid-column: 1;
+}
+.supply-charge {
+  grid-column: 2 / 4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.supply-price {
+  grid-column: 1 / 4;
+}
+.supply-empty {
+  padding: 16px;
+  border: 1px dashed #e6d9c9;
+  border-radius: 12px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--ant-color-text-secondary, #454545);
+}
+/* Nút thêm: hai nút chia đôi hàng, chữ không bị cắt (xuống dòng khi quá hẹp) */
+.supply-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 8px;
+}
+.supply-actions .ant-btn {
+  white-space: normal;
+  height: auto;
+  min-height: 40px;
+}
+@media (max-width: 575px) {
+  .supply-actions .ant-btn {
+    min-height: 44px;
+  }
 }

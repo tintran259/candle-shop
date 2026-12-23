@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { mockInventory } from "@/lib/inventory/mock";
 import { averageCost, unitPrice } from "@/lib/costs";
-import { roundQty, unitLabel } from "@/lib/craft/groups";
+import { roundQty, unitLabel } from "@/lib/units";
 import { batchNeeds } from "@/lib/inventory/production";
 import type { Inventory, Material, StockMovement } from "@/lib/inventory/types";
 import { guessJar, type ManualMovement } from "@/lib/inventory/stock";
@@ -56,6 +56,9 @@ const materialBody = (m: Omit<Material, "updatedAt">) => ({
   ...(!m.tracked && { unitCost: m.unitCost ?? null }),
   jarType: m.jarType ?? "",
   capacity: m.capacity ?? null,
+  fill: m.fill ?? null,
+  burnHours: m.burnHours ?? null,
+  salePrice: m.salePrice ?? null,
   recipe: m.recipe ?? [],
   swatch: m.swatch ?? "",
   images: m.images ?? [],
@@ -104,20 +107,6 @@ const saveMaterial = (material: Omit<Material, "updatedAt">, openingTotal?: numb
     },
     () => (exists ? api("PATCH", `/admin/materials/${material.id}`, materialBody(material)) : api("POST", "/admin/materials", createBody(material, openingTotal))),
   );
-};
-
-// Tạo nhiều nguyên liệu một lần (trang Thủ công gọi khi bấm Lưu) — mỗi cái có phiếu "Tồn ban đầu" như tạo tay
-export const createMaterials = (list: (Omit<Material, "updatedAt"> & { openingTotal?: number })[]) => {
-  const fresh = list.filter((m) => !store.get().materials.some((x) => x.id === m.id));
-  if (store.online)
-    return fresh.length
-      ? update(
-          (inv) => inv,
-          () => api("POST", "/admin/materials/batch", { materials: fresh.map(({ openingTotal, ...m }) => createBody(m, openingTotal)) }),
-        )
-      : true;
-  for (const { openingTotal, ...m } of fresh) saveMaterial(m, openingTotal);
-  return true;
 };
 
 const removeMaterial = (id: string) =>
@@ -257,7 +246,7 @@ export const consumedCount = (code: string) =>
       .movements.filter((m) => m.orderCode === code && m.change < 0)
       .map((m) => m.materialId),
   ).size;
-// Tải lại kho từ BE (vd sau khi Lưu cấu hình Thủ công tạo nguyên liệu mới, sau thao tác đơn hàng trừ / hoàn kho)
+// Tải lại kho từ BE (vd sau thao tác đơn hàng trừ / hoàn kho)
 export const reloadInventory = () => store.reload();
 
 export function useInventory() {

@@ -1,7 +1,7 @@
 import { PlusOutlined } from "@ant-design/icons";
 import { Button, Flex, Tag, Typography } from "antd";
-import { MaterialAvatar } from "@/components/craft/material-view";
-import { unitLabel } from "@/lib/craft/groups";
+import { MaterialAvatar } from "@/components/inventory/material-view";
+import { unitLabel } from "@/lib/units";
 import { formatNumber } from "@/lib/format";
 import { isMade } from "@/lib/inventory/production";
 import { categoryLabels, levelMeta, materialLevel } from "@/lib/inventory/stock";
@@ -13,14 +13,12 @@ type Props = {
   m: Material;
   // Lượng các đơn Đã thanh toán đang giữ
   held?: number;
-  // Chỉ gắn trong bản nháp Thủ công, chưa Lưu lên web
-  draftOnly: boolean;
   onReceive: () => void;
 };
 
 // Điện thoại: một nguyên liệu một thẻ (bảng Kho) — ảnh | tên, loại · mã | nút Nhập; dưới: tồn + trạng thái + ngưỡng, thanh mức tồn, đang giữ.
 // Bấm thẻ (dòng bảng) để mở nguyên liệu; nút Nhập mở phiếu nhập kho
-export function MaterialCard({ m, held, draftOnly, onReceive }: Props) {
+export function MaterialCard({ m, held, onReceive }: Props) {
   const level = materialLevel(m);
   const unit = unitLabel[m.unit];
   return (
@@ -67,11 +65,6 @@ export function MaterialCard({ m, held, draftOnly, onReceive }: Props) {
               Ngưỡng {formatNumber(m.lowStock)} {unit}
             </Typography.Text>
           </>
-        )}
-        {draftOnly && (
-          <Tag color="gold" style={{ marginInlineEnd: 0 }}>
-            Chưa lưu
-          </Tag>
         )}
       </Flex>
       {m.tracked && (

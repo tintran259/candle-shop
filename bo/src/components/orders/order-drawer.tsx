@@ -1,5 +1,6 @@
 import { Alert, App, Button, Col, Drawer, Flex, Form, Grid, Input, Modal, Radio, Result, Row, Typography } from "antd";
 import { useDeferredValue, useState } from "react";
+import { MoneyInput } from "@/components/money-input";
 import { PrintMenu } from "@/components/orders/order-print";
 import { OrderProcess } from "@/components/orders/order-process";
 import { CustomerSection } from "@/components/orders/order-customer";
@@ -102,11 +103,13 @@ export function OrderDrawer({ open, order, api, onClose, onEdit }: Props) {
 }
 
 function CancelModal({ open, order, onClose, onConfirm }: { open: boolean; order: Order; onClose: () => void; onConfirm: (input: CancelInput) => void }) {
-  const [form] = Form.useForm<{ reason: string; outcome?: CancelOutcome; fault?: CancelFault }>();
+  const [form] = Form.useForm<{ reason: string; outcome?: CancelOutcome; fault?: CancelFault; refund?: number }>();
   const fault = Form.useWatch("fault", form);
+  const refund = Form.useWatch("refund", form) ?? 0;
   const { movements } = useInventory();
   const paid = paidAmount(order);
-  const refund = fault ? refundFor(order, fault) : 0;
+  // Gợi ý theo lỗi (shop hoàn hết, khách giữ phần cọc) — admin sửa được theo thỏa thuận với khách, 0 = không hoàn
+  const suggest = fault ? refundFor(order, fault) : 0;
   const crafted = hasCustomItems(order);
   // Nến thủ công đã xong thì tự chuyển, trừ nến hoàn về bị hỏng
   const finished = crafted && (order.status === "ready" || (order.status === "returned" && order.returnCondition === "good"));
@@ -118,7 +121,12 @@ function CancelModal({ open, order, onClose, onConfirm }: { open: boolean; order
       {order.status === "returned" && order.returnCondition === "damaged" && (
         <Alert type="info" showIcon style={{ marginBottom: 16 }} title="Nến đã ghi nhận hỏng" description="Không tạo sản phẩm hủy đơn, nguyên liệu không hoàn về Kho." />
       )}
-      <Form form={form} layout="vertical" onFinish={(v) => onConfirm({ reason: v.reason.trim(), outcome: finished ? "stocked" : v.outcome, fault: v.fault })}>
+      <Form
+        form={form}
+        layout="vertical"
+        onValuesChange={(changed: { fault?: CancelFault }) => changed.fault && form.setFieldValue("refund", refundFor(order, changed.fault))}
+        onFinish={(v) => onConfirm({ reason: v.reason.trim(), outcome: finished ? "stocked" : v.outcome, fault: v.fault, refund: v.fault ? (v.refund ?? 0) : undefined })}
+      >
         {ask && (
           <Form.Item name="outcome" label="Bạn đã thực hiện làm sản phẩm này chưa?" rules={[{ required: true, message: "Chọn đã làm hay chưa để xử lý Kho." }]}>
             <Radio.Group
@@ -134,10 +142,28 @@ function CancelModal({ open, order, onClose, onConfirm }: { open: boolean; order
           <Form.Item
             name="fault"
             label={`Khách đã trả ${formatMoney(paid)}. Lỗi do ai?`}
-            extra={fault && (refund ? `Cần hoàn ${formatMoney(refund)}, giữ lại ${formatMoney(paid - refund)}.` : "Không hoàn tiền, giữ lại tiền cọc.")}
             rules={[{ required: true, message: "Chọn lỗi do ai để tính tiền hoàn." }]}
           >
             <Radio.Group options={(["customer", "shop"] as const).map((value) => ({ value, label: faultLabels[value] }))} />
+          </Form.Item>
+        )}
+        {paid > 0 && fault && (
+          <Form.Item
+            name="refund"
+            label="Số tiền hoàn cho khách"
+            extra={
+              <>
+                {refund ? `Hoàn ${formatMoney(refund)}, giữ lại ${formatMoney(paid - refund)}.` : `Không hoàn tiền, giữ lại ${formatMoney(paid)}.`}
+                {refund !== suggest && (
+                  <Button type="link" size="small" style={{ paddingInline: 6, height: "auto" }} onClick={() => form.setFieldValue("refund", suggest)}>
+                    Gợi ý {formatMoney(suggest)}
+                  </Button>
+                )}
+              </>
+            }
+            rules={[{ type: "number", min: 0, max: paid, message: `Từ 0 tới ${formatMoney(paid)}.` }]}
+          >
+            <MoneyInput min={0} max={paid} aria-label="Số tiền hoàn cho khách" style={{ width: 200 }} />
           </Form.Item>
         )}
         <Form.Item name="reason" label="Lý do hủy" rules={[{ required: true, whitespace: true, message: "Nhập lý do hủy." }]} style={{ marginBottom: 0 }}>

@@ -1,6 +1,6 @@
 // Link ảnh Cloudinary tối ưu theo cỡ hiển thị (docs/backend.md#kho-ảnh-cloudinary)
 import { expect, test } from "@playwright/test";
-import { imageUrl } from "@/lib/craft/image-url";
+import { imageUrl } from "@/lib/image-url";
 
 const src = "https://res.cloudinary.com/dmuq24ry/image/upload/v1731/candle2510/products/nen-cam.webp";
 

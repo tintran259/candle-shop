@@ -3,7 +3,6 @@ import { expect, test } from "@playwright/test";
 import dayjs from "dayjs";
 import { candleCount, dayLoad, productionLoad, suggestReadyDate, workshopSchedule } from "@/lib/capacity";
 import { averageCost, goodsValue, lotPreview, lotTotal, margin, needsCost, orderCost, purchaseCost, purchaseFrom, purchaseUnits, unitPrice } from "@/lib/costs";
-import { defaultCraftConfig } from "@/lib/craft/default-config";
 import { formatUnitCost } from "@/lib/format";
 import { toMap } from "@/lib/inventory/stock";
 import type { Material } from "@/lib/inventory/types";
@@ -58,16 +57,31 @@ test.describe("Giá nhập và giá vốn", () => {
   });
   test("Tiền nguyên liệu theo lượng × giá nhập; nguyên liệu chưa có giá thì báo thiếu", () => {
     const map = toMap([mat("wax", 90), mat("oil", 2000), mat("jar")]);
-    const r = needsCost(new Map([["wax", 150], ["oil", 10], ["jar", 1]]), map);
+    const r = needsCost(
+      new Map([
+        ["wax", 150],
+        ["oil", 10],
+        ["jar", 1],
+      ]),
+      map,
+    );
     expect(r.cost).toBe(33_500);
     expect(r.missing.map((m) => m.id)).toEqual(["jar"]);
   });
   test("Giá vốn đơn: đã làm thì lấy số đã chốt, chưa làm thì ước tính từ công thức", () => {
     const map = toMap([mat("wax", 100), mat("jar", 20_000)]);
-    const products = [{ id: "p", recipe: [{ materialId: "wax", quantity: 150 }, { materialId: "jar", quantity: 1 }] }] as Product[];
+    const products = [
+      {
+        id: "p",
+        recipe: [
+          { materialId: "wax", quantity: 150 },
+          { materialId: "jar", quantity: 1 },
+        ],
+      },
+    ] as Product[];
     const order = { items: [{ productId: "p", quantity: 2 }] } as unknown as Order;
-    expect(orderCost(order, { config: defaultCraftConfig, map, products })).toMatchObject({ cost: 70_000, final: false });
-    expect(orderCost({ ...order, materialCost: 65_000 }, { config: defaultCraftConfig, map, products })).toMatchObject({ cost: 65_000, final: true });
+    expect(orderCost(order, { map, products })).toMatchObject({ cost: 70_000, final: false });
+    expect(orderCost({ ...order, materialCost: 65_000 }, { map, products })).toMatchObject({ cost: 65_000, final: true });
   });
   test("Lãi gộp trên giá trị hàng: tạm tính − giảm giá − tiền hoàn do khiếu nại, không tính phí giao", () => {
     const o = { subtotal: 1_000_000, discount: 100_000, shippingFee: 50_000, complaints: [{ refundAmount: 50_000 }, { resolution: "none" }] } as unknown as Order;

@@ -2,7 +2,7 @@
 // Tiền là VNĐ, số nguyên.
 
 export type DiscountType = "percent" | "fixed" | "freeship";
-// Áp dụng cho: mọi sản phẩm / chỉ nến có sẵn / chỉ nến tự phối (Thủ công)
+// Áp dụng cho: mọi sản phẩm / chỉ nến có sẵn / chỉ nến theo yêu cầu
 export type DiscountScope = "all" | "products" | "custom";
 
 export type Discount = {

@@ -4,7 +4,7 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { AuthedRequest } from '../auth/auth.guard.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SettingsModule } from '../settings/settings.module.js';
-import { CancelDto, ComplaintDto, CreateOrderDto, EditOrderDto, NoteDto, OrderQuery, ReasonDto, RefundDto, ResendDto, ReturnDto, ScheduleDto, ShipDto } from './orders.dto.js';
+import { CancelDto, ComplaintDto, CreateOrderDto, EditOrderDto, NoteDto, OrderQuery, ReasonDto, RefundDto, RefundDueDto, ResendDto, ReturnDto, ScheduleDto, ShipDto } from './orders.dto.js';
 import { OrderAfterService } from './order-after.service.js';
 import { OrderEditService } from './order-edit.service.js';
 import { OrderFlowService } from './order-flow.service.js';
@@ -126,6 +126,12 @@ export class OrdersController {
   @HttpCode(200)
   recordRefund(@Param('id') id: string, @Body() body: RefundDto, @Req() req: AuthedRequest) {
     return this.after.recordRefund(id, body, by(req));
+  }
+
+  @Post(':id/refund-due')
+  @HttpCode(200)
+  setRefundDue(@Param('id') id: string, @Body() body: RefundDueDto, @Req() req: AuthedRequest) {
+    return this.after.setRefundDue(id, body.amount, by(req));
   }
 
   @Post(':id/refund-overpaid')

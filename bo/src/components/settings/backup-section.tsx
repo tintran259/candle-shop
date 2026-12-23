@@ -90,7 +90,7 @@ export function BackupSection() {
           </Typography.Text>
         )}
         <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-          File gồm đơn hàng, sản phẩm, danh mục, kho, phiếu kho, khách hàng, mã giảm giá, Thủ công và cài đặt. Không gồm thông tin đăng nhập.
+          File gồm đơn hàng, sản phẩm, danh mục, kho, phiếu kho, khách hàng, mã giảm giá và cài đặt. Không gồm thông tin đăng nhập.
         </Typography.Text>
       </Flex>
     </FormSection>

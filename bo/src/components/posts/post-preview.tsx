@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import { useProducts } from "@/hooks/use-products";
-import { imageUrl } from "@/lib/craft/image";
+import { imageUrl } from "@/lib/image";
 import { formatMoney } from "@/lib/format";
 import { parseMarkdown, type Inline } from "@/lib/posts/markdown";
 import { C, sans, serif } from "@/lib/site-theme/preview";

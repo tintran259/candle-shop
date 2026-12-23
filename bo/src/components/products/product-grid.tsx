@@ -1,4 +1,4 @@
-import { EditOutlined } from "@ant-design/icons";
+import { CopyOutlined, EditOutlined } from "@ant-design/icons";
 import { Button, Col, Flex, Row, Switch, Typography } from "antd";
 import { memo } from "react";
 import { CategoryTag } from "@/components/products/category-tag";
@@ -7,12 +7,12 @@ import type { ProductsApi } from "@/hooks/use-products";
 import type { ProductReview } from "@/lib/products/pricing";
 import type { Product } from "@/lib/products/types";
 import { brand, radius } from "@/theme";
-import { imageUrl } from "@/lib/craft/image";
+import { imageUrl } from "@/lib/image";
 
-type Props = { items: Product[]; api: ProductsApi; onEdit: (id: string) => void; review: ReadonlyMap<string, ProductReview> };
+type Props = { items: Product[]; api: ProductsApi; onEdit: (id: string) => void; onCopy: (id: string) => void; review: ReadonlyMap<string, ProductReview> };
 
 // Lưới thẻ sản phẩm — nhìn ảnh để rà nhanh; bấm ảnh hoặc tên để sửa
-function ProductGridView({ items, api, onEdit, review }: Props) {
+function ProductGridView({ items, api, onEdit, onCopy, review }: Props) {
   return (
     <Row gutter={[16, 16]}>
       {items.map((p) => (
@@ -52,9 +52,12 @@ function ProductGridView({ items, api, onEdit, review }: Props) {
                   {p.status === "active" ? "Đang bán" : "Tạm ẩn"}
                 </Typography.Text>
               </Flex>
-              <Button type="text" size="small" icon={<EditOutlined />} onClick={() => onEdit(p.id)}>
-                Sửa
-              </Button>
+              <Flex gap={0}>
+                <Button type="text" size="small" icon={<CopyOutlined />} aria-label={`Nhân bản ${p.name}`} onClick={() => onCopy(p.id)} />
+                <Button type="text" size="small" icon={<EditOutlined />} onClick={() => onEdit(p.id)}>
+                  Sửa
+                </Button>
+              </Flex>
             </Flex>
           </article>
         </Col>

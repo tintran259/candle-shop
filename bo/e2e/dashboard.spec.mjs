@@ -39,8 +39,8 @@ test("E2E 23 — Dashboard số thật: doanh thu theo tiền thực nhận, k�
   ok("A1 Doanh thu chỉ tính đơn đã chốt", p7.includes("Doanh thu 2 tr") && /Chưa tính 2,5 tr ₫ đã thu của 3 đơn chưa hoàn tất/.test(p7), p7.slice(0, 600));
   ok("A2 Đơn hàng không tính đơn hủy (3)", /Đơn hàng 3/.test(p7), p7.match(/Đơn hàng \S+/)?.[0]);
   ok("A3 Việc cần xử lý: trễ hạn 1, giao lỗi 1, chờ hoàn 1 tr", /Đơn trễ hạn 1/.test(p7) && /Giao lỗi cần xử lý 1/.test(p7) && /Chờ hoàn tiền 1 tr/.test(p7) && p7.includes("1 đơn"), p7.slice(0, 260));
-  ok("A4 Bán chạy: Nến tự phối 3 cái đứng đầu", /1 Nến tự phối 3 đã bán/.test(p7), p7.match(/Sản phẩm bán chạy.{0,120}/)?.[0]);
-  ok("A5 Có nhóm Tự phối trong biểu đồ theo danh mục", /Theo danh mục.*Tự phối/.test(p7));
+  ok("A4 Bán chạy: Nến theo yêu cầu 3 cái đứng đầu", /1 Nến theo yêu cầu 3 đã bán/.test(p7), p7.match(/Sản phẩm bán chạy.{0,120}/)?.[0]);
+  ok("A5 Có nhóm Theo yêu cầu trong biểu đồ theo danh mục", /Theo danh mục.*Theo yêu cầu/.test(p7));
   const before = p7.match(/Doanh thu (\S+ \S+)/)?.[1];
 
   await clickText(".ant-segmented-item", "30 ngày");

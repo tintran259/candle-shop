@@ -48,7 +48,7 @@ const sheetDate = (o: Order) => {
   return at ? dayjs(at).startOf("day").toDate() : o.readyDate ? dayjs(o.readyDate).toDate() : undefined;
 };
 
-// Nến có sẵn: tên + nốt hương của sản phẩm; nến tự phối: mùi là phần cuối mô tả ("… · Vanilla 70% + Lavender 30%")
+// Nến có sẵn: tên + nốt hương của sản phẩm; nến theo yêu cầu: mùi là phần cuối mô tả ("… · Vanilla 70% + Lavender 30%")
 const itemName = (i: OrderItem, info: ProductInfo) => (i.productId ? (info.get(i.productId)?.name ?? i.name) : i.name);
 const itemScent = (i: OrderItem, info: ProductInfo) => (i.productId ? info.get(i.productId)?.scent : i.custom?.split(" · ").pop());
 

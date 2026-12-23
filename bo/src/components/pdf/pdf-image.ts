@@ -1,6 +1,6 @@
 // Ảnh cho PDF: đổi sang JPEG data URL (react-pdf chỉ đọc JPEG / PNG; ảnh Cloudinary trả WebP / AVIF, ảnh chọn từ máy là WebP).
 // Giải mã bằng thẻ <img> (đọc được nhiều loại ảnh hơn createImageBitmap, kể cả JPEG lớn), cắt giữa theo tỉ lệ khung w × h. Lỗi thì bỏ ảnh
-import { imageUrl } from "@/lib/craft/image-url";
+import { imageUrl } from "@/lib/image-url";
 
 // w, h: cỡ ảnh xuất (px); fetch: cạnh dài cần tải (Cloudinary thu nhỏ trước, giữ tỉ lệ)
 export async function toJpeg(src: string | undefined, w: number, h = w): Promise<string | undefined> {

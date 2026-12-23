@@ -6,7 +6,7 @@ import { statusMeta } from "@/lib/cancelled/labels";
 import type { CancelledProduct } from "@/lib/cancelled/types";
 import { formatMoney } from "@/lib/format";
 import { brand } from "@/theme";
-import { imageUrl } from "@/lib/craft/image";
+import { imageUrl } from "@/lib/image";
 
 type Props = {
   items: CancelledProduct[];

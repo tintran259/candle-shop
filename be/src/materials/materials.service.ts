@@ -47,11 +47,15 @@ export class MaterialsService {
     if (loop) throw new BadRequestException(`${byId.get(loop)?.name} đang được làm từ nguyên liệu này — không dùng ngược lại được.`);
   }
 
-  private jar(category: string, jarType?: string | null, capacity?: number | null) {
-    if (category !== 'vessel') return { jarType: null, capacity: null };
-    const type = clean(jarType ?? undefined);
-    if (type && !capacity) throw new BadRequestException('Nhập dung tích cho hũ.');
-    return { jarType: type, capacity: capacity ?? null };
+  // Hũ: loại hũ, dung tích; sáp đổ + giờ cháy chỉ có khi có dung tích
+  private jar(category: string, j: { jarType?: string | null; capacity?: number | null; fill?: number | null; burnHours?: number | null }) {
+    if (category !== 'vessel') return { jarType: null, capacity: null, fill: null, burnHours: null };
+    const type = clean(j.jarType ?? undefined);
+    if (type && !j.capacity) throw new BadRequestException('Nhập dung tích cho hũ.');
+    const capacity = j.capacity ?? null;
+    // Sáp đổ, giờ cháy chỉ có ở hũ (có loại hũ + dung tích; nắp để trống loại hũ)
+    const isJar = !!(type && capacity);
+    return { jarType: type, capacity, fill: isJar ? (j.fill ?? null) : null, burnHours: isJar ? (j.burnHours ?? null) : null };
   }
 
   private async createOne(tx: Tx, dto: CreateMaterialDto, by: string) {
@@ -80,9 +84,10 @@ export class MaterialsService {
         lowStock: Math.max(0, roundQty(dto.lowStock ?? 0)),
         // Theo dõi tồn: giá ban đầu từ tiền đã trả cho tồn ban đầu. Không theo dõi: nhập thẳng giá
         unitCost: tracked ? (opening ?? null) : (dto.unitCost ?? null),
-        ...this.jar(dto.category, dto.jarType, dto.capacity),
+        ...this.jar(dto.category, dto),
         swatch: clean(dto.swatch),
         images: dto.images ?? [],
+        salePrice: dto.salePrice ?? null,
         note: clean(dto.note),
         recipe: { create: recipe.map((r, i) => ({ componentId: r.materialId, quantity: r.quantity, sortOrder: i })) },
       },
@@ -134,10 +139,16 @@ export class MaterialsService {
           tracked,
           ...(dto.lowStock !== undefined && { lowStock: Math.max(0, roundQty(dto.lowStock)) }),
           ...(dto.unitCost !== undefined && !tracked && { unitCost: dto.unitCost }),
-          ...this.jar(category, dto.jarType === undefined ? m.jarType : dto.jarType, dto.capacity === undefined ? m.capacity : dto.capacity),
+          ...this.jar(category, {
+            jarType: dto.jarType === undefined ? m.jarType : dto.jarType,
+            capacity: dto.capacity === undefined ? m.capacity : dto.capacity,
+            fill: dto.fill === undefined ? m.fill : dto.fill,
+            burnHours: dto.burnHours === undefined ? m.burnHours : dto.burnHours,
+          }),
           ...(dto.swatch !== undefined && { swatch: clean(dto.swatch) }),
           ...(dto.images !== undefined && { images: dto.images }),
           ...(dto.note !== undefined && { note: clean(dto.note) }),
+          ...(dto.salePrice !== undefined && { salePrice: dto.salePrice }),
           ...(dto.recipe && { recipe: { deleteMany: {}, create: dto.recipe.map((r, i) => ({ componentId: r.materialId, quantity: r.quantity, sortOrder: i })) } }),
         },
       });

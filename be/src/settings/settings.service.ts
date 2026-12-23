@@ -54,6 +54,7 @@ export class SettingsService {
       minMargin: row.minMargin,
       priceMarkup: row.priceMarkup,
       sender: { name: row.senderName, phone: row.senderPhone, address: row.senderAddress, area: areaFromDb(row.senderArea), geo: geoFromDb(row.senderGeo) },
+      orderSupplies: Array.isArray(row.orderSupplies) ? (row.orderSupplies as { materialId: string; quantity: number; price?: number }[]) : [],
       shippingOptions: options.map(({ id, name, fee, days, enabled }) => ({ id, name, fee, days, enabled })),
       carriers: carriers.map(({ id, name, trackingUrl, requireCode, enabled }) => ({ id, name, ...(trackingUrl ? { trackingUrl } : {}), requireCode, enabled })),
       socials: socials.map(({ id, platform, label, url, enabled }) => ({ id, platform: platform as SocialDto['platform'], label, url, enabled })),
@@ -79,6 +80,7 @@ export class SettingsService {
       senderAddress: dto.sender.address.trim(),
       senderArea: areaToDb(dto.sender.area),
       senderGeo: geoToDb(dto.sender.geo),
+      ...(dto.orderSupplies && { orderSupplies: dto.orderSupplies.map((s) => ({ materialId: s.materialId, quantity: s.quantity, ...(s.price !== undefined && { price: s.price }) })) }),
     };
     await this.prisma.$transaction([
       this.prisma.shopSettings.upsert({ where: { id: ID }, create: { id: ID, ...data }, update: data }),

@@ -1,4 +1,5 @@
 // Trang Sản phẩm trưng bày: thống kê, lọc, sắp xếp, kiểu xem, công tắc, thao tác hàng loạt, drawer thêm / sửa / xóa (docs/pages/products.md)
+import { choose, fillFormula } from "./support/custom-candle.mjs";
 import { expect, test } from "./support/harness.mjs";
 
 // Ảnh PNG 1×1 để thử tải ảnh
@@ -12,28 +13,8 @@ const drawer = (page) => page.locator(".ant-drawer-open");
 const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("bo-products-v2") ?? "null"));
 // antd Select: bấm vào ô; có search thì gõ để lọc (danh sách ảo chỉ dựng các mục đang hiện) rồi chọn
 // Danh sách lọc lại sau khi gõ có lúc làm cú bấm trượt khỏi option — thử lại tới khi ô hiện đúng lựa chọn
-// Chọn nguyên liệu giống nến tự phối: hũ + cỡ, sáp, không mùi, bấc, không màu (các bước bắt buộc ở cấu hình mẫu)
-const pickBasics = async (d, jar = "Thủy tinh trong", wax = "Sáp đậu nành") => {
-  const step = (name: string) => d.getByRole("region", { name, exact: true });
-  await step("Hũ nến")
-    .getByRole("radio", { name: new RegExp(jar) })
-    .click();
-  await step("Hũ nến")
-    .getByRole("radio", { name: /^150ml/ })
-    .click();
-  await step("Sáp")
-    .getByRole("checkbox", { name: new RegExp(wax) })
-    .click();
-  await step("Mùi hương")
-    .getByRole("checkbox", { name: /Không mùi/ })
-    .click();
-  await step("Bấc")
-    .getByRole("radio", { name: /Bấc cotton/ })
-    .click();
-  await step("Màu sáp")
-    .getByRole("checkbox", { name: /Không màu/ })
-    .click();
-};
+// Công thức cơ bản: hũ 150ml (đổ 120 g sáp theo hũ), một loại sáp, bấc
+const pickBasics = (page, d, jar = "Hũ thủy tinh trong 150ml", wax = "Sáp đậu nành") => fillFormula(page, d, { jar, waxes: [wax], extras: [["Bấc cotton", 1]] });
 
 const pickOption = async (page, select, text, search = false) => {
   const field = select.locator("xpath=ancestor::*[contains(concat(' ', normalize-space(@class), ' '), ' ant-select ')][1]");
@@ -126,7 +107,7 @@ test("Thao tác hàng loạt: ẩn, hiện, xóa", async ({ page }) => {
   expect((await saved(page)).map((p) => p.id)).not.toContain("brown-relac");
 });
 
-test("Thêm sản phẩm: slug theo tên, nguyên liệu chọn giống nến tự phối, giá dưới nguyên liệu, danh mục, ảnh", async ({ page }) => {
+test("Thêm sản phẩm: slug theo tên, công thức chọn từ Kho, giá dưới nguyên liệu, danh mục, ảnh", async ({ page }) => {
   await page.getByRole("button", { name: "Thêm sản phẩm" }).click();
   const d = drawer(page);
   await expect(d.getByText("Thêm sản phẩm").first()).toBeVisible();
@@ -134,13 +115,11 @@ test("Thêm sản phẩm: slug theo tên, nguyên liệu chọn giống nến t�
   // Bỏ trống: báo từng ô
   await d.locator(".ant-drawer-footer").getByRole("button", { name: "Thêm sản phẩm" }).click();
   await expect(d.getByText("Nhập tên sản phẩm.")).toBeVisible();
-  await expect(d.getByText(/Còn \d+ bước cần chọn lại\./)).toBeVisible();
-  // Lỗi từng bước hiện ngay dưới bước đó
-  await expect(d.getByRole("region", { name: "Hũ nến", exact: true }).getByRole("alert")).toContainText("Chọn hũ.");
-  // Giá nằm dưới phần nguyên liệu
+  await expect(d.getByText("Chọn ít nhất một nguyên liệu.")).toBeVisible();
+  // Giá nằm dưới phần công thức
   const order = await d.locator("section[aria-label]").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
   expect(order.indexOf("Giá")).toBeGreaterThan(order.indexOf("Tóm tắt nguyên liệu"));
-  expect(order.indexOf("Tóm tắt nguyên liệu")).toBeGreaterThan(order.indexOf("Nguyên liệu"));
+  expect(order.indexOf("Tóm tắt nguyên liệu")).toBeGreaterThan(order.indexOf("Công thức"));
   await expect(d.getByText("Thêm ít nhất một ảnh.")).toBeVisible();
 
   await d.locator("#name").fill("Nến Hoa Nhài");
@@ -160,10 +139,10 @@ test("Thêm sản phẩm: slug theo tên, nguyên liệu chọn giống nến t�
   await d.locator("#salePrice").fill("400000");
   await expect(d.getByText("Giảm 20% so với giá bán")).toBeVisible();
 
-  // Nguyên liệu chọn giống nến tự phối; tóm tắt hiện công thức trừ Kho, cỡ trên web, số cây Kho đủ làm
-  await pickBasics(d);
+  // Công thức chọn từ Kho; tóm tắt hiện công thức trừ Kho, cỡ trên web, số cây Kho đủ làm
+  await pickBasics(page, d);
   const summary = d.getByRole("group", { name: "Tóm tắt nguyên liệu" });
-  await expect(summary).toContainText("Thủy tinh trong 150ml");
+  await expect(summary).toContainText("Hũ thủy tinh trong 150ml");
   await expect(summary).toContainText("Hũ 150ml, 120 g sáp");
   // Không còn ô Nhỏ / Vừa / Lớn: cỡ lọc tự theo dung tích hũ (150ml → nhỏ); xem trước hiện dung tích
   await expect(d.getByText("Kích cỡ trên web")).toHaveCount(0);
@@ -191,7 +170,7 @@ test("Thêm sản phẩm: slug theo tên, nguyên liệu chọn giống nến t�
     price: 500_000,
     salePrice: 400_000,
     categoryId: "nature",
-    // Công thức suy ra từ lựa chọn; cỡ lọc theo dung tích hũ, loại sáp theo tên sáp, giờ cháy theo cỡ
+    // Công thức trừ Kho; cỡ lọc theo dung tích hũ, loại sáp theo tên sáp (hũ mẫu chưa có giờ cháy)
     recipe: [
       { materialId: "jar-clear-glass-150", quantity: 1 },
       { materialId: "wax-soy", quantity: 120 },
@@ -199,7 +178,6 @@ test("Thêm sản phẩm: slug theo tên, nguyên liệu chọn giống nến t�
     ],
     size: "small",
     waxType: "Sáp đậu nành",
-    burnTime: 25,
     dimensions: "8 × 8 × 9 cm",
     weight: 200,
     status: "active",
@@ -215,18 +193,21 @@ test("Nốt hương tự điền theo tinh dầu đã chọn, sửa tay thì gi�
   await page.goto("/products?edit=new");
   const d = drawer(page);
   const scent = d.locator("#scent");
-  const oil = (name: RegExp) => d.getByRole("region", { name: "Mùi hương", exact: true }).getByRole("checkbox", { name });
   await expect(d.getByText("Độ thơm")).toHaveCount(0);
-  await oil(/Vanilla/).click();
+  await choose(page, d, "Tinh dầu", "Tinh dầu Vanilla");
   await expect(scent).toHaveValue("Vanilla");
-  await oil(/Lavender/).click();
+  await choose(page, d, "Tinh dầu", "Tinh dầu Lavender");
   await expect(scent).toHaveValue("Vanilla, Lavender");
+  // Hai mùi: sửa % một mùi thì mùi kia tự đủ 100; mùi nhiều hơn đứng trước
+  await d.getByRole("spinbutton", { name: "% Tinh dầu Lavender" }).fill("70");
+  await expect(d.getByRole("spinbutton", { name: "% Tinh dầu Vanilla" })).toHaveValue("30.0");
+  await expect(scent).toHaveValue("Lavender, Vanilla");
   // Sửa tay: đổi tinh dầu không ghi đè; bấm "Dùng tên tinh dầu" thì điền lại
   await scent.fill("Hoa nhài, xạ hương");
-  await oil(/Vanilla/).click();
+  await d.getByRole("spinbutton", { name: "% Tinh dầu Lavender" }).fill("20");
   await expect(scent).toHaveValue("Hoa nhài, xạ hương");
   await d.getByRole("button", { name: "Dùng tên tinh dầu" }).click();
-  await expect(scent).toHaveValue("Lavender");
+  await expect(scent).toHaveValue("Vanilla, Lavender");
   await expect(d.getByRole("button", { name: "Dùng tên tinh dầu" })).toHaveCount(0);
   // Mô tả cho tới 2000 ký tự
   await expect(d.locator("#description")).toHaveAttribute("maxlength", "2000");
@@ -238,7 +219,7 @@ test("Slug trùng sản phẩm khác bị chặn", async ({ page }) => {
   await d.locator("#name").fill("Moon Morning");
   await d.locator(".ant-drawer-footer").getByRole("button", { name: "Thêm sản phẩm" }).click();
   // Thiếu ảnh và công thức báo trước; slug trùng báo khi các ô khác hợp lệ
-  await pickBasics(d, "Hũ thiếc", "Sáp dừa");
+  await pickBasics(page, d, "Hộp thiếc 150ml", "Sáp dừa");
   await d.locator("#price").fill("300000");
   await d.locator("input[type=file]").setInputFiles({ name: "nen.png", mimeType: "image/png", buffer: PNG });
   await d.locator(".ant-drawer-footer").getByRole("button", { name: "Thêm sản phẩm" }).click();
@@ -285,33 +266,27 @@ test("Sửa: đổi ảnh chính, xóa sản phẩm trong drawer", async ({ page
   await expect(rows(page).filter({ hasText: "Moon Morning" })).toHaveCount(0);
 });
 
-test("Phụ kiện khác có giá bán riêng: so với vốn, gợi ý giá, cộng vào giá tham khảo", async ({ page }) => {
-  await page.getByRole("button", { name: "Thêm sản phẩm" }).click();
+test("Nhân bản: bản sao chép công thức + thông tin, tên (bản sao), tạm ẩn; lưu thành sản phẩm mới", async ({ page }) => {
+  await rows(page).filter({ hasText: "Brown Relac" }).getByRole("button", { name: "Nhân bản Brown Relac" }).click();
   const d = drawer(page);
-  await pickBasics(d);
-  const summary = d.getByRole("group", { name: "Tóm tắt nguyên liệu" });
-  const craft = (await summary.getByText("Giá theo Thủ công").locator("..").innerText()).replace(/\D/g, "");
-
-  await d.getByRole("button", { name: "Thêm phụ kiện" }).click();
-  await pickOption(page, d.getByRole("combobox", { name: "Phụ kiện dòng 1" }), "Hộp quà cứng", true);
-  await d.getByLabel("Lượng phụ kiện dòng 1").fill("1");
-  const check = d.getByRole("group", { name: "Giá vốn phụ kiện dòng 1" });
-  await expect(check).toContainText("Vốn 25.000");
-  await expect(check).toContainText("Chưa tính tiền khách");
-
-  // Giá bán thấp hơn vốn: báo đỏ, có gợi ý theo hệ số và lãi tối thiểu ở Cài đặt
-  await d.getByLabel("Giá bán phụ kiện dòng 1").fill("20000");
-  await expect(check).toContainText("Thấp hơn vốn 5.000");
-  await check.getByRole("button", { name: /Gợi ý giá phụ kiện dòng 1/ }).click();
-  await expect(d.getByLabel("Giá bán phụ kiện dòng 1")).toHaveValue("65.000");
-  await expect(check).toContainText("lãi 62%");
-
-  // Giá tham khảo = giá theo Thủ công + phụ kiện; Dùng giá này điền vào giá bán
-  await expect(summary).toContainText(/Phụ kiện khác\s*65\.000/);
-  const total = Number(craft) + 65_000;
-  await expect(summary.getByText("Giá tham khảo").locator("..")).toContainText(total.toLocaleString("vi-VN"));
-  await summary.getByRole("button", { name: "Dùng giá này" }).click();
-  await expect(d.locator("#price")).toHaveValue(total.toLocaleString("vi-VN"));
+  await expect(d.getByText("Nhân bản sản phẩm")).toBeVisible();
+  await expect(d).toContainText("Bản sao của “Brown Relac”");
+  await expect(d.locator("#name")).toHaveValue("Brown Relac (bản sao)");
+  await expect(d.locator("#slug")).toHaveValue("brown-relac-ban-sao");
+  await expect(d.getByRole("switch", { name: "Đang bán" })).not.toBeChecked();
+  // Công thức chép nguyên: hũ hổ phách 200ml, 180 g sáp đậu nành, Sandalwood
+  await expect(d.getByRole("group", { name: "Công thức 1 cây" })).toContainText("Hũ thủy tinh hổ phách 200ml");
+  await expect(d.getByRole("spinbutton", { name: "Gram sáp" })).toHaveValue("180.0");
+  // Đổi tên + mùi rồi lưu
+  await d.locator("#name").fill("Brown Relac Rose");
+  await d.locator(".ant-drawer-footer").getByRole("button", { name: "Thêm sản phẩm" }).click();
+  await expect(page.getByText("Đã thêm Brown Relac Rose")).toBeVisible();
+  const list = await saved(page);
+  const copy = list.find((p) => p.name === "Brown Relac Rose");
+  const original = list.find((p) => p.id === "brown-relac");
+  expect(copy).toMatchObject({ status: "hidden", isFeatured: false, price: original.price, categoryId: original.categoryId, slug: "brown-relac-rose" });
+  expect(copy.recipe).toEqual(original.recipe);
+  expect(copy.id).not.toBe("brown-relac");
 });
 
 test("Drawer sản phẩm: máy tính rộng hai cột (giá đứng yên bên phải khi cuộn), màn hẹp một cột", async ({ page }) => {

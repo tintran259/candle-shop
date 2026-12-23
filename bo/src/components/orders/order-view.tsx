@@ -4,7 +4,7 @@ import dayjs from "dayjs";
 import { deadline, paymentState, paymentStateMeta, statusOf } from "@/lib/orders/labels";
 import type { Order, OrderItem, OrderStatus } from "@/lib/orders/types";
 import { brand } from "@/theme";
-import { imageUrl } from "@/lib/craft/image";
+import { imageUrl } from "@/lib/image";
 
 // order: để đơn trả sau ghi "Chờ xác nhận / Đã xác nhận"
 export function StatusTag({ status, order }: { status: OrderStatus; order?: Pick<Order, "paymentPlan"> }) {
@@ -40,7 +40,7 @@ export function ReadyDate({ order }: { order: Order }) {
   );
 }
 
-// Ảnh sản phẩm; nến tự phối không có ảnh thì hiện icon
+// Ảnh sản phẩm; nến theo yêu cầu không có ảnh thì hiện icon
 export function ItemThumb({ item, size = 40 }: { item: OrderItem; size?: number }) {
   return (
     <Avatar

@@ -1,5 +1,5 @@
 // Đơn hàng: xem, tạo tại BO, sửa đơn (docs/pages/orders.md). Tiền tính lại ở BE: tạm tính theo giá từng dòng BO gửi
-// (giá nến tự phối BO tính theo Thủ công), giảm giá tính lại theo mã, cọc theo % Cài đặt. Kho kiểm tra trên phần còn dùng được
+// (giá nến theo yêu cầu do BO đặt), giảm giá tính lại theo mã, cọc theo % Cài đặt. Kho kiểm tra trên phần còn dùng được
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { areaToDb } from '../common/address-area.js';
 import { phoneKey } from '../common/text.js';
@@ -11,6 +11,7 @@ import { depositAmount, formatMoney, vnDay } from './money.js';
 import { CHANNELS, type CreateOrderDto, type LineDto } from './orders.dto.js';
 import { addEvent, orderDto, rowId, stamp, withAll, type OrderRow } from './orders.map.js';
 import { assertAvailable } from './order-stock.js';
+import { cleanSupplies, suppliesCharge, supplyNeeds } from './supplies.js';
 
 export type Tx = Prisma.TransactionClient;
 const clean = (s?: string) => s?.trim() || null;
@@ -64,7 +65,7 @@ export class OrdersService {
     return true;
   }
 
-  // Dòng gửi lên → dòng lưu. Nến có sẵn lấy tên / ảnh của sản phẩm nếu không gửi; nến tự phối cần mô tả và công thức
+  // Dòng gửi lên → dòng lưu. Nến có sẵn lấy tên / ảnh của sản phẩm nếu không gửi; nến theo yêu cầu cần mô tả và công thức
   async items(tx: Tx, orderId: string, lines: LineDto[]) {
     const s = stamp();
     const out: Prisma.OrderItemCreateManyOrderInput[] = [];
@@ -74,16 +75,15 @@ export class OrdersService {
         if (!p) throw new BadRequestException(`Dòng ${i + 1}: không tìm thấy sản phẩm.`);
         out.push({ id: rowId(orderId, `${s}-${i}`), sortOrder: i, productId: p.id, name: l.name?.trim() || p.name, image: l.image ?? p.images[0] ?? null, price: l.price, quantity: l.quantity });
       } else {
-        if (!l.custom?.trim()) throw new BadRequestException(`Dòng ${i + 1}: nến tự phối cần mô tả cấu hình.`);
-        if (!l.recipe) throw new BadRequestException(`Dòng ${i + 1}: nến tự phối cần công thức để giữ và trừ Kho.`);
+        if (!l.custom?.trim()) throw new BadRequestException(`Dòng ${i + 1}: nến theo yêu cầu cần mô tả gửi xưởng.`);
+        if (!l.recipe) throw new BadRequestException(`Dòng ${i + 1}: nến theo yêu cầu cần công thức để giữ và trừ Kho.`);
         out.push({
           id: rowId(orderId, `${s}-${i}`),
           sortOrder: i,
-          name: 'Nến tự phối',
+          name: l.name?.trim() || 'Nến theo yêu cầu',
           price: l.price,
           quantity: l.quantity,
           custom: l.custom.trim(),
-          craft: (l.craft ?? undefined) as Prisma.InputJsonValue | undefined,
           recipe: l.recipe.map((r) => ({ materialId: r.materialId, quantity: r.quantity })),
         });
       }
@@ -119,14 +119,13 @@ export class OrdersService {
       const profile = await this.profile(tx, dto.customer.phone);
       if (profile?.blocked && !dto.allowBlocked)
         throw new ConflictException({ message: `${profile.name} đang bị chặn đặt hàng${profile.blockReason ? `: ${profile.blockReason}` : ''}.`, customerId: profile.id, blocked: true });
-      await assertAvailable(
-        tx,
-        dto.lines.map((l) => ({ productId: l.productId, recipe: l.recipe, quantity: l.quantity })),
-      );
+      await assertAvailable(tx, [...dto.lines.map((l) => ({ productId: l.productId, recipe: l.recipe, quantity: l.quantity })), ...supplyNeeds(dto.supplies)]);
+      const supplies = await cleanSupplies(tx, dto.supplies);
       const d = await this.discount(tx, { code: dto.discountCode, lines: dto.lines, shippingFee, phone: dto.customer.phone });
       const id = dto.id ?? `ord-${stamp()}`;
       if (dto.id && (await tx.order.findUnique({ where: { id } }))) throw new ConflictException('Mã đơn đã tồn tại.');
-      const subtotal = dto.lines.reduce((s, l) => s + lineTotal(l), 0);
+      // Tạm tính gồm vật dụng kèm đơn có tính tiền khách
+      const subtotal = dto.lines.reduce((s, l) => s + lineTotal(l), 0) + suppliesCharge(supplies);
       const total = Math.max(0, subtotal - d.amount + shippingFee);
       // Cọc tính trên tiền hàng (tạm tính − giảm giá), phí giao thu cùng phần còn lại khi giao
       const percent = dto.depositPercent ?? settings.depositPercent;
@@ -144,6 +143,7 @@ export class OrdersService {
           customerEmail: dto.customer.email?.trim() ?? '',
           shippingAddress: dto.shippingAddress.trim(),
           shippingArea: areaToDb(dto.shippingArea),
+          ...(supplies.length && { supplies }),
           shippingMethod: option.id,
           shippingName: `${option.name} (${option.days} ngày)`,
           shippingDays: option.days,

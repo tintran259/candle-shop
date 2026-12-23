@@ -2,6 +2,7 @@ import { CalendarOutlined, FileTextOutlined, InboxOutlined, MessageOutlined, Tag
 import { Button, Drawer, Flex, Grid, Popconfirm, Tag, Typography } from "antd";
 import dayjs from "dayjs";
 import { Link } from "react-router";
+import { DrawerFooter } from "@/components/drawer-footer";
 import { FormSection } from "@/components/form/form-section";
 import { InfoRow } from "@/components/info-row";
 import { statusMeta } from "@/lib/cancelled/labels";
@@ -23,24 +24,28 @@ export function CancelledDrawer({ open, item, onCreate, onDiscard, onClose }: Pr
       styles={{ header: { background: "#fff" }, body: { padding: 16 }, footer: { background: "#fff" } }}
       footer={
         item?.status === "pending" && (
-          <Flex gap={8} justify="flex-end" wrap>
-            <Popconfirm
-              title={item.quantity > 1 ? `Bỏ ${item.quantity} cây “${item.name}”?` : `Bỏ “${item.name}”?`}
-              description="Không thể hoàn tác."
-              okText="Bỏ"
-              okButtonProps={{ danger: true }}
-              cancelText="Hủy"
-              onConfirm={() => {
-                onDiscard(item);
-                onClose();
-              }}
-            >
-              <Button danger>Bỏ</Button>
-            </Popconfirm>
-            <Button type="primary" onClick={() => onCreate(item.id)}>
-              Tạo sản phẩm trưng bày
-            </Button>
-          </Flex>
+          <DrawerFooter
+            secondary={
+              <Popconfirm
+                title={item.quantity > 1 ? `Bỏ ${item.quantity} cây “${item.name}”?` : `Bỏ “${item.name}”?`}
+                description="Không thể hoàn tác."
+                okText="Bỏ"
+                okButtonProps={{ danger: true }}
+                cancelText="Hủy"
+                onConfirm={() => {
+                  onDiscard(item);
+                  onClose();
+                }}
+              >
+                <Button danger>Bỏ</Button>
+              </Popconfirm>
+            }
+            primary={
+              <Button type="primary" onClick={() => onCreate(item.id)}>
+                Tạo sản phẩm trưng bày
+              </Button>
+            }
+          />
         )
       }
     >

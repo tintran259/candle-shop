@@ -12,6 +12,8 @@ import { REMOTE } from "@/lib/data-mode";
 import { buildOrder, type DiscountResult } from "@/lib/orders/create";
 import type { shortages } from "@/lib/orders/materials";
 import type { Order } from "@/lib/orders/types";
+import { toSupplies } from "@/lib/orders/supplies";
+import type { MaterialMap } from "@/lib/inventory/stock";
 import type { Carrier, ShippingOption } from "@/lib/settings/types";
 
 type Args = {
@@ -25,6 +27,8 @@ type Args = {
   carriers: Carrier[];
   shippingFee: number;
   depositPercent: number;
+  // Tồn kho (để chụp tên vật dụng kèm đơn)
+  map: MaterialMap;
   orders: OrdersApi;
   customers: CustomersApi;
   patchDiscount: (id: string, patch: Partial<Discount>) => void;
@@ -49,6 +53,7 @@ export function useOrderSubmit(a: Args) {
         shippingFee: a.shippingFee,
         depositPercent: a.depositPercent,
         lines: values.lines,
+        supplies: toSupplies(values.supplies, a.map),
         discount,
         paymentPlan: values.paymentPlan,
         paymentMethod: values.paymentMethod,
@@ -94,6 +99,7 @@ export function useOrderSubmit(a: Args) {
       shippingFee: a.shippingFee,
       readyDate: values.readyDate.format("YYYY-MM-DD"),
       lines: lockItems ? undefined : values.lines,
+      supplies: lockItems ? undefined : toSupplies(values.supplies, a.map),
       discount: lockItems ? undefined : discount,
       note: values.note,
       internalNote: values.internalNote,
@@ -114,7 +120,7 @@ export function useOrderSubmit(a: Args) {
   return (validated: OrderFormValues) => {
     // onFinish chỉ trả trường có ô nhập — lấy đủ cả loại dòng, tên / ảnh / giá / cấu hình
     const all = form.getFieldsValue(true) as OrderFormValues;
-    const values = { ...all, ...validated, lines: all.lines ?? [] };
+    const values = { ...all, ...validated, lines: all.lines ?? [], supplies: all.supplies };
     if (!lockItems && !values.lines.length) return message.error("Thêm ít nhất một sản phẩm.");
     if (discount.error) return message.error(`Mã giảm giá: ${discount.error}`);
     if (a.shortage.length) return message.error(`Kho không đủ ${a.shortage.map(({ m }) => m.name).join(", ")} — giảm số lượng hoặc đổi cấu hình.`);

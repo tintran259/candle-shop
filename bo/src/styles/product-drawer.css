@@ -15,3 +15,13 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
+
+/* Thời gian cháy: điện thoại xếp dọc thì cách ô Trọng lượng bên dưới; máy tính cùng hàng thì sát đáy */
+.product-burn {
+  margin-bottom: 16px;
+}
+@media (min-width: 576px) {
+  .product-burn {
+    margin-bottom: 0;
+  }
+}

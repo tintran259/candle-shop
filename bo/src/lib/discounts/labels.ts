@@ -3,7 +3,7 @@ import type { Discount, DiscountScope, DiscountType } from "@/lib/discounts/type
 import { formatMoney } from "@/lib/format";
 
 export const typeLabels: Record<DiscountType, string> = { percent: "Giảm theo %", fixed: "Giảm số tiền", freeship: "Miễn phí giao hàng" };
-export const scopeLabels: Record<DiscountScope, string> = { all: "Mọi sản phẩm", products: "Chỉ nến có sẵn", custom: "Chỉ nến tự phối" };
+export const scopeLabels: Record<DiscountScope, string> = { all: "Mọi sản phẩm", products: "Chỉ nến có sẵn", custom: "Chỉ nến theo yêu cầu" };
 
 export type DiscountStatus = "running" | "scheduled" | "expired" | "exhausted" | "paused";
 

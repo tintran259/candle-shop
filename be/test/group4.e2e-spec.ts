@@ -105,7 +105,7 @@ describe('Tạo đơn', () => {
       ['paid', 'Nhận cọc 369.000 ₫'],
     ]);
     expect(o.items[0]).toMatchObject({ productId: 'nen-cam', name: 'Nến cam', image: 'cam.jpg', quantity: 2 });
-    expect(o.items[1]).toMatchObject({ name: 'Nến tự phối', custom: 'Hũ gốm · Sáp đậu nành', recipe: custom().recipe });
+    expect(o.items[1]).toMatchObject({ name: 'Nến theo yêu cầu', custom: 'Hũ gốm · Sáp đậu nành', recipe: custom().recipe });
     expect(r.body.createdCustomer).toBe(true);
     expect((await t.get('/api/admin/discounts').expect(200)).body[0].used).toBe(1);
     expect((await t.get('/api/admin/stock-holds').expect(200)).body).toEqual({ soy: 390, jar: 3 });

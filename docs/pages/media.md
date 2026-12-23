@@ -7,7 +7,7 @@ Chỉ có khi BO dùng BE và BE đã cấu hình Cloudinary ([backend.md](../ba
 ## Trang
 
 - **Thống kê:** tổng ảnh (+ số video), dung lượng, số mục không dùng (kèm dung lượng có thể dọn).
-- **Lọc thư mục:** Tất cả, Sản phẩm (`products`), Thủ công & Kho (`craft` — lựa chọn Thủ công và ảnh nguyên liệu), Đơn hàng (`orders` — khiếu nại, hoàn tiền), Giao diện web (`site`), Cẩm nang (`blog` — ảnh bìa + ảnh trong bài), Khác. Mỗi nút ghi số ảnh.
+- **Lọc thư mục:** Tất cả, Sản phẩm (`products`), Kho (`craft` — ảnh nguyên liệu; tên thư mục giữ từ trang Thủ công cũ), Đơn hàng (`orders` — khiếu nại, hoàn tiền), Giao diện web (`site`), Cẩm nang (`blog` — ảnh bìa + ảnh trong bài), Khác. Mỗi nút ghi số ảnh.
 - **Lọc loại** (chỉ hiện khi có video): Ảnh + video / Ảnh / Video.
 - **Tìm** theo tên ảnh hoặc nơi dùng (không dấu), công tắc **Chỉ mục không dùng**.
 - **Thẻ ảnh** (`components/media/media-card.tsx`): ảnh thu nhỏ (bấm xem ảnh gốc, lướt qua các ảnh), tên ảnh, cỡ · dung lượng · ngày tải, nơi đang dùng (chữ xanh, nhiều nơi thì "+n", rê chuột xem hết) hoặc nhãn **Không dùng**. **Thẻ video** (`components/media/media-video.tsx`): ảnh khung đầu + nút Play, bấm mở hộp xem video (có nút điều khiển, tắt tiếng sẵn); dòng thông tin thêm "Video N giây".
@@ -16,7 +16,7 @@ Chỉ có khi BO dùng BE và BE đã cấu hình Cloudinary ([backend.md](../ba
 
 ## Ảnh đang dùng ở đâu
 
-BE so `public_id` ảnh với mọi URL ảnh đang lưu trong DB (`be/src/media/usage.ts`): sản phẩm, nguyên liệu (Kho), lựa chọn Thủ công (bản đã lưu và bản nháp), ảnh món trong đơn, chứng từ thanh toán, khiếu nại, hoàn tiền, sản phẩm hủy đơn, giao diện web (đã đăng và nháp), đơn nháp. Lúc xóa BE kiểm tra lại — ảnh vừa được dùng ở đâu đó thì từ chối cả lượt (409, ghi nơi dùng), không xóa ảnh nào.
+BE so `public_id` ảnh với mọi URL ảnh đang lưu trong DB (`be/src/media/usage.ts`): sản phẩm, nguyên liệu (Kho), ảnh món trong đơn, chứng từ thanh toán, khiếu nại, hoàn tiền, sản phẩm hủy đơn, giao diện web (đã đăng và nháp), đơn nháp. Lúc xóa BE kiểm tra lại — ảnh vừa được dùng ở đâu đó thì từ chối cả lượt (409, ghi nơi dùng), không xóa ảnh nào.
 
 Ảnh lưu tạm trong DB dạng data URL (khi chưa có Cloudinary) không nằm trên Cloudinary nên không hiện ở đây.
 

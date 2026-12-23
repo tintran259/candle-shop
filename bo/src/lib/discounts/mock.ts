@@ -56,7 +56,7 @@ export const mockDiscounts: Discount[] = [
   {
     id: "tuphoi50k",
     code: "TUPHOI50K",
-    description: "Giảm 50.000 ₫ khi tự phối nến ở trang Thủ công.",
+    description: "Giảm 50.000 ₫ cho nến theo yêu cầu.",
     type: "fixed",
     value: 50_000,
     minOrder: 600_000,

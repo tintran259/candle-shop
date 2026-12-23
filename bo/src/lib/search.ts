@@ -1,8 +1,6 @@
 // Tìm kiếm toàn cục trên header: gom đơn hàng, khách hàng, sản phẩm, mã giảm giá, nguyên liệu và các trang.
 // Chưa có API nên lọc ngay trên dữ liệu đã tải. Khi có BE thay bằng GET /api/search?q=.
-import { optionRows } from "@/lib/craft/steps";
-import type { CraftConfig } from "@/lib/craft/types";
-import { categoryLabels, levelOf, materialLevel, toMap } from "@/lib/inventory/stock";
+import { categoryLabels, materialLevel } from "@/lib/inventory/stock";
 import type { Material } from "@/lib/inventory/types";
 import type { Customer } from "@/lib/customers/types";
 import { discountStatus, statusMeta as discountStatusMeta, valueText } from "@/lib/discounts/labels";
@@ -20,7 +18,7 @@ export const searchGroupLabels: Record<SearchGroup, string> = {
   customers: "Khách hàng",
   products: "Sản phẩm",
   discounts: "Mã giảm giá",
-  materials: "Nguyên liệu & Thủ công",
+  materials: "Nguyên liệu",
 };
 
 export type SearchResult = {
@@ -68,7 +66,6 @@ export type SearchSources = {
   customers: Customer[];
   products: Product[];
   discounts: Discount[];
-  craft: CraftConfig;
   inventory: Material[];
 };
 
@@ -128,8 +125,7 @@ export function search(raw: string, src: SearchSources): SearchResult[] {
       };
     });
 
-  // Nguyên liệu trong kho (mở Kho) + bước & lựa chọn trên trang Thủ công
-  const map = toMap(src.inventory);
+  // Nguyên liệu trong kho (mở Kho)
   const levelTag = (level: string) => (level === "out" ? { label: "Hết hàng", color: "red" } : level === "low" ? { label: "Sắp hết", color: "orange" } : undefined);
   const materials: SearchResult[] = [
     ...src.inventory
@@ -143,23 +139,6 @@ export function search(raw: string, src: SearchSources): SearchResult[] {
         swatch: m.swatch,
         to: `/inventory?material=${m.id}`,
       })),
-    ...src.craft.steps
-      .filter((st) => matches(q, st.title.vi, st.title.en))
-      .map((st) => ({ key: `step:${st.id}`, group: "materials" as const, title: st.title.vi, subtitle: "Bước trên trang Thủ công", to: `/craft?step=${st.id}` })),
-    ...optionRows(src.craft)
-      .filter(({ option: m }) => matches(q, m.name.vi, m.name.en))
-      .map(({ step, option: m }) => {
-        return {
-          key: `material:${step.id}:${m.id}`,
-          group: "materials" as const,
-          title: m.name.vi,
-          subtitle: `${step.title.vi} · ${m.name.en}`,
-          tag: levelTag(levelOf(m, map)),
-          image: m.images?.[0],
-          swatch: m.swatch,
-          to: `/craft?step=${step.id}&edit=${m.id}`,
-        };
-      }),
   ];
 
   // Khách trước đơn: gõ tên người thì hồ sơ khách hữu ích hơn từng đơn lẻ

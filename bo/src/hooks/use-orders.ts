@@ -145,9 +145,10 @@ const complain = (id: string, input: ComplaintInput) => {
   });
 };
 
-export type CancelInput = { reason: string; outcome?: CancelOutcome; fault?: CancelFault };
+// refund: số tiền sẽ hoàn (admin sửa từ gợi ý, 0 = không hoàn); bỏ trống thì tính theo lỗi
+export type CancelInput = { reason: string; outcome?: CancelOutcome; fault?: CancelFault; refund?: number };
 
-const cancel = (id: string, { reason, outcome, fault }: CancelInput) =>
+const cancel = (id: string, { reason, outcome, fault, refund }: CancelInput) =>
   patch(
     id,
     (o) => {
@@ -158,11 +159,11 @@ const cancel = (id: string, { reason, outcome, fault }: CancelInput) =>
         cancelReason: reason,
         cancelOutcome: outcome,
         cancelFault: fault,
-        refundDue: (fault && refundFor(o, fault)) || undefined,
+        refundDue: (fault && (refund ?? refundFor(o, fault))) || undefined,
         history: log(o, "cancelled", note),
       };
     },
-    async () => (await api<{ order: Order }>("POST", `/admin/orders/${id}/cancel`, { reason, outcome, fault })).order,
+    async () => (await api<{ order: Order }>("POST", `/admin/orders/${id}/cancel`, { reason, outcome, fault, refund })).order,
     () => Promise.all([reloadInventory(), reloadCancelled(), reloadDiscounts()]),
   );
 

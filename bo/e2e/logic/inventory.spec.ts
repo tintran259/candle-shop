@@ -46,7 +46,7 @@ test.describe("Bộ lọc và sắp xếp", () => {
   ]);
   const run = (status: InventoryStatus, over: Partial<InventoryFilters> = {}) => applyInventoryFilters(list, status, { ...defaultInventoryFilters, ...over }, usage).map((m) => m.id);
 
-  test("Lọc theo trạng thái, gồm Không theo dõi và Chưa dùng trên web", () => {
+  test("Lọc theo trạng thái, gồm Không theo dõi và Chưa dùng trong sản phẩm", () => {
     expect(run("out")).toEqual(["hu-gom"]);
     expect(run("low").sort()).toEqual(["hop-qua", "sap-dau-nanh"]);
     expect(run("ok")).toEqual(["vani"]);

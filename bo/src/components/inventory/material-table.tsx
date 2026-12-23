@@ -3,8 +3,8 @@ import { Button, Flex, Table, Tag, Typography, type TablePaginationConfig, type 
 import { Tooltip } from "@/components/tooltip";
 import dayjs from "dayjs";
 import { memo } from "react";
-import { MaterialAvatar, MaterialStock } from "@/components/craft/material-view";
-import { unitLabel } from "@/lib/craft/groups";
+import { MaterialAvatar, MaterialStock } from "@/components/inventory/material-view";
+import { unitLabel } from "@/lib/units";
 import { costBasis } from "@/lib/costs";
 import { formatNumber, formatUnitCost } from "@/lib/format";
 import { isMade } from "@/lib/inventory/production";
@@ -16,8 +16,6 @@ import { MaterialCard } from "@/components/inventory/material-card";
 type Props = {
   items: Material[];
   usage: Map<string, Usage[]>;
-  // Gắn trong bản nháp Thủ công nhưng chưa Lưu lên web
-  unsaved: Map<string, Usage[]>;
   // Lượng các đơn Đã thanh toán đang giữ
   held: Map<string, number>;
   pagination: TablePaginationConfig;
@@ -29,7 +27,7 @@ type Props = {
 const barColor = { out: "#ff7875", low: "#ffc069", ok: "#95de64", untracked: "#d9d9d9" } as const;
 
 // Bảng nguyên liệu — bấm dòng để mở chi tiết; nút + để ghi nhận nhập kho nhanh. Điện thoại: thẻ gọn (MaterialCard)
-function MaterialTableView({ items, usage, unsaved, held, pagination, onOpen, onReceive }: Props) {
+function MaterialTableView({ items, usage, held, pagination, onOpen, onReceive }: Props) {
   const compact = useCompactTable();
   const columns: TableProps<Material>["columns"] = [
     {
@@ -107,32 +105,17 @@ function MaterialTableView({ items, usage, unsaved, held, pagination, onOpen, on
         ),
     },
     {
-      title: "Dùng trên web",
+      title: "Dùng trong sản phẩm",
       key: "usage",
       responsive: ["lg"],
       render: (_, m) => {
         const used = usage.get(m.id) ?? [];
-        const draft = unsaved.get(m.id) ?? [];
-        if (!used.length)
-          return draft.length ? (
-            <Tooltip title={`Đã gắn trong bản nháp Thủ công, chưa Lưu lên web: ${draft.map((u) => `${u.step.title.vi}: ${u.label}`).join(" · ")}`}>
-              <Tag color="gold" style={{ marginInlineEnd: 0 }}>
-                Chưa lưu
-              </Tag>
-            </Tooltip>
-          ) : (
-            <Tag style={{ marginInlineEnd: 0 }}>Chưa dùng</Tag>
-          );
-        const steps = [...new Set(used.map((u) => u.step.title.vi))];
+        if (!used.length) return <Tag style={{ marginInlineEnd: 0 }}>Chưa dùng</Tag>;
         return (
-          <Tooltip title={used.map((u) => `${u.step.title.vi}: ${u.label}`).join(" · ")}>
-            <Flex gap={4} wrap style={{ maxWidth: 220 }}>
-              {steps.map((s) => (
-                <Tag key={s} color="orange" style={{ marginInlineEnd: 0 }}>
-                  {s}
-                </Tag>
-              ))}
-            </Flex>
+          <Tooltip title={used.map((u) => u.label).join(" · ")}>
+            <Tag color="orange" style={{ marginInlineEnd: 0 }}>
+              {used.length} sản phẩm
+            </Tag>
           </Tooltip>
         );
       },
@@ -168,7 +151,7 @@ function MaterialTableView({ items, usage, unsaved, held, pagination, onOpen, on
   const cardColumns: TableProps<Material>["columns"] = [
     {
       key: "card",
-      render: (_, m) => <MaterialCard m={m} held={held.get(m.id)} draftOnly={!usage.get(m.id)?.length && !!unsaved.get(m.id)?.length} onReceive={() => onReceive({ materialId: m.id, type: "in" })} />,
+      render: (_, m) => <MaterialCard m={m} held={held.get(m.id)} onReceive={() => onReceive({ materialId: m.id, type: "in" })} />,
     },
   ];
 

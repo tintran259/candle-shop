@@ -12,7 +12,7 @@ Nút **7 ngày, 30 ngày, 90 ngày** ở đầu trang đổi cả thẻ chỉ s�
 
 | Khối | Hiển thị | Cách tính |
 |---|---|---|
-| Việc cần xử lý | Đơn trễ hạn, Giao lỗi cần xử lý, Chờ hoàn tiền, Nguyên liệu đang giữ | Tình trạng hiện tại, không theo kỳ. Bấm để mở đúng danh sách |
+| Việc cần xử lý | Đơn trễ hạn, Giao lỗi cần xử lý, Chờ hoàn tiền, Kho đang giữ (nguyên liệu đang giữ cho đơn) | Tình trạng hiện tại, không theo kỳ. Bấm để mở đúng danh sách |
 | Doanh thu | Tiền hàng của đơn đã chốt trong kỳ, không gồm phí vận chuyển, kèm số đã thu của đơn chưa hoàn tất (chưa tính) | Xem quy tắc bên dưới |
 | Đơn hàng | Số đơn đặt trong kỳ | Không tính đơn đã hủy |
 | Giá trị đơn TB | Tiền hàng trung bình của đơn **Hoàn tất** trong kỳ (theo ngày hoàn tất), kèm số đơn | Tiền hàng = tạm tính − giảm giá − tiền hoàn do khiếu nại, không gồm phí vận chuyển. Không tính đơn hủy, đơn đang xử lý, đơn gửi bù. Từ 1 triệu hiện dạng rút gọn, ví dụ 1,5 tr ₫ |
@@ -20,9 +20,9 @@ Nút **7 ngày, 30 ngày, 90 ngày** ở đầu trang đổi cả thẻ chỉ s�
 | Lãi gộp | Lãi của các **đơn đã chốt** trong kỳ, kèm số đơn, tỉ lệ lãi, phí vận chuyển shop chịu | Xem [Quy tắc lãi gộp](#quy-tắc-lãi-gộp) |
 | Lịch xưởng | Số cây đã nhận mỗi ngày làm xong trong 7 ngày tới so với công suất | Không theo kỳ. Ngày vượt tô đỏ, xem [Cài đặt › Xưởng](./settings.md#công-suất-xưởng) |
 | Biểu đồ Doanh thu | Cột theo ngày, rê chuột thấy số tiền và số đơn mới | Theo ngày chốt đơn. Ngày có hoàn tiền khiếu nại nhiều hơn doanh thu thì cột âm |
-| Theo danh mục | Giá trị đơn theo từng danh mục ở trang [Danh mục](./categories.md), cộng nhóm Tự phối | Giá × số lượng từng dòng, không tính đơn đã hủy |
+| Theo danh mục | Giá trị đơn theo từng danh mục ở trang [Danh mục](./categories.md), cộng nhóm Theo yêu cầu | Giá × số lượng từng dòng, không tính đơn đã hủy |
 | Đơn hàng gần đây | 7 đơn mới nhất, bấm để mở | Không theo kỳ |
-| Sản phẩm bán chạy | 4 sản phẩm bán nhiều nhất, nến tự phối gộp một dòng | Theo số lượng, không tính đơn đã hủy |
+| Sản phẩm bán chạy | 4 sản phẩm bán nhiều nhất, nến theo yêu cầu gộp một dòng | Theo số lượng, không tính đơn đã hủy |
 
 Đơn gửi bù khiếu nại không tính vào Đơn hàng, Giá trị đơn TB, Khách hàng mới, Theo danh mục, Sản phẩm bán chạy.
 
@@ -84,8 +84,8 @@ Cách chạy và độ phủ chung ở [testing.md](../testing.md).
 **Đã có test:**
 
 - `workshop-cost`: thẻ Lãi gộp, lịch xưởng 7 ngày báo ngày vượt; `logic/costs-capacity`: lãi gộp trên giá trị hàng.
-- `dashboard`: doanh thu theo tiền thực nhận, không tính đơn hủy, việc cần xử lý, bán chạy có nến tự phối, đổi kỳ và giữ kỳ trên đường dẫn, link lọc đơn, không có đơn, điện thoại.
-- `dashboard-ui`: bấm đơn gần đây mở đúng đơn, thẻ chỉ số so với kỳ trước, biểu đồ theo danh mục đổi theo trang Danh mục, thẻ Nguyên liệu đang giữ mở Kho.
+- `dashboard`: doanh thu theo tiền thực nhận, không tính đơn hủy, việc cần xử lý, bán chạy có nến theo yêu cầu, đổi kỳ và giữ kỳ trên đường dẫn, link lọc đơn, không có đơn, điện thoại.
+- `dashboard-ui`: bấm đơn gần đây mở đúng đơn, thẻ chỉ số so với kỳ trước, biểu đồ theo danh mục đổi theo trang Danh mục, thẻ Kho đang giữ mở Kho.
 - `dashboard-money`: bộ 8 đơn đủ trường hợp (hoàn tất có phí giao, cọc rồi thu nốt, miễn phí giao shop trả vận chuyển, hủy giữ cọc, hủy sau 2 lượt giao, hủy lỗi shop hoàn đủ, đang giao, khiếu nại hoàn tiền, đơn ngoài kỳ) so với số tính tay, trên hàm tính và trên thẻ Dashboard.
 - `logic/money`: tách tiền hàng / phí vận chuyển / thu dư, lãi đơn hoàn tất và đơn hủy theo các ví dụ trên.
 - `logic/dashboard`: doanh thu theo ngày hoàn tất, đơn chưa xong chưa tính (ghi riêng số đã thu), đơn hủy tính tiền giữ lại vào ngày hủy, so với kỳ trước, giá trị đơn trung bình, khách mới, theo danh mục, việc cần xử lý.

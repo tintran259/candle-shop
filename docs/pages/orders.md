@@ -24,7 +24,7 @@
 ## Trang danh sách
 
 - **Thẻ thống kê:** Chờ thanh toán, Cần làm (kèm số đơn trễ hạn), Chờ giao, Giao lỗi cần xử lý, Còn phải thu.
-- **Tab trạng thái:** có số đếm từng trạng thái, gồm cả 3 trạng thái giao hàng lỗi. Tab không đủ chỗ thì nằm trong nút **…**.
+- **Tab trạng thái:** có số đếm từng trạng thái, gồm cả 3 trạng thái giao hàng lỗi. Tab không đủ chỗ thì nằm trong nút **…**. Tab của trạng thái chờ shop xử lý (Chờ thanh toán / Chờ xác nhận, Đã thanh toán, Giao không thành, Đã hoàn về) còn đơn thì có **chấm màu nhấn + chữ đậm** — cùng danh sách với số trên menu Đơn hàng (`attentionStatuses` trong `lib/orders/labels.ts`), kể cả tab nằm trong nút **…**.
 - **Bộ lọc:** tìm theo mã đơn, mã vận đơn, tên không dấu, số điện thoại; lọc tình trạng thanh toán (Chưa thanh toán, Đã cọc, Đã thanh toán đủ, Chờ hoàn tiền, Đã hoàn tiền); khoảng ngày đặt.
 - **Sắp xếp:** Mới đặt nhất, Sắp tới hạn làm, Giá trị cao nhất.
 - **Bảng:** mã đơn, khách, sản phẩm, ngày làm xong kèm cảnh báo hạn, thanh toán, trạng thái (kèm đơn vị vận chuyển và mã vận đơn), tổng tiền.
@@ -56,19 +56,12 @@ Drawer 2 cột trên màn rộng: form bên trái, tóm tắt dính bên phải.
 | Khối | Trường | Quy tắc |
 |---|---|---|
 | Khách hàng | Hồ sơ có sẵn, tên, SĐT, email, kênh đặt, địa chỉ ([ô địa chỉ](./address.md): tự nhận tỉnh / phường, địa chỉ mới / cũ); nút [Dán & nhập tự động](./address.md#dán--nhập-tự-động) điền tên, SĐT, email, kênh đặt, địa chỉ từ tin nhắn của khách | SĐT trùng hồ sơ thì tự nhận ra khách. Khách bị chặn thì hỏi lại trước khi tạo |
-| Sản phẩm | Nến có sẵn, Tự phối nến, số lượng | Sản phẩm đang ẩn vẫn chọn được, có nhãn "Đang ẩn". Thiếu nguyên liệu cho cả đơn thì chặn, tính trên số dùng được |
+| Sản phẩm | Nến có sẵn, Nến theo yêu cầu, số lượng | Sản phẩm đang ẩn vẫn chọn được, có nhãn "Đang ẩn". Thiếu nguyên liệu cho cả đơn thì chặn, tính trên số dùng được |
 | Giao hàng | Phương thức, phí vận chuyển (khách trả), đơn vị vận chuyển, ngày xưởng làm xong | Phí tự điền theo phương thức, sửa được cho đơn này. Đơn vị vận chuyển chọn từ [Cài đặt](./settings.md#đơn-vị-vận-chuyển), lúc giao chọn sẵn đơn vị này. Mặc định xong sau 3 ngày |
 | Thanh toán | Mã giảm giá, hình thức **Cọc / Trả đủ / Trả sau**, ô **% cọc** (khi Cọc), kênh thanh toán (Trả sau: "Khách trả bằng"), **Đã nhận tiền** (Trả sau: **Xác nhận đơn luôn**), mã giao dịch (không có khi Trả sau) | % cọc điền sẵn theo Cài đặt, sửa được cho đơn này (khác Cài đặt thì ghi "Cài đặt: 50%"). Tóm tắt đơn: Cọc → "Cọc 30% tiền hàng khi đặt" + "Thu nốt khi giao"; Trả sau → "Thu khi nhận hàng" toàn bộ. Áp mã thì dưới ô hiện số tiền giảm và luật thật của mã (vd "TET2027 −80%, tối đa 300.000 ₫, chỉ nến có sẵn"), không lấy mô tả tự gõ |
 | Ghi chú | Ghi chú của khách, ghi chú nội bộ | |
 
-**Popup Tự phối nến:** đi theo các bước đang bật ở Thủ công. Lựa chọn hết nguyên liệu bị khóa kèm lý do, phần đang giữ cho đơn khác không tính là còn. Tóm tắt bên phải hiện mô tả gửi xưởng, giá 1 hũ, nguyên liệu cần và số hũ Kho làm được. Tiêu đề và nút thêm luôn hiện, chỉ phần chọn cuộn.
-
-- **Số lựa chọn mỗi bước:** chọn 1 hoặc nhiều mục, trong giới hạn Tối đa, theo cài đặt ở Thủ công. Chọn Không màu hoặc Không trang trí thì bỏ các mục khác.
-- **Lượng cho 1 hũ:** mỗi nguyên liệu đã chọn (sáp, mùi hương, bấc, màu, trang trí, tuỳ chọn thêm) có ô nhập lượng theo đơn vị của nguyên liệu; sáp / màu / hương chưa gắn Kho cũng có ô (theo g / ml của bước). Để trống thì theo mặc định, hiện mờ trong ô. Hũ và nắp luôn 1 cái nên không có ô này.
-- **Mặc định khi chọn nhiều:** sáp và màu chia đều cho số loại, ví dụ hũ 150ml đổ 120g sáp, chọn 2 loại thì mỗi loại 60g. Tổng sáp có thể khác mặc định, hệ thống chỉ hiện để đối chiếu, không chặn.
-- **Giá sáp, màu, mùi hương theo lượng:** lượng dùng cho 1 hũ × giá bán mỗi 100 g / mỗi ml ở Thủ công, làm tròn tới 100 ₫. Ví dụ sáp đậu nành 2.000 ₫/100 g, hũ 150ml đổ 120 g → 2.400 ₫; chọn 2 loại sáp thì mỗi loại 60 g, cộng hai dòng. Xem [Thủ công](./craft.md#giá-theo-lượng-sáp-màu-mùi-hương).
-- **Phối nhiều mùi:** chỉnh bằng ô **Lượng cho 1 hũ** (ml), ô hiện % từng mùi; không còn ô Tỉ lệ phối riêng. Để trống thì chia đều lượng hương của hũ (lượng sáp × tỉ lệ tinh dầu). Lựa chọn tính giá theo lượng (sáp, màu, hương) **chưa gắn nguyên liệu Kho** vẫn có ô lượng (đơn vị theo bước: g / ml) vì giá tính theo lượng đó — chỉ không trừ Kho (`lib/craft/amount-lines.ts`). Ô Tỉ lệ phối chỉ còn khi không có ô lượng nào.
-- **Công thức:** lưu riêng cho nến đó trên đơn, hiện ở chi tiết đơn. Giữ và trừ Kho theo đúng công thức này, đổi Thủ công sau đó không ảnh hưởng.
+**Nến theo yêu cầu:** popup chọn công thức từ Kho, giá nhập tay — xem [mục dưới](#nến-theo-yêu-cầu).
 
 **Công thức tiền:**
 
@@ -81,12 +74,40 @@ Cọc  = (Tạm tính − Giảm giá) × % cọc của đơn, không gồm phí
 **Đơn lỗ:** tiền hàng sau giảm giá (Tạm tính − Giảm giá, không tính phí giao, giống lãi gộp) so với giá vốn nguyên liệu các dòng theo giá nhập hiện tại. Thấp hơn vốn thì khung tổng tiền báo đỏ **Đơn lỗ X ₫**; lãi dưới mức tối thiểu ở Cài đặt thì báo cam **Lãi chỉ Y%**. Chỉ cảnh báo, vẫn tạo / lưu được đơn.
 
 
+### Nến theo yêu cầu
+
+Thay popup Tự phối nến (bỏ trang Thủ công 22/12/2026). Nút **Nến theo yêu cầu** ở mục Sản phẩm mở popup (`components/orders/custom-candle-modal.tsx`):
+
+- **Bên trái — công thức 1 cây:** cùng khung với form [Sản phẩm › Công thức](./products.md#công-thức): Hũ (gram sáp tự điền theo hũ), Sáp (một hoặc nhiều loại, % từng loại), Tinh dầu (tỉ lệ theo gram sáp, % từng mùi), Nguyên liệu khác (bấc, nắp, màu, trang trí, bao bì…). Số tồn cạnh từng nguyên liệu.
+- **Bên phải — tóm tắt:**
+  - **Mô tả gửi xưởng** tự điền theo công thức (vd "Hũ gốm trụ 150ml · 120 g sáp: Sáp đậu nành 50% + Sáp dừa 50% · Tinh dầu Vanilla (8%) · Bấc cotton"), sửa được (khắc chữ, lời nhắn… ghi ở đây); đã sửa tay thì có nút **Dùng mô tả theo công thức**.
+  - **Giá 1 cây** nhập tay (bắt buộc). Dưới ô: "Vốn X" theo giá nhập bình quân, **Thấp hơn vốn** (đỏ) / **lãi Y%** (cam khi dưới mức tối thiểu), nút **Gợi ý** = vốn × hệ số ở Cài đặt, không thấp hơn mức lãi tối thiểu, làm tròn lên 5.000 ₫ — chỉ điền khi bấm.
+  - Nguyên liệu cho 1 cây "cần / dùng được" (phần đơn khác đang giữ không tính là còn), **Kho đủ làm N cây**.
+- **Thêm vào đơn · giá**: dòng tên "Nến theo yêu cầu", mô tả, giá, công thức (`recipe`). Số lượng không vượt số cây Kho làm được. Bấm **Sửa công thức** trên dòng để mở lại (công thức dựng lại từ `recipe`).
+- **Công thức** lưu riêng cho nến đó trên đơn, hiện ở chi tiết đơn. Giữ và trừ Kho theo đúng công thức này; hủy đơn đã làm thì vào [Sản phẩm hủy đơn](./cancelled-products.md) kèm mô tả + công thức.
+- **Đơn cũ** (tạo bằng Thủ công) giữ nguyên mô tả, giá, công thức; lựa chọn từng bước cũ (`craft`) chỉ còn để đọc (nhận nến có chữ khắc khi hủy đơn). BE không ghi `craft` cho đơn mới.
+- Mã giảm giá phạm vi **Chỉ nến theo yêu cầu** chỉ tính các dòng này.
+- **Điện thoại** (< 768px): popup thành tấm trượt gần full màn hình — chỉ phần nội dung cuộn, Hủy / Thêm vào đơn cố định ở đáy (chia 1 : 2), dòng nhắc chỉ hiện khi có lỗi. Gram sáp và Tỉ lệ tinh dầu xuống hàng riêng kèm nhãn ("Gram sáp cho 1 cây", "Tỉ lệ theo gram sáp"), form sản phẩm cũng vậy.
+
+### Vật dụng kèm đơn
+
+(23/12/2026) Khối **Vật dụng kèm đơn** ở Tạo / Sửa đơn (`components/orders/order-form/supply-fields.tsx`) cho hộp đóng gói, thiệp… đi kèm cả đơn.
+
+- **Thêm vật dụng mặc định:** thêm cả danh sách ở [Cài đặt › Vật dụng kèm đơn](./settings.md#các-mục-cài-đặt); vật dụng đã có trên đơn thì không thêm trùng. Chưa có danh sách thì nút mờ, rê chuột có hướng dẫn. Link **Sửa danh sách mặc định** mở Cài đặt ở tab mới (không mất đơn đang nhập).
+- **Thêm vật dụng:** chọn thêm nguyên liệu khác trong Kho (chỉ nguyên liệu theo dõi tồn), sửa số lượng, xóa từng dòng. Mỗi vật dụng là một thẻ (`components/orders/supply-rows.tsx`, dùng chung với Cài đặt): hàng 1 chọn vật dụng + Xóa, hàng 2 Số lượng + công tắc **Tính tiền khách**, hàng 3 giá hoặc "Tặng khách · shop chịu X". Cuối khối: "Tính khách X · Shop chịu Y".
+- **Tính tiền khách** (bật): ô **Giá 1 cái** điền sẵn **Giá bán** của nguyên liệu ở Kho (mục Bán kèm đơn); chưa đặt Giá bán thì gợi ý giá nhập × hệ số gợi ý giá (Cài đặt), làm tròn lên nghìn — không dùng giá nhập. Sửa được; giá × số lượng cộng vào **tạm tính** (cọc tính trên cả phần này; mã giảm giá vẫn chỉ xét các dòng nến). Vd 3 hũ 240.000 ₫ + hũ trứng 30.000 ₫ tính khách → đơn 270.000 ₫.
+- **Tặng** (tắt): tổng đơn không đổi, shop chịu giá nhập.
+- Dù tính khách hay tặng, giá nhập × số lượng luôn cộng vào **giá vốn** của đơn → Lãi gộp ở chi tiết đơn, Lãi trên Dashboard và cảnh báo lãi thấp / lỗ khi tạo đơn đều tính cả vật dụng. Tóm tắt đơn liệt kê từng vật dụng (giá hoặc "Tặng") và dòng "Vật dụng tặng: shop chịu X". Giá gợi ý của sản phẩm / nến theo yêu cầu vẫn tính cho 1 cây, không cộng vật dụng.
+- **Kho:** như nguyên liệu của nến — đơn Đã thanh toán giữ, Bắt đầu làm trừ (phiếu "Theo đơn hàng"), hủy chưa làm thì hoàn. Thiếu thì chặn tạo đơn như nến.
+- Đổi được cùng sản phẩm (trước khi Bắt đầu làm), lịch sử ghi "Vật dụng kèm đơn: …". Sau đó khối chỉ đọc.
+- Đơn lưu `supplies` (`{ materialId, name, quantity, price? }[]`, tên chụp lúc tạo; `price` có = tính tiền khách, giá 1 đơn vị). Chi tiết đơn hiện dòng **Vật dụng kèm đơn** dưới sản phẩm.
+
 ### Đơn nháp
 
-Form tạo đơn tự lưu nháp mỗi khi nhập (khách, sản phẩm, nến tự phối, giao hàng, thanh toán, ghi chú), để admin đóng ra làm việc khác rồi quay lại làm tiếp.
+Form tạo đơn tự lưu nháp mỗi khi nhập (khách, sản phẩm, nến theo yêu cầu, giao hàng, thanh toán, ghi chú), để admin đóng ra làm việc khác rồi quay lại làm tiếp.
 
 - **Đóng form** (nút **Lưu nháp**, dấu ×, phím Esc, bấm ra ngoài) không hỏi nữa, giữ nguyên nháp và báo "Đã lưu nháp đơn". Nút ở trang Đơn hàng đổi thành **Tiếp tục đơn nháp**.
-- **Mở lại:** form điền lại đủ, có dòng "Đang tiếp tục đơn nháp lưu lúc …" kèm nút **Bắt đầu đơn mới** (xóa nháp, form trống). Nến có sẵn lấy lại tên, ảnh, giá hiện tại; nến tự phối giữ cấu hình và giá lúc chọn. Ngày làm xong đã qua thì lấy ngày gợi ý mới.
+- **Mở lại:** form điền lại đủ, có dòng "Đang tiếp tục đơn nháp lưu lúc …" kèm nút **Bắt đầu đơn mới** (xóa nháp, form trống). Nến có sẵn lấy lại tên, ảnh, giá hiện tại; nến theo yêu cầu giữ công thức, mô tả và giá lúc chọn. Ngày làm xong đã qua thì lấy ngày gợi ý mới.
 - **Bỏ đơn** (chân form): hỏi lại rồi xóa nháp.
 - **Tạo đơn xong** thì xóa nháp.
 - **Mở từ hồ sơ khách** ("Tạo đơn cho khách này") khi đang có nháp: form điền khách đó, báo "Đang có đơn nháp của …" kèm nút **Mở đơn nháp**. Nhập đơn mới sẽ thay nháp cũ.
@@ -99,7 +120,7 @@ Nút **Sửa đơn** trên thẻ tiến trình, mở cùng form với Tạo đơ
 
 | Trạng thái | Sửa được |
 |---|---|
-| Chờ thanh toán, Đã thanh toán | Mọi thứ: khách, địa chỉ, sản phẩm, số lượng, nến tự phối, giao hàng, phí giao, ngày làm xong, mã giảm giá, ghi chú |
+| Chờ thanh toán, Đã thanh toán | Mọi thứ: khách, địa chỉ, sản phẩm, số lượng, nến theo yêu cầu, giao hàng, phí giao, ngày làm xong, mã giảm giá, ghi chú |
 | Từ Đang làm trở đi | Khách, địa chỉ, giao hàng, phí giao, ngày làm xong, ghi chú. Sản phẩm khóa vì nguyên liệu đã trừ Kho; muốn đổi thì hủy đơn rồi tạo mới |
 
 - **Tiền:** tạm tính, giảm giá, tổng tự tính lại. Đơn Chờ thanh toán: khoản đang chờ thu đổi theo tổng mới (cọc theo % lúc tạo đơn, trên tiền hàng). Đơn đã thu tiền: các khoản đã thu giữ nguyên, phần còn phải thu đổi theo tổng mới.
@@ -115,7 +136,7 @@ Nút **Sửa đơn** trên thẻ tiến trình, mở cùng form với Tạo đơ
 |---|---|---|
 | Đầu drawer | Mã đơn, tên khách | Nút **In**: In phiếu đơn, In nhãn giao hàng |
 | Tiến trình | Trạng thái, hạn, 6 bước kèm thời gian, lý do giao lỗi | Bước tiếp theo, Hủy đơn, các nút giao hàng lỗi |
-| Sản phẩm | Các dòng, cấu hình tự phối, công thức 1 hũ, tạm tính, giảm giá, phí, tổng, giá vốn nguyên liệu và lãi gộp | |
+| Sản phẩm | Các dòng, mô tả nến theo yêu cầu, công thức 1 cây, tạm tính, giảm giá, phí, tổng, giá vốn nguyên liệu và lãi gộp | |
 | Khiếu nại | Nội dung, ảnh khách gửi, cách xử lý, link đơn gửi bù | Nút Khiếu nại trên thẻ tiến trình (đơn Hoàn tất) |
 | Lịch sử | Mọi sự kiện kèm người làm và thời gian | |
 | Thanh toán | Tiến độ thu, đã thu, còn phải thu, các khoản, số phải hoàn, ảnh chứng từ | Ghi nhận đã hoàn tiền |
@@ -152,7 +173,7 @@ Nút **In** ở đầu chi tiết đơn, hoặc chọn nhiều đơn trên danh 
 
 | Loại | Khổ giấy | Nội dung |
 |---|---|---|
-| Phiếu đơn | A5 | Người gửi, mã đơn, ngày đặt, khách, địa chỉ, hình thức giao, đơn vị và mã vận đơn, các sản phẩm (kèm chi tiết nến tự phối), tạm tính, giảm giá, phí giao, tổng, đã thanh toán, còn phải thu, ghi chú của khách |
+| Phiếu đơn | A5 | Người gửi, mã đơn, ngày đặt, khách, địa chỉ, hình thức giao, đơn vị và mã vận đơn, các sản phẩm (kèm mô tả nến theo yêu cầu), tạm tính, giảm giá, phí giao, tổng, đã thanh toán, còn phải thu, ghi chú của khách |
 | Nhãn giao hàng | 100 × 150 mm (máy in nhiệt) | Tên shop, đơn vị và mã vận đơn, mã đơn, người gửi, người nhận (tên, SĐT, địa chỉ chữ to), nội dung hàng, ghi chú, số tiền thu hộ, "Hàng dễ vỡ" |
 
 - Ghi chú nội bộ không in.
@@ -169,8 +190,8 @@ Nút **Xuất Excel** xuất danh sách đang lọc (hoặc các đơn đang ch�
 |---|---|
 | STT | Số thứ tự đơn trong file |
 | TÊN KHÁCH HÀNG, SĐT, ĐỊA CHỈ | Khách, địa chỉ giao. Cột SĐT là ô chữ: giữ số 0 đầu, gõ thêm trong Excel cũng không mất |
-| MẪU SẢN PHẨM | Tên sản phẩm hiện tại (nến tự phối: "Nến tự phối") |
-| MÙI HƯƠNG | Nốt hương của sản phẩm; nến tự phối lấy phần cuối mô tả (vd "Vanilla 70% + Lavender 30%") |
+| MẪU SẢN PHẨM | Tên sản phẩm hiện tại (nến theo yêu cầu: tên dòng, mặc định "Nến theo yêu cầu") |
+| MÙI HƯƠNG | Nốt hương của sản phẩm; nến theo yêu cầu lấy phần cuối mô tả (vd "Vanilla 70% + Lavender 30%") |
 | SỐ LƯỢNG | Số lượng của dòng sản phẩm |
 | NGÀY GIAO | Đã giao → ngày Hoàn tất; Đang giao → ngày bàn giao; còn lại → ngày làm xong |
 | TỔNG BILL | Tổng tiền đơn |
@@ -239,7 +260,7 @@ Chế độ BE: một lệnh `POST /api/admin/orders/import` ([API](../api.md#nh
 
 ## Hủy đơn
 
-Luôn phải nhập lý do, hủy xong thì trả lại lượt mã giảm giá. Đơn Đang làm có nến thủ công hoặc đã trừ Kho phải trả lời đã làm hay chưa. Đơn đã thu tiền phải chọn lỗi do khách hay do shop để tính số tiền hoàn. Chi tiết ở [Workflow mục 4](../workflow.md#4-hủy-đơn) và [mục 5](../workflow.md#5-hoàn-tiền).
+Luôn phải nhập lý do, hủy xong thì trả lại lượt mã giảm giá. Đơn Đang làm có nến thủ công hoặc đã trừ Kho phải trả lời đã làm hay chưa. Đơn đã thu tiền phải chọn lỗi do khách hay do shop; ô **Số tiền hoàn cho khách** tự điền gợi ý (lỗi shop hoàn hết, lỗi khách giữ cọc) và sửa được, 0 = không hoàn. Đơn đã hủy chưa ghi hoàn có nút **Đổi số tiền hoàn** ở khối Thanh toán (`components/orders/refund-due-modal.tsx`). Chi tiết ở [Workflow mục 4](../workflow.md#4-hủy-đơn) và [mục 5](../workflow.md#5-hoàn-tiền).
 
 ## Hoàn tất đơn
 
@@ -268,8 +289,9 @@ Xem [Workflow mục 7](../workflow.md#7-khiếu-nại-sau-khi-giao).
 | `deliveryAttempts`, `deliveryIssue` | Số lần giao không thành của lượt hiện tại, lý do gần nhất. Gửi lại đơn thì đếm lại |
 | `returnCondition`, `returnNote` | `good` hoặc `damaged`, ghi chú khi nhận lại |
 | `resendFee` | Tổng phí gửi lại đã cộng vào `shippingFee` và `total` |
-| `items[].recipe` | Công thức 1 hũ của nến tự phối lúc tạo đơn |
-| `materialCost` | Giá vốn nguyên liệu chốt lúc Bắt đầu làm |
+| `items[].recipe` | Công thức 1 cây của nến theo yêu cầu lúc tạo đơn |
+| `supplies` | Vật dụng kèm đơn `{ materialId, name, quantity, price? }[]` — `price` có = tính tiền khách (cộng vào tạm tính), không có = tặng; luôn giữ / trừ / hoàn Kho, vào giá vốn |
+| `materialCost` | Giá vốn nguyên liệu (gồm vật dụng kèm đơn) chốt lúc Bắt đầu làm |
 | `carrier` | `{ id, name }` đơn vị vận chuyển chọn lúc tạo đơn. Sửa đơn đổi được khi chưa giao cho vận chuyển |
 | `shippingCost` | Tổng phí shop đã trả đơn vị vận chuyển (mọi lượt giao, phí hoàn hàng). Chưa giao thì không có |
 | `shipment` | Lượt giao hiện tại: `carrierId`, `carrier` (tên), `trackingCode`, `trackingUrl`, `cost` (phí trả đơn vị vận chuyển lượt này), `at`. Gửi lại đơn thì thay bằng lượt mới, lịch sử giữ mã cũ. Mã vận đơn không trùng giữa các đơn chưa hủy |
@@ -302,8 +324,8 @@ Cách chạy và độ phủ chung ở [testing.md](../testing.md).
 - `payment-plans`: % cọc điền sẵn theo Cài đặt, sửa 30% thì tiền cọc và đơn lưu đúng; Trả sau không thu lúc đặt, Chờ xác nhận → Xác nhận đơn → Đã xác nhận, danh sách ghi Trả khi nhận hàng.
 - `orders-create`: tạo đơn cho khách có sẵn, khách mới, khách bị chặn; mã giảm giá; cọc; đã nhận tiền; mã đơn theo ngày; lịch sử; đóng khi đang nhập thì lưu nháp.
 - `order-draft`: đóng giữ nháp, nút Tiếp tục đơn nháp, tải lại trang vẫn còn, giá sản phẩm lấy lại giá hiện tại; Bắt đầu đơn mới; Bỏ đơn; tạo đơn xong xóa nháp; mở từ hồ sơ khách khi đang có nháp.
-- `orders-custom-candle`, `orders-custom-modal`, `orders-amounts`: popup Tự phối nến, khóa lựa chọn hết nguyên liệu, số hũ Kho làm được, chọn nhiều sáp, lượng từng nguyên liệu, công thức trên đơn.
-- `orders-cancel`: Bắt đầu làm trừ Kho, hủy đơn đang làm hỏi đã làm chưa, hoàn Kho, Kho thiếu thì chặn.
+- `price-guards` (Nến theo yêu cầu): vốn theo công thức, giá dưới vốn báo đỏ, Gợi ý giá, mô tả tự điền, thêm vào đơn rồi Sửa công thức mở lại đúng hũ / gram / giá. Hàm dùng chung `e2e/support/custom-candle.mjs`.
+- `orders-cancel`: tạo đơn Nến theo yêu cầu qua popup, Bắt đầu làm trừ Kho, hủy đơn đang làm hỏi đã làm chưa, hoàn Kho, Kho thiếu thì chặn.
 - `orders-decisions`: công thức, giữ nguyên liệu, thu đủ khi hoàn tất, trả lượt mã, hoàn tiền kèm ảnh, giao hàng lỗi, gửi lại đơn (nhập mã vận đơn mới, sang thẳng Đang giao).
 - `shipping`: giao cho vận chuyển (báo thu hộ, bắt buộc mã, chặn mã trùng, lưu link tra cứu), mã trên bảng và tìm theo mã, sửa vận chuyển sang Shop tự giao, khách không nhận hàng hoàn về rồi gửi lại đổi sang đơn vị khác (chặn mã cũ, thu hộ cộng phí gửi lại), in nhãn và phiếu đơn, nhắc thiếu người gửi, chọn nhiều đơn in hàng loạt, xuất Excel theo tab, thêm đơn vị vận chuyển có link tra cứu, chọn đơn vị lúc tạo đơn rồi lúc giao chỉ hiện tên (không chọn lại) và báo shop chịu thêm khi phí trả đơn vị cao hơn phí khách trả.
 - `logic/shipping`: link tra cứu, chuẩn hóa mã, mã trùng, tiền thu hộ, tìm theo mã vận đơn, nội dung file Excel đơn hàng.

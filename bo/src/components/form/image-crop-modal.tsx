@@ -3,7 +3,7 @@ import { App, Button, Flex, Modal, Segmented, Spin, Typography } from "antd";
 import { useEffect, useState } from "react";
 import ReactCrop, { centerCrop, makeAspectCrop, type PercentCrop } from "react-image-crop";
 import "react-image-crop/dist/ReactCrop.css";
-import { cropImage, editOf, rotatedView, type CropAspect, type CropBox } from "@/lib/craft/crop";
+import { cropImage, editOf, rotatedView, type CropAspect, type CropBox } from "@/lib/crop";
 
 type Props = {
   // Ảnh đang chỉnh; null = đóng

@@ -125,7 +125,7 @@ function OrderTableView({ items, onOpen, pagination, selected, onSelect }: Props
             <Typography.Text style={{ fontSize: 13, whiteSpace: "nowrap" }}>{itemCount(o)} sản phẩm</Typography.Text>
             {o.items.some((i) => i.custom) && (
               <Tag color="orange" style={{ marginInlineEnd: 0, width: "fit-content", fontSize: 11, lineHeight: "18px" }}>
-                Có nến tự phối
+                Có nến theo yêu cầu
               </Tag>
             )}
           </Flex>

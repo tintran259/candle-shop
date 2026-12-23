@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { api } from "@/lib/api";
-import { uploadImages } from "@/lib/craft/image";
+import { uploadImages } from "@/lib/image";
 import { createLocalStore, upsert, useLocalStore } from "@/lib/local-store";
 import type { Post } from "@/lib/posts/types";
 

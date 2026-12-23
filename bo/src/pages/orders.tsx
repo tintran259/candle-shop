@@ -15,7 +15,7 @@ import { useOrderExport } from "@/hooks/use-order-export";
 import { useOrders } from "@/hooks/use-orders";
 import { formatMoneyShort } from "@/lib/format";
 import { applyOrderFilters, defaultOrderFilters, type OrderFilters } from "@/lib/orders/filters";
-import { deadline, isDeliveryIssue, paymentStateMeta, remaining, statusMeta, type PaymentState } from "@/lib/orders/labels";
+import { deadline, isDeliveryIssue, needsAttention, paymentStateMeta, remaining, statusMeta, type PaymentState } from "@/lib/orders/labels";
 import { deliveryIssues, orderFlow, type OrderStatus } from "@/lib/orders/types";
 import { useDrawerTarget, useOpenParam } from "@/lib/use-open-param";
 import { usePageQuery } from "@/lib/use-page-query";
@@ -73,7 +73,7 @@ export function OrdersPage() {
   const drawer = (
     <>
       <OrderDrawer open={!!openId && !creating} order={orders.find((o) => o.id === shownId)} api={api} onClose={() => setOpenId(null)} onEdit={setEditId} />
-      <OrderCreateDrawer key={`create:${createKey}`} open={creating} customerId={params.get("customer") ?? undefined} onClose={() => setOpenId(null)} onCreated={setOpenId} />
+      <OrderCreateDrawer key={`create:${createKey}`} open={creating} customerId={params.get("customer") ?? undefined} onClose={() => setOpenId(null)} onCreated={(id) => setOpenId(id, true)} />
       {editing && <OrderCreateDrawer key={`edit:${editKey}`} open={!!editId} order={editing} onClose={() => setEditId(null)} />}
       <PrintHost />
     </>
@@ -113,10 +113,21 @@ export function OrdersPage() {
         <Tabs
           activeKey={filters.status}
           onChange={(k) => setFilters({ ...filters, status: k as OrderFilters["status"] })}
-          items={tabs.map((s) => ({
-            key: s,
-            label: `${s === "all" ? "Tất cả" : statusMeta[s].label} · ${count(s)}`,
-          }))}
+          items={tabs.map((s) => {
+            const n = count(s);
+            // Trạng thái chờ shop xử lý còn đơn: chấm màu nhấn trước tên (khớp số trên menu Đơn hàng)
+            const alert = s !== "all" && n > 0 && needsAttention(s);
+            return {
+              key: s,
+              label: (
+                <span className={alert ? "tab-attention" : undefined}>
+                  {alert && <span className="tab-dot" aria-hidden />}
+                  {s === "all" ? "Tất cả" : statusMeta[s].label} · {n}
+                  {alert && <span className="sr-only"> (cần xử lý)</span>}
+                </span>
+              ),
+            };
+          })}
         />
         <OrderToolbar filters={filters} onChange={setFilters} count={items.length} />
       </Card>

@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { CategoriesSkeleton } from "@/components/skeletons";
 import { usePosts } from "@/hooks/use-posts";
-import { imageUrl } from "@/lib/craft/image";
+import { imageUrl } from "@/lib/image";
 import { usePostTopics } from "@/hooks/use-post-topics";
 import type { Post } from "@/lib/posts/types";
 import { fold } from "@/lib/search";

@@ -1,9 +1,9 @@
-// Cảnh báo bán lỗ: phụ thu nắp, ô nhập / tuỳ chọn thêm, sản phẩm sau khi giá nhập đổi, đơn sau giảm giá (docs/pages/craft.md#giá-bán-và-giá-vốn)
+// Cảnh báo bán lỗ: nến theo yêu cầu giá nhập tay, sản phẩm sau khi giá nhập đổi, đơn sau giảm giá (docs/pages/orders.md#nến-theo-yêu-cầu)
+import { addCustomCandle, candleModal } from "./support/custom-candle.mjs";
 import { expect, test } from "./support/harness.mjs";
 
 const drawer = (page) => page.locator(".ant-drawer-open").last();
-const setMargin = (page, minMargin: number) =>
-  page.evaluate((m) => localStorage.setItem("bo-settings-v1", JSON.stringify({ minMargin: m, priceMarkup: 2.5 })), minMargin);
+const setMargin = (page, minMargin: number) => page.evaluate((m) => localStorage.setItem("bo-settings-v1", JSON.stringify({ minMargin: m, priceMarkup: 2.5 })), minMargin);
 // Moon Morning bán 10.000 ₫ — thấp hơn vốn công thức
 const cheapMoon = (page) =>
   page.evaluate(() => {
@@ -17,35 +17,27 @@ test.beforeEach(async ({ page, t }) => {
   await setMargin(page, 50);
 });
 
-test("Nắp: phụ thu nắp so với vốn nắp, gợi ý giá; tính vào cảnh báo đầu trang Thủ công", async ({ page }) => {
-  await page.goto("/craft?step=container");
-  await expect(page.getByText(/cỡ, nắp hoặc lựa chọn cần xem lại giá bán/)).toBeVisible();
-  await page.getByRole("button", { name: "Sửa Hũ thiếc" }).click();
+test("Nến theo yêu cầu: giá 1 cây so với vốn công thức, gợi ý giá, mở lại giữ công thức", async ({ page }) => {
+  await page.goto("/orders?order=new");
+  // Hũ gốm trụ 150ml vốn 45.000 ₫ + 120 g sáp đậu nành × 90 ₫ = 55.800 ₫
+  const m = await addCustomCandle(page, { jar: "Hũ gốm trụ 150ml", waxes: ["Sáp đậu nành"], price: 30000, submit: false });
+  const cost = m.getByRole("group", { name: "Giá vốn 1 cây" });
+  await expect(cost).toContainText("Vốn 55.800");
+  await expect(cost).toContainText("Thấp hơn vốn 25.800");
+  // 55.800 × 2,5 = 139.500 → làm tròn lên 140.000 ₫
+  await cost.getByRole("button", { name: "Gợi ý giá 1 cây: 140.000 ₫" }).click();
+  await expect(m.getByRole("spinbutton", { name: "Giá 1 cây" })).toHaveValue("140.000");
+  await expect(cost).toContainText("lãi 60%");
+  await expect(m.getByLabel("Mô tả gửi xưởng")).toHaveValue("Hũ gốm trụ 150ml · 120 g sáp: Sáp đậu nành");
+  await m.locator(".ant-modal-footer").getByRole("button", { name: "Thêm vào đơn · 140.000 ₫" }).click();
+  await expect(m).toBeHidden();
   const d = drawer(page);
-  // Nắp thiếc vốn 5.000 ₫, đang thu 0 ₫
-  const lid = d.getByRole("group", { name: "Giá vốn nắp" });
-  await expect(lid).toContainText("Vốn 5.000");
-  await expect(lid).toContainText("Thấp hơn vốn 5.000");
-  // 5.000 × 2,5 = 12.500 → 15.000
-  await lid.getByRole("button", { name: "Gợi ý phụ thu nắp: 15.000 ₫" }).click();
-  await expect(d.getByLabel("Phụ thu nắp")).toHaveValue("15.000");
-  await expect(lid).toContainText("lãi 67%");
-  await expect(lid.getByRole("button")).toHaveCount(0);
-});
-
-test("Cá nhân hóa: gắn nguyên liệu cho ô nhập, phụ thu so với vốn, gợi ý giá", async ({ page }) => {
-  await page.goto("/craft?step=personalization");
-  // In tên lên nhãn trừ 1 nhãn decal (vốn 1.500 ₫)
-  await expect(page.getByLabel("Nguyên liệu Chữ in trên nhãn")).toBeVisible();
-  const label = page.getByRole("group", { name: "Giá vốn Chữ in trên nhãn" });
-  await expect(label).toContainText("Vốn 1.500");
-  await expect(label).toContainText("lãi 94%");
-  await page.getByLabel("Phụ thu Chữ in trên nhãn").fill("1000");
-  await expect(label).toContainText("Thấp hơn vốn 500");
-  await label.getByRole("button", { name: "Gợi ý phụ thu Chữ in trên nhãn: 5.000 ₫" }).click();
-  await expect(page.getByLabel("Phụ thu Chữ in trên nhãn")).toHaveValue("5.000");
-  // Hộp quà 75.000 ₫ so với vốn hộp 25.000 ₫
-  await expect(page.getByRole("group", { name: "Giá vốn Hộp quà" })).toContainText("Vốn 25.000");
+  await expect(d.locator(".order-line").first()).toContainText("Nến theo yêu cầu");
+  await d.getByRole("button", { name: /Sửa công thức/ }).click();
+  const again = candleModal(page);
+  await expect(again.getByRole("spinbutton", { name: "Gram sáp" })).toHaveValue("120.0");
+  await expect(again).toContainText("Hũ gốm trụ 150ml");
+  await expect(again.getByRole("spinbutton", { name: "Giá 1 cây" })).toHaveValue("140.000");
 });
 
 test("Sản phẩm: giá thấp hơn vốn theo giá nhập hiện tại → cảnh báo, nhãn cạnh giá, lọc riêng", async ({ page }) => {
@@ -88,7 +80,12 @@ test("Khách chỉ cọc rồi không nhận: sản phẩm báo bỏ cọc lỗ,
   );
   await page.goto("/products");
   await expect(page.getByText(/sản phẩm cần xem lại giá bán/)).toBeVisible();
-  await expect(page.locator("main").getByText(/^Bỏ cọc lỗ /).first()).toBeVisible();
+  await expect(
+    page
+      .locator("main")
+      .getByText(/^Bỏ cọc lỗ /)
+      .first(),
+  ).toBeVisible();
 
   await page.goto("/products?edit=moon-morning");
   const note = drawer(page).getByRole("note", { name: "Khách bỏ cọc" });

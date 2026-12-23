@@ -33,7 +33,17 @@ export const saveProductDraft = (draft: ProductDraft | null) => {
 
 // Có gì để giữ: tên, mô tả, ảnh, giá, nốt hương hoặc phụ kiện khác
 export const productDraftHasContent = (v: Partial<ProductFormValues>) =>
-  !!(v.name?.trim() || v.description?.trim() || v.images?.length || v.price || v.scent?.trim() || v.build?.extras?.some((e) => e?.materialId));
+  !!(
+    v.name?.trim() ||
+    v.description?.trim() ||
+    v.images?.length ||
+    v.price ||
+    v.scent?.trim() ||
+    !!v.formula?.jarId ||
+    !!v.formula?.waxes?.length ||
+    !!v.formula?.scents?.length ||
+    !!v.formula?.extras?.length
+  );
 
 export function useProductDraft() {
   const { data: draft } = useLocalStore<ProductDraft | null>(store);

@@ -8,7 +8,7 @@ import { PostPreview } from "@/components/posts/post-preview";
 import { PostSide } from "@/components/posts/post-side";
 import { SettingsSkeleton } from "@/components/skeletons";
 import { usePosts } from "@/hooks/use-posts";
-import { uploadError } from "@/lib/craft/image";
+import { uploadError } from "@/lib/image";
 import { LIMITS, MIN_WORDS, newPost, readMinutes, SITE_URL, slugify, wordCount, type Post } from "@/lib/posts/types";
 import { useTitle } from "@/lib/use-title";
 

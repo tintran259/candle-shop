@@ -5,8 +5,8 @@ import type { TextAreaRef } from "antd/es/input/TextArea";
 import { useRef, useState } from "react";
 import { ProductPicker } from "@/components/posts/product-picker";
 import { ImageCropModal } from "@/components/form/image-crop-modal";
-import { FREE_FIRST, rememberOriginal } from "@/lib/craft/crop";
-import { MAX_FILE_MB, prepareImage, uploadError, uploadImages } from "@/lib/craft/image";
+import { FREE_FIRST, rememberOriginal } from "@/lib/crop";
+import { MAX_FILE_MB, prepareImage, uploadError, uploadImages } from "@/lib/image";
 
 // Ô soạn bài Cẩm nang: Markdown rút gọn (lib/posts/markdown.ts) + thanh công cụ chèn cú pháp tại vị trí con trỏ / bọc chữ đang chọn.
 // Ảnh trong bài: chọn ảnh → khung Chỉnh ảnh (cắt / xoay, mặc định giữ tỉ lệ gốc) → tải lên Cloudinary (thư mục blog) ngay khi Áp dụng — link ảnh nằm trong nội dung. Nút 🕯 chèn thẻ mẫu nến [[san-pham:id]]

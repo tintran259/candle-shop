@@ -21,7 +21,7 @@ export function AttentionCards() {
       to: "/orders?payment=refunding",
       link: "Xem đơn",
     },
-    { label: "Nguyên liệu đang giữ", value: formatNumber(held.size), urgent: false, note: held.size ? "Cho đơn đã thanh toán" : undefined, to: "/inventory", link: "Xem Kho" },
+    { label: "Kho đang giữ", value: formatNumber(held.size), urgent: false, note: held.size ? "Cho đơn đã thanh toán" : undefined, to: "/inventory", link: "Xem Kho" },
   ];
   return (
     <Row gutter={[16, 16]}>

@@ -1,5 +1,4 @@
 import { useMemo } from "react";
-import { useCraftConfig } from "@/hooks/use-craft-config";
 import { useInventory } from "@/hooks/use-inventory";
 import { useOrders } from "@/hooks/use-orders";
 import { useProducts } from "@/hooks/use-products";
@@ -11,12 +10,11 @@ import { availableMap, heldNeeds } from "@/lib/orders/materials";
 export function useStockHold(excludeId?: string) {
   const { orders } = useOrders();
   const { products } = useProducts();
-  const { config } = useCraftConfig();
   const { materials } = useInventory();
   return useMemo(() => {
     const map = toMap(materials);
-    const source = { config, map, products };
+    const source = { map, products };
     const held = heldNeeds(excludeId ? orders.filter((o) => o.id !== excludeId) : orders, source);
     return { source, map, held, available: availableMap(map, held) };
-  }, [orders, products, config, materials, excludeId]);
+  }, [orders, products, materials, excludeId]);
 }

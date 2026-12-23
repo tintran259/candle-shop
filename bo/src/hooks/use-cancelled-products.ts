@@ -6,10 +6,10 @@ import { createLocalStore, upsert, useLocalStore } from "@/lib/local-store";
 import type { Order } from "@/lib/orders/types";
 
 // Sản phẩm hủy đơn: GET / PATCH /api/admin/cancelled-products (docs/api.md#sản-phẩm-hủy-đơn).
-// Chế độ BE: bản ghi do BE tạo khi hủy đơn đã làm. Lưu trên trình duyệt: v3 — mỗi dòng nến tự phối một bản ghi kèm số lượng
+// Chế độ BE: bản ghi do BE tạo khi hủy đơn đã làm. Lưu trên trình duyệt: v3 — mỗi dòng nến theo yêu cầu một bản ghi kèm số lượng
 const store = createLocalStore<CancelledProduct[]>("bo-cancelled-products-v4", [], undefined, () => api<CancelledProduct[]>("GET", "/admin/cancelled-products"));
 
-// Hủy đơn đã làm: thêm nến tự phối vào danh sách. Trả về số sản phẩm vừa thêm
+// Hủy đơn đã làm: thêm nến theo yêu cầu vào danh sách. Trả về số sản phẩm vừa thêm
 export const addFromOrder = (order: Order, reason: string) => {
   const list = store.get();
   const added = fromOrder(order, reason, new Date().toISOString()).filter((c) => !list.some((x) => x.id === c.id));

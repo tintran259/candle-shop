@@ -1,7 +1,7 @@
 // Sản phẩm trưng bày: bộ lọc, sắp xếp, chuyển form, nguyên liệu theo công thức (docs/pages/products.md)
 import { expect, test } from "@playwright/test";
-import { fromCancelled, fromFormValues, toFormValues } from "@/components/products/product-form";
-import { defaultCraftConfig } from "@/lib/craft/default-config";
+import { copyProduct, fromCancelled, fromFormValues, sizeFromCapacity, toFormValues } from "@/components/products/product-form";
+import { describeFormula, emptyFormula, formulaOf, formulaRecipe, scentOf, type Formula } from "@/lib/formula";
 import type { CancelledProduct } from "@/lib/cancelled/types";
 import { toMap, type MaterialMap } from "@/lib/inventory/stock";
 import type { Material } from "@/lib/inventory/types";
@@ -11,10 +11,8 @@ import { applyFilters, defaultFilters } from "@/lib/products/filters";
 import { discountPercent } from "@/lib/products/labels";
 import { sampleProducts as mockProducts } from "@/lib/products/sample";
 import { mockInventory } from "@/lib/inventory/mock";
-import { emptyBuild, scentOf, sizeFromCapacity } from "@/lib/products/build";
 
 const mats = mockInventory.materials;
-const cfg = defaultCraftConfig;
 const mmap = toMap(mats);
 import type { Product } from "@/lib/products/types";
 
@@ -52,49 +50,66 @@ test.describe("Bộ lọc và sắp xếp", () => {
 test.describe("Chuyển form ↔ sản phẩm", () => {
   test("Sản phẩm mới: slug từ tên, làm tròn giá, bỏ khoảng trắng, chưa có công thức thì không lưu mảng rỗng", () => {
     const p = fromFormValues(
-      { ...toFormValues(undefined, cfg), name: "  Nến Hoa Nhài ", slug: "", price: 500_400.6, salePrice: null, images: ["a.png"], scent: "  ", categoryId: "nature" },
+      { ...toFormValues(undefined, mmap), name: "  Nến Hoa Nhài ", slug: "", price: 500_400.6, salePrice: null, images: ["a.png"], scent: "  ", categoryId: "nature" },
       undefined,
-      cfg,
       mmap,
     );
     expect(p).toMatchObject({ id: "nen-hoa-nhai", slug: "nen-hoa-nhai", name: "Nến Hoa Nhài", price: 500_401, salePrice: undefined, scent: undefined, recipe: undefined, status: "active", sold: 0 });
   });
   test("Sửa sản phẩm giữ id và số liệu dù đổi slug", () => {
     const old = mockProducts[0];
-    const p = fromFormValues({ ...toFormValues(old, cfg), slug: "brown-relac-2" }, old, cfg, mmap);
+    const p = fromFormValues({ ...toFormValues(old, mmap), slug: "brown-relac-2" }, old, mmap);
     expect(p).toMatchObject({ id: old.id, slug: "brown-relac-2", sold: old.sold, rating: old.rating, createdAt: old.createdAt });
   });
   test("Tạm ẩn khi tắt Đang bán", () => {
-    expect(fromFormValues({ ...toFormValues(mockProducts[0], cfg), active: false }, mockProducts[0], cfg, mmap).status).toBe("hidden");
+    expect(fromFormValues({ ...toFormValues(mockProducts[0], mmap), active: false }, mockProducts[0], mmap).status).toBe("hidden");
   });
-  test("Sản phẩm cũ chỉ có công thức: công thức giữ ở phụ kiện khác, lưu lại không mất", () => {
-    const old = mockProducts[0];
-    const v = toFormValues(old, cfg);
-    expect(v.build.extras).toEqual(old.recipe);
-    expect(fromFormValues(v, old, cfg, mmap).recipe).toEqual(old.recipe);
+  test("Mở sản phẩm cũ rồi lưu lại: công thức dựng lại từ recipe, không đổi lượng", () => {
+    for (const old of mockProducts.filter((p) => p.recipe?.length)) {
+      const back = fromFormValues(toFormValues(old, mmap), old, mmap).recipe ?? [];
+      const sorted = (l: { materialId: string; quantity: number }[]) => [...l].sort((x, y) => x.materialId.localeCompare(y.materialId));
+      expect(sorted(back), old.name).toEqual(sorted(old.recipe!));
+    }
   });
-  test("Tạo từ nến hủy đơn: slug tự tránh slug đã có, điền công thức", () => {
+  test("Tạo từ nến hủy đơn: slug tự tránh slug đã có, công thức dựng lại theo loại nguyên liệu", () => {
     const item = { name: "Brown Relac", price: 700_000, images: ["x.png"], custom: "Hũ thủy tinh · Sáp dừa" } as CancelledProduct;
     const recipe = [
       { materialId: "jar-clear-glass-150", quantity: 1 },
       { materialId: "wax-soy", quantity: 100 },
     ];
-    const v = fromCancelled(item, mockProducts, recipe, cfg);
-    // Công thức của nến tự phối giữ ở phần phụ kiện khác
-    expect(v).toMatchObject({ slug: "brown-relac-2", price: 700_000, description: "Hũ thủy tinh · Sáp dừa", build: { extras: recipe } });
+    const v = fromCancelled(item, mockProducts, recipe, mmap);
+    expect(v).toMatchObject({
+      slug: "brown-relac-2",
+      price: 700_000,
+      description: "Hũ thủy tinh · Sáp dừa",
+      formula: { jarId: "jar-clear-glass-150", wax: 100, waxes: [{ materialId: "wax-soy", percent: 100 }] },
+    });
   });
-  test("Chọn giống nến tự phối: công thức theo lựa chọn + phụ kiện, cỡ theo dung tích, loại sáp, giờ cháy theo cỡ", () => {
-    const build = emptyBuild(cfg);
-    expect(Object.keys(build.selection)).not.toContain("personalization");
-    const selection = {
-      ...build.selection,
-      container: { kind: "vessel" as const, optionId: "clear-glass", sizeId: "s200", withLid: false },
-      wax: { kind: "cards" as const, optionIds: ["soy", "coconut"] },
-      fragrance: { kind: "blend" as const, items: [{ optionId: "vanilla", weight: 1 }] },
-      wick: { kind: "cards" as const, optionIds: ["cotton"] },
+  test("Nhân bản: chép công thức + thông tin, tên thêm (bản sao), slug mới, tạm ẩn, bỏ Nổi bật", () => {
+    const old = mockProducts.find((p) => p.isFeatured && p.recipe?.length)!;
+    const v = copyProduct(old, mockProducts, mmap);
+    expect(v).toMatchObject({ name: `${old.name} (bản sao)`, price: old.price, categoryId: old.categoryId, images: old.images, active: false, isFeatured: false });
+    expect(mockProducts.some((p) => p.slug === v.slug)).toBe(false);
+    expect(formulaRecipe(v.formula).length).toBe(old.recipe!.length);
+  });
+  test("Công thức: hũ → cỡ, sáp chia %, tinh dầu = sáp × tỉ lệ, loại sáp, giờ cháy theo hũ", () => {
+    const map = toMap(mats.map((m) => (m.id === "jar-clear-glass-200" ? { ...m, fill: 160, burnHours: 35 } : m)));
+    const formula: Formula = {
+      jarId: "jar-clear-glass-200",
+      wax: 160,
+      waxes: [
+        { materialId: "wax-soy", percent: 50 },
+        { materialId: "wax-coconut", percent: 50 },
+      ],
+      load: 0.08,
+      scents: [{ materialId: "oil-vanilla", percent: 100 }],
+      extras: [
+        { materialId: "wick-cotton", quantity: 1 },
+        { materialId: "box-gift", quantity: 1 },
+      ],
     };
-    const v = { ...toFormValues(undefined, cfg), name: "A", images: ["a.png"], categoryId: "nature", build: { selection, extras: [{ materialId: "box-gift", quantity: 1 }, {}] } };
-    const p = fromFormValues(v, undefined, cfg, mmap);
+    const v = { ...toFormValues(undefined, map), name: "A", images: ["a.png"], categoryId: "nature", formula };
+    const p = fromFormValues(v, undefined, map);
     expect(p.recipe).toEqual([
       { materialId: "jar-clear-glass-200", quantity: 1 },
       { materialId: "wax-soy", quantity: 80 },
@@ -104,7 +119,8 @@ test.describe("Chuyển form ↔ sản phẩm", () => {
       { materialId: "box-gift", quantity: 1 },
     ]);
     expect(p).toMatchObject({ size: "medium", waxType: "Sáp đậu nành + Sáp dừa", burnTime: 35 });
-    expect(p.build?.extras).toEqual([{ materialId: "box-gift", quantity: 1 }]);
+    expect(formulaOf(p.recipe, map)).toEqual(formula);
+    expect(describeFormula(formula, map)).toBe("Hũ thủy tinh trong 200ml · 160 g sáp: Sáp đậu nành 50% + Sáp dừa 50% · Tinh dầu Vanilla (8%) · Bấc cotton · Hộp quà cứng kèm thiệp");
     expect(sizeFromCapacity(150)).toBe("small");
     expect(sizeFromCapacity(250)).toBe("big");
   });
@@ -124,7 +140,7 @@ test.describe("Nguyên liệu theo công thức", () => {
     },
     { id: "old" },
   ] as Product[];
-  const source = { config: defaultCraftConfig, map, products };
+  const source = { map, products };
 
   test("Trừ theo công thức × số lượng, bỏ nguyên liệu không theo dõi tồn", () => {
     expect([...linesNeeds([{ productId: "a", quantity: 3 }], source)]).toEqual([
@@ -154,18 +170,17 @@ test.describe("Nguyên liệu theo công thức", () => {
   });
 });
 
-test("Nốt hương gợi ý = tên tinh dầu đã chọn, nhiều nhất đứng trước, không ghi %", () => {
-  const build = (items: { optionId: string; weight: number }[]) => ({ ...emptyBuild(cfg), selection: { ...emptyBuild(cfg).selection, fragrance: { kind: "blend" as const, items } } });
-  expect(scentOf(build([]), cfg)).toBeUndefined();
-  expect(scentOf(build([{ optionId: "vanilla", weight: 1 }]), cfg)).toBe("Vanilla");
+test("Nốt hương gợi ý = tên tinh dầu đã chọn (bỏ chữ Tinh dầu), nhiều nhất đứng trước, không ghi %", () => {
+  const f = (scents: Formula["scents"]) => ({ ...emptyFormula(), wax: 100, scents });
+  expect(scentOf(f([]), mmap)).toBeUndefined();
+  expect(scentOf(f([{ materialId: "oil-vanilla", percent: 100 }]), mmap)).toBe("Vanilla");
   expect(
     scentOf(
-      build([
-        { optionId: "vanilla", weight: 30 },
-        { optionId: "lavender", weight: 70 },
+      f([
+        { materialId: "oil-vanilla", percent: 30 },
+        { materialId: "oil-lavender", percent: 70 },
       ]),
-      cfg,
+      mmap,
     ),
   ).toBe("Lavender, Vanilla");
-  expect(scentOf(build([{ optionId: "none", weight: 1 }]), cfg)).toBe("Không mùi");
 });

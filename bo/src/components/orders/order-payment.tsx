@@ -4,11 +4,12 @@ import dayjs from "dayjs";
 import { useState, type ReactNode } from "react";
 import { FormSection } from "@/components/form/form-section";
 import { RefundModal } from "@/components/orders/order-refund";
+import { RefundDueModal } from "@/components/orders/refund-due-modal";
 import type { OrdersApi } from "@/hooks/use-orders";
 import { formatMoney } from "@/lib/format";
 import { depositLabel, faultLabels, overpaid, paidAmount, partialRefunds, providerLabels, remaining } from "@/lib/orders/labels";
 import type { Order, Payment, PaymentStatus } from "@/lib/orders/types";
-import { imageUrl } from "@/lib/craft/image";
+import { imageUrl } from "@/lib/image";
 
 const paymentStatus: Record<PaymentStatus, { label: string; color: string }> = {
   pending: { label: "Chờ thanh toán", color: "gold" },
@@ -67,6 +68,7 @@ function Figure({ label, value, note, tone, icon }: { label: string; value: numb
 
 export function PaymentSection({ order, api }: { order: Order; api: OrdersApi }) {
   const [refunding, setRefunding] = useState<"cancel" | "overpaid" | null>(null);
+  const [changingDue, setChangingDue] = useState(false);
   const paid = paidAmount(order);
   const extra = overpaid(order);
   // Hoàn khi hủy đơn thay ô Đã thu; hoàn một phần (thu dư, khiếu nại) ghi chú dưới ô Đã thu
@@ -124,9 +126,15 @@ export function PaymentSection({ order, api }: { order: Order; api: OrdersApi })
             title={`Cần hoàn ${formatMoney(order.refundDue)} cho khách`}
             description={`${order.cancelFault ? `${faultLabels[order.cancelFault]}. ` : ""}Hoàn xong thì ghi nhận kèm ảnh chứng từ.`}
           />
-          <Button type="primary" icon={<RollbackOutlined />} block style={{ marginTop: 12 }} onClick={() => setRefunding("cancel")}>
-            Ghi nhận đã hoàn tiền
-          </Button>
+          <Flex gap={8} style={{ marginTop: 12 }}>
+            <Button onClick={() => setChangingDue(true)} style={{ flex: 1 }}>
+              Đổi số tiền hoàn
+            </Button>
+            <Button type="primary" icon={<RollbackOutlined />} onClick={() => setRefunding("cancel")} style={{ flex: 2 }}>
+              Ghi nhận đã hoàn tiền
+            </Button>
+          </Flex>
+          <RefundDueModal key={String(changingDue)} open={changingDue} order={order} onClose={() => setChangingDue(false)} />
         </>
       )}
 

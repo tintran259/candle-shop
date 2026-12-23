@@ -8,6 +8,7 @@
 
 - Lọc: **Chưa xử lý** (mặc định) · **Đã xử lý** · **Tất cả**, kèm số lượng. Mới nhất ở trên, 20 dòng mỗi trang.
 - Cột **Khách**: họ tên, SĐT (sao chép được), email nếu có, giờ gửi. Cột **Nội dung**: tối đa 4 dòng, "Xem thêm" để mở hết; nhãn "Đã xử lý".
+- Điện thoại: bảng một cột, mỗi lời nhắn xếp dọc khách → nội dung → nút (trước đây ba cột hẹp, tiêu đề "Nội dung" xuống dòng).
 - Nút: **Nhắn Zalo** (mở `zalo.me/<số>` theo SĐT khách, tab mới), **Đánh dấu đã xử lý** / **Chuyển về chưa xử lý**, **Xóa** (hỏi lại).
 - **Xóa toàn bộ dữ liệu** (Cài đặt) cũng xóa lời nhắn.
 

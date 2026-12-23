@@ -1,9 +1,9 @@
 import { EditOutlined, PlusOutlined } from "@ant-design/icons";
 import { Alert, Button, Card, Empty, Flex, Grid, Pagination, Typography } from "antd";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { ProductDrawer } from "@/components/products/product-drawer";
-import { fromCancelled } from "@/components/products/product-form";
+import { copyProduct, fromCancelled } from "@/components/products/product-form";
 import { ProductGrid } from "@/components/products/product-grid";
 import { ProductTable } from "@/components/products/product-table";
 import { ProductToolbar } from "@/components/products/product-toolbar";
@@ -13,7 +13,6 @@ import { useCancelledProducts } from "@/hooks/use-cancelled-products";
 import { useProductDraft } from "@/hooks/use-product-draft";
 import { useProducts } from "@/hooks/use-products";
 import { useCategories } from "@/hooks/use-categories";
-import { useCraftConfig } from "@/hooks/use-craft-config";
 import { useInventory } from "@/hooks/use-inventory";
 import { useSettings } from "@/hooks/use-settings";
 import { toMap } from "@/lib/inventory/stock";
@@ -57,12 +56,11 @@ export function ProductsPage() {
     pager.resetPage();
   };
   const [view, setView] = useState<ViewMode | null>(null);
-  // Trên URL (?edit=): null = đóng, "new" = thêm mới, "from:<id>" = tạo từ nến hủy đơn, còn lại là id đang sửa
+  // Trên URL (?edit=): null = đóng, "new" = thêm mới, "from:<id>" = tạo từ nến hủy đơn, "copy:<id>" = nhân bản, còn lại là id đang sửa
   const [editing, setEditing] = useOpenParam("edit");
+  const copyTo = useCallback((id: string) => setEditing(`copy:${id}`), [setEditing]);
 
   const { products } = api;
-  // Nến hủy đơn: công thức của nến tự phối điền sẵn ở phần phụ kiện khác
-  const { config } = useCraftConfig();
   // Mobile mặc định xem dạng lưới cho dễ bấm
   const mode: ViewMode = view ?? (screens.md === false ? "grid" : "table");
   // Đóng drawer thì URL bỏ ?edit= ngay — giữ mục cũ (cùng key) để drawer trượt ra có hiệu ứng
@@ -72,9 +70,12 @@ export function ProductsPage() {
   // Cây nến đã xử lý rồi thì không tạo lại được
   const fromItem = shown?.startsWith("from:") ? cancelled.items.find((c) => c.id === shown.slice(5) && c.status === "pending") : undefined;
 
+  const copyOf = shown?.startsWith("copy:") ? products.find((p) => p.id === shown.slice(5)) : undefined;
+
   if (api.loading || cancelled.loading || inventory.loading) return <ProductsSkeleton />;
 
-  const prefill = fromItem && fromCancelled(fromItem, api.products, fromItem.recipe ?? [], config);
+  const map = toMap(inventory.materials);
+  const prefill = fromItem ? fromCancelled(fromItem, api.products, fromItem.recipe ?? [], map) : copyOf && copyProduct(copyOf, api.products, map);
 
   const stats = [
     { label: "Sản phẩm", value: products.length },
@@ -145,11 +146,11 @@ export function ProductsPage() {
         </Card>
       ) : mode === "table" ? (
         <Card styles={{ body: { padding: 12 } }}>
-          <ProductTable items={items} api={api} onEdit={setEditing} pagination={pagination} review={review} />
+          <ProductTable items={items} api={api} onEdit={setEditing} onCopy={copyTo} pagination={pagination} review={review} />
         </Card>
       ) : (
         <Flex vertical gap={16}>
-          <ProductGrid items={pageItems} api={api} onEdit={setEditing} review={review} />
+          <ProductGrid items={pageItems} api={api} onEdit={setEditing} onCopy={copyTo} review={review} />
           <Card styles={{ body: { padding: "12px 16px" } }}>
             <Flex justify="center">
               <Pagination {...pagination} />
@@ -160,10 +161,15 @@ export function ProductsPage() {
 
       <ProductDrawer
         key={drawerKey}
-        open={editing !== null && (editing === "new" || !!current || !!fromItem)}
+        open={editing !== null && (editing === "new" || !!current || !!fromItem || !!copyOf)}
         product={current}
         prefill={prefill}
-        source={fromItem && `Lấy từ nến của đơn hủy ${fromItem.orderCode}. Kiểm tra lại thông tin trước khi tạo.`}
+        title={copyOf && "Nhân bản sản phẩm"}
+        source={
+          fromItem
+            ? `Lấy từ nến của đơn hủy ${fromItem.orderCode}. Kiểm tra lại thông tin trước khi tạo.`
+            : copyOf && `Bản sao của “${copyOf.name}” — đổi tên, mùi hương, ảnh rồi lưu. Bản sao để Tạm ẩn, bật Đang bán khi sẵn sàng.`
+        }
         api={api}
         onCreated={fromItem && ((p) => cancelled.save(fromItem.id, { status: "converted", displayProductId: p.id }))}
         onClose={() => setEditing(null)}

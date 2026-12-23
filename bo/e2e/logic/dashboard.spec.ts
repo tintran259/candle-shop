@@ -41,7 +41,9 @@ test("Doanh thu ghi nhận vào ngày hoàn tất, không theo ngày đặt hay 
 });
 
 test("Đơn chưa xong (đã cọc, đang giao, giao lỗi, đã hoàn về Kho) chưa tính doanh thu, ghi riêng số đã thu", () => {
-  const open = (["paid", "shipping", "delivery_failed", "returned"] as const).map((status, i) => order(`o${i}`, 2, { status, payments: [{ status: "success", amount: 150_000, createdAt: at(2) }] as Order["payments"] }));
+  const open = (["paid", "shipping", "delivery_failed", "returned"] as const).map((status, i) =>
+    order(`o${i}`, 2, { status, payments: [{ status: "success", amount: 150_000, createdAt: at(2) }] as Order["payments"] }),
+  );
   const s = stats(open);
   expect(s.kpis.revenue.value).toBe(0);
   expect(s.kpis.revenue.pending).toEqual({ amount: 600_000, count: 4 });
@@ -94,21 +96,25 @@ test("Biểu đồ đủ số ngày của kỳ, đếm đơn mới theo ngày đ
   expect(s.daily.at(-1)).toMatchObject({ date: "2026-11-03", orders: 2, revenue: 1_000_000 });
 });
 
-test("Theo danh mục dùng tên ở trang Danh mục, nến tự phối gộp nhóm Tự phối", () => {
+test("Theo danh mục dùng tên ở trang Danh mục, nến theo yêu cầu gộp nhóm Theo yêu cầu", () => {
   const s = stats([order("11", 1), order("12", 1, { items: [{ custom: "Hũ gốm", name: "Nến tự phối", quantity: 2, price: 600_000 }] as Order["items"] })]);
   expect(s.byType).toEqual([
-    { type: "Tự phối", revenue: 1_200_000 },
+    { type: "Theo yêu cầu", revenue: 1_200_000 },
     { type: "Nước hoa đổi tên", revenue: 500_000 },
   ]);
   expect(s.top.map((t) => [t.name, t.sold])).toEqual([
-    ["Nến tự phối", 2],
+    ["Nến theo yêu cầu", 2],
     ["Moon", 1],
   ]);
 });
 
 test("Việc cần xử lý: giao lỗi, chờ hoàn tiền", () => {
   const a = attention(
-    [order("13", 1, { status: "delivery_failed" }), order("14", 1, { status: "cancelled", refundDue: 250_000 }), order("15", 1, { status: "cancelled", refundDue: 100_000, refund: { amount: 100_000 } as Order["refund"] })],
+    [
+      order("13", 1, { status: "delivery_failed" }),
+      order("14", 1, { status: "cancelled", refundDue: 250_000 }),
+      order("15", 1, { status: "cancelled", refundDue: 100_000, refund: { amount: 100_000 } as Order["refund"] }),
+    ],
     today,
   );
   expect(a).toMatchObject({ issues: 1, issueStatus: "delivery_failed", refundCount: 1, refundAmount: 250_000 });

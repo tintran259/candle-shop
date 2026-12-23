@@ -14,12 +14,11 @@ Bắt đầu từ [Workflow đơn hàng](./workflow.md).
 | Phần chung (menu, tìm kiếm, thông báo) | | [common.md](./pages/common.md) | Đã có |
 | Dashboard | `/` | [dashboard.md](./pages/dashboard.md) | Đã có, số thật từ đơn trong BO |
 | Đơn hàng | `/orders` | [orders.md](./pages/orders.md) | Đã có, gồm hoàn tiền và giao hàng lỗi |
-| Sản phẩm trưng bày | `/products` | [products.md](./pages/products.md) | Đã có |
+| Sản phẩm trưng bày | `/products` | [products.md](./pages/products.md) | Đã có: công thức chọn thẳng từ Kho (hũ, sáp %, tinh dầu theo tỉ lệ, nguyên liệu khác), nhân bản. Thay trang Thủ công (bỏ 22/12/2026) |
 | Danh mục | `/categories` | [categories.md](./pages/categories.md) | Đã có, web chưa đọc |
 | Concept (dịp lễ) | `/concepts` | [concepts.md](./pages/concepts.md) | Đã có, web lọc theo concept |
 | Mùi hương | `/scents` | [scents.md](./pages/scents.md) | Đã có: nhóm hương, tháp hương, mô tả, ảnh 4:5, tinh dầu trong Kho (web tự liệt kê mẫu nến). Web `/mui-huong` |
 | Sản phẩm hủy đơn | `/cancelled-products` | [cancelled-products.md](./pages/cancelled-products.md) | Đã có |
-| Thủ công | `/craft` | [craft.md](./pages/craft.md) | Đã có |
 | Pha màu | `/color-mix` | [color-mix.md](./pages/color-mix.md) | Đã có: màu muốn có + gram bột → gram từng màu; bột oxit / màu nước, dữ liệu mẫu đổ thử, kiểm chứng |
 | Kho nguyên liệu | `/inventory` | [inventory.md](./pages/inventory.md) | Đã có |
 | Phiếu kho | `/inventory/movements` | [stock-movements.md](./pages/stock-movements.md) | Đã có |
@@ -44,7 +43,6 @@ Test E2E bằng Playwright ở `bo/e2e/`, chạy `pnpm test:e2e` trong `bo`. Đ�
 
 | Tài liệu | Nội dung |
 |---|---|
-| [craft-builder.md](./craft-builder.md) | Cấu hình Thủ công, cách tính giá, API |
 | [inventory.md](./inventory.md) | Nguyên liệu, phiếu kho, tiêu hao, trừ kho, API |
 | [backend.md](./backend.md) | Cài đặt BE (Neon), bảng, nhập dữ liệu từ BO, đăng nhập PIN |
 | [api.md](./api.md) | Mọi endpoint của BE: đầu vào, đầu ra, mã lỗi, ví dụ |
@@ -62,6 +60,5 @@ Yêu cầu dữ liệu đơn hàng cho BE nằm ở [orders.md](./pages/orders.m
 ## Giới hạn hiện tại
 
 - **Dữ liệu trên máy chủ:** BO đọc / ghi qua BE (Postgres trên Neon), máy nào đăng nhập cũng thấy cùng dữ liệu ([backend.md](./backend.md#bo-dùng-api)). Chưa đưa lên mạng (giai đoạn 5). Sao lưu bằng file ở [Cài đặt › Sao lưu dữ liệu](./pages/settings.md#sao-lưu-dữ-liệu), khôi phục bằng `pnpm db:import` ở BE.
-- **Web (`fe`) đã xóa, sẽ tạo lại sau.** Trước đây web nối tạm với BO: trang Thủ công chạy theo cấu hình BO. BO chạy trên máy tự đẩy cấu hình đã lưu và tồn dùng được sang web qua `fe/src/app/api/craft-config`, chỉ dùng khi dev. Web chưa đọc Cài đặt, đơn trên web chưa vào BO.
-- **Ô lượng cho 1 hũ:** chỉ có ở popup Tự phối nến của BO, web không có.
+- **Web không có đặt hàng / tự phối nến:** khách đặt qua nút Liên hệ; nến theo yêu cầu chỉ tạo ở BO (popup Nến theo yêu cầu khi tạo đơn, giá nhập tay).
 - **Đăng nhập:** một người dùng, không phân quyền. BE đã có đăng nhập bằng **PIN 6 số** (khóa tăng dần khi nhập sai, xem [backend.md](./backend.md#đăng-nhập)). Màn đăng nhập BO chỉ có ô PIN 6 số, BE kiểm tra và trả token ([pages/login.md](./pages/login.md)).

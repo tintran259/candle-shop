@@ -27,7 +27,7 @@ test("Thẻ chỉ số so với kỳ trước hoặc báo chưa có số", async
 test("Biểu đồ theo danh mục dùng tên mới sau khi đổi tên danh mục", async ({ page }) => {
   await page.goto("/?days=90");
   const card = page.locator("main .ant-card").filter({ hasText: "Theo danh mục" });
-  await expect(card).toContainText("Tự phối");
+  await expect(card).toContainText("Theo yêu cầu");
   await expect(card).toContainText("Nước hoa");
   await page.goto("/categories");
   await page.getByRole("button", { name: "Sửa Nước hoa" }).click();
@@ -38,7 +38,7 @@ test("Biểu đồ theo danh mục dùng tên mới sau khi đổi tên danh m�
 });
 
 test("Thẻ việc cần xử lý mở đúng danh sách", async ({ page }) => {
-  const card = page.locator("main .ant-card").filter({ hasText: "Nguyên liệu đang giữ" }).first();
+  const card = page.locator("main .ant-card").filter({ hasText: "Kho đang giữ" }).first();
   await expect(card).toBeVisible();
   await card.getByRole("link").first().click();
   await expect(page).toHaveURL(/\/inventory/);

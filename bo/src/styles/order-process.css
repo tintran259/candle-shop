@@ -24,13 +24,14 @@
     order: -1;
   }
 
-  /* 6 bước nằm ngang: chữ nhỏ, chỉ ngày; tên bước dài ("Thanh toán") xuống 2 dòng thay vì dính sang bước bên */
+  /* 6 bước nằm ngang: chữ nhỏ, chỉ ngày; tên bước một dòng (bỏ lề hai bên cho vừa ô; "Thanh toán" → "Trả tiền", "Đang giao" → "Giao" — order-process.tsx) */
   .process-steps-compact .ant-steps-item-title {
     font-size: 11px !important;
     line-height: 1.25 !important;
-    white-space: normal !important;
+    white-space: nowrap !important;
     text-align: center;
-    padding-inline: 1px;
+    padding-inline: 0 !important;
+    margin-inline: -4px;
   }
   .process-steps-compact .ant-steps-item-content,
   .process-steps-compact .ant-steps-item-description {

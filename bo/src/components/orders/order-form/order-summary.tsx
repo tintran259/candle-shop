@@ -1,11 +1,12 @@
 import { Alert, Flex, Tag, Typography } from "antd";
-import { unitLabel } from "@/lib/craft/groups";
-import { belowCost, type PriceCheck } from "@/lib/craft/pricing";
+import { unitLabel } from "@/lib/units";
+import { belowCost, type PriceCheck } from "@/lib/pricing";
 import { formatMoney, formatNumber } from "@/lib/format";
 import { lineTotal, type DiscountResult, type DraftLine, type OrderTotals } from "@/lib/orders/create";
 import { statusOf } from "@/lib/orders/labels";
 import type { shortages } from "@/lib/orders/materials";
 import type { Order } from "@/lib/orders/types";
+import type { Supply } from "@/lib/orders/supplies";
 
 type Props = {
   lines: DraftLine[];
@@ -22,6 +23,9 @@ type Props = {
   goods: PriceCheck;
   goodsWarning: boolean;
   shortage: ReturnType<typeof shortages>;
+  // Vật dụng kèm đơn: có giá = tính khách, không giá = tặng; gift = giá nhập phần tặng (shop chịu)
+  supplies: Supply[];
+  gift: number;
 };
 
 function Line({ label, value }: { label: string; value: string }) {
@@ -34,7 +38,7 @@ function Line({ label, value }: { label: string; value: string }) {
 }
 
 // Tóm tắt đơn: các dòng, tiền, cọc / đã thu, cảnh báo đơn lỗ và thiếu Kho. Màn rộng dính bên phải form
-export function OrderSummary({ lines, totals, discount, order, lockItems, paid, paymentPlan, received, depositPercent, minMargin, goods, goodsWarning, shortage }: Props) {
+export function OrderSummary({ lines, totals, discount, order, lockItems, paid, paymentPlan, received, depositPercent, minMargin, goods, goodsWarning, shortage, supplies, gift }: Props) {
   const editing = !!order;
   return (
     <aside className="order-summary" aria-label="Tóm tắt đơn">
@@ -46,13 +50,28 @@ export function OrderSummary({ lines, totals, discount, order, lockItems, paid, 
           {lines.map((l, i) => (
             <Flex key={i} role="listitem" justify="space-between" gap={12} style={{ fontSize: 13 }}>
               <Typography.Text ellipsis style={{ fontSize: 13, minWidth: 0 }}>
-                {l.kind === "custom" ? "Nến tự phối" : (l.name ?? "Chưa chọn sản phẩm")} × {l.quantity ?? 0}
+                {l.kind === "custom" ? "Nến theo yêu cầu" : (l.name ?? "Chưa chọn sản phẩm")} × {l.quantity ?? 0}
               </Typography.Text>
               <Typography.Text className="tabular" style={{ fontSize: 13, whiteSpace: "nowrap" }}>
                 {formatMoney(lineTotal(l))}
               </Typography.Text>
             </Flex>
           ))}
+          {supplies.map((x) => (
+            <Flex key={x.materialId} role="listitem" justify="space-between" gap={12} style={{ fontSize: 13 }}>
+              <Typography.Text type="secondary" ellipsis style={{ fontSize: 13, minWidth: 0 }}>
+                {x.name} × {formatNumber(x.quantity)}
+              </Typography.Text>
+              <Typography.Text type={x.price === undefined ? "secondary" : undefined} className="tabular" style={{ fontSize: 13, whiteSpace: "nowrap" }}>
+                {x.price === undefined ? "Tặng" : formatMoney(Math.round(x.price * x.quantity))}
+              </Typography.Text>
+            </Flex>
+          ))}
+          {gift > 0 && (
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              Vật dụng tặng: shop chịu {formatMoney(gift)} (vào giá vốn)
+            </Typography.Text>
+          )}
         </Flex>
       ) : (
         <Typography.Paragraph type="secondary" style={{ margin: "12px 0", fontSize: 13 }}>

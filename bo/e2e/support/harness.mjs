@@ -13,28 +13,15 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 export const fixture = (name) => path.join(here, "..", "fixtures", name);
 export const readFixture = (name) => JSON.parse(fs.readFileSync(fixture(name), "utf8"));
 
-// Web (fe) chạy dev ở cổng 3000. BO tự đẩy cấu hình Thủ công sang đó — test nào cần thì bật `storefront`.
-export const SF_URL = process.env.SF_URL ?? "http://localhost:3000";
-const SF_FILE = path.join(here, "..", "..", "..", "fe", ".craft-config.local.json");
 const SESSION_KEY = "2510-admin-session";
-
-export const sfReachable = async () => {
-  try {
-    return (await fetch(SF_URL + "/api/craft-config")).ok;
-  } catch {
-    return false;
-  }
-};
 
 export const test = base.extend({
   // false: không tạo sẵn phiên đăng nhập (test trang Đăng nhập)
   autoLogin: [true, { option: true }],
-  // true: cho BO gửi cấu hình sang web thật (mặc định chặn để test không ghi đè cấu hình web đang dev)
-  storefront: [false, { option: true }],
   // true: nạp đơn hàng, sản phẩm trưng bày, sản phẩm hủy đơn mẫu khi khóa còn trống (app thật bắt đầu trống)
   samples: [true, { option: true }],
 
-  t: async ({ page, baseURL, autoLogin, storefront, samples }, use, testInfo) => {
+  t: async ({ page, baseURL, autoLogin, samples }, use, testInfo) => {
     if (samples)
       await page.addInitScript((data) => {
         for (const [key, value] of Object.entries(data)) if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
@@ -46,9 +33,6 @@ export const test = base.extend({
         },
         [SESSION_KEY],
       );
-    // Giữ lại cấu hình web trước test để trả về sau
-    const sfBackup = storefront && fs.existsSync(SF_FILE) ? fs.readFileSync(SF_FILE) : null;
-    if (!storefront) await page.route("**/api/craft-config", (route) => route.abort());
 
     const client = await page.context().newCDPSession(page);
     const logs = [];
@@ -133,21 +117,6 @@ export const test = base.extend({
       await send("Page.navigate", { url });
       await sleep(wait);
     };
-    // Đổi thứ tự một mục kéo thả bằng bàn phím: Tab tới tay nắm, Space nhấc, mũi tên, Space đặt
-    const moveStep = async (name, dir) => {
-      const key = async (k, code, kc) => {
-        for (const type of ["keyDown", "keyUp"]) await send("Input.dispatchKeyEvent", { type, key: k, code, windowsVirtualKeyCode: kc });
-      };
-      await ev(`document.querySelector('[aria-label="Kéo để sắp xếp ${name}"]').focus()`);
-      await key(" ", "Space", 32);
-      await sleep(250);
-      for (let i = 0; i < Math.abs(dir); i++) {
-        await (dir < 0 ? key("ArrowUp", "ArrowUp", 38) : key("ArrowDown", "ArrowDown", 40));
-        await sleep(200);
-      }
-      await key(" ", "Space", 32);
-      await sleep(350);
-    };
     const results = [];
     // Mỗi mục kiểm tra là một expect.soft: sai một mục vẫn chạy tiếp, báo cáo ghi đủ tên các mục sai
     const ok = (name, cond, detail = "") => {
@@ -160,14 +129,10 @@ export const test = base.extend({
         `(()=>{const out=[];const root=document.querySelector(${JSON.stringify(sel)});if(!root)return out;const W=document.documentElement.clientWidth;for(const el of root.querySelectorAll('*')){const r=el.getBoundingClientRect();if(r.width&&r.right>W+1&&!el.closest('.ant-table-content,.ant-table-body,.ant-tabs-nav-list,.ant-segmented'))out.push((el.className&&el.className.baseVal===undefined?String(el.className).split(' ')[0]:el.tagName)+':'+Math.round(r.right));}return [...new Set(out)].slice(0,8)})()`,
       );
 
-    await use({ base: baseURL, out, overflow, send, ev, sleep, shot, click, clickText, byText, type, pick, press, text, loc, go, ok, results, logs, viewport, moveStep, page, close: () => {} });
+    await use({ base: baseURL, out, overflow, send, ev, sleep, shot, click, clickText, byText, type, pick, press, text, loc, go, ok, results, logs, viewport, page, close: () => {} });
 
     // Lỗi console mới (bỏ qua favicon) cũng làm test trượt
-    const bad = logs.filter((l) => !l.includes("favicon") && !/api\/craft-config|ERR_FAILED|net::/.test(l));
+    const bad = logs.filter((l) => !l.includes("favicon") && !/ERR_FAILED|net::/.test(l));
     expect.soft(bad, "Không có lỗi console").toEqual([]);
-    if (storefront) {
-      if (sfBackup) fs.writeFileSync(SF_FILE, sfBackup);
-      else fs.rmSync(SF_FILE, { force: true });
-    }
   },
 });

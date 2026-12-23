@@ -1,12 +1,13 @@
 import { DeleteOutlined } from "@ant-design/icons";
-import { App, Button, Col, Drawer, Flex, Form, Grid, Input, InputNumber, Popconfirm, Row, Select, Switch, Typography } from "antd";
+import { App, Button, Col, Drawer, Form, Grid, Input, InputNumber, Popconfirm, Row, Select, Switch, Typography } from "antd";
+import { DrawerFooter } from "@/components/drawer-footer";
 import { useMemo, useState } from "react";
 import { ImageUpload } from "@/components/form/image-upload";
 import { useInventory } from "@/hooks/use-inventory";
 import { useProducts } from "@/hooks/use-products";
 import { useScents } from "@/hooks/use-scents";
-import { ASPECT } from "@/lib/craft/crop";
-import { uploadError } from "@/lib/craft/image";
+import { ASPECT } from "@/lib/crop";
+import { uploadError } from "@/lib/image";
 import { emptyScent, LIMITS, productsOfScent, SCENT_FAMILIES, scentSlug, type Scent, type ScentFamily } from "@/lib/scents/types";
 
 type Values = {
@@ -108,32 +109,36 @@ export function ScentDrawer({ open, scent, onClose }: { open: boolean; scent: Sc
       destroyOnHidden
       styles={{ header: { background: "#fff" }, body: { padding: 16 }, footer: { background: "#fff" } }}
       footer={
-        <Flex gap={8} align="center">
-          {scent && (
-            <Popconfirm
-              title={`Xóa “${scent.name}”?`}
-              description="Trang mùi này trên web sẽ mất. Không ảnh hưởng Kho và sản phẩm."
-              okText="Xóa"
-              okButtonProps={{ danger: true }}
-              cancelText="Hủy"
-              onConfirm={() => {
-                remove(scent.id);
-                message.success(`Đã xóa ${scent.name}`);
-                onClose();
-              }}
-            >
-              <Button danger type="text" icon={<DeleteOutlined />}>
-                Xóa
-              </Button>
-            </Popconfirm>
-          )}
-          <Button onClick={onClose} style={{ marginLeft: "auto" }}>
-            Hủy
-          </Button>
-          <Button type="primary" loading={saving} onClick={() => form.submit()}>
-            {scent ? "Lưu" : "Thêm mùi hương"}
-          </Button>
-        </Flex>
+        <DrawerFooter
+          start={
+            <>
+              {scent && (
+                <Popconfirm
+                  title={`Xóa “${scent.name}”?`}
+                  description="Trang mùi này trên web sẽ mất. Không ảnh hưởng Kho và sản phẩm."
+                  okText="Xóa"
+                  okButtonProps={{ danger: true }}
+                  cancelText="Hủy"
+                  onConfirm={() => {
+                    remove(scent.id);
+                    message.success(`Đã xóa ${scent.name}`);
+                    onClose();
+                  }}
+                >
+                  <Button danger type="text" icon={<DeleteOutlined />}>
+                    Xóa
+                  </Button>
+                </Popconfirm>
+              )}
+            </>
+          }
+          secondary={<Button onClick={onClose}>Hủy</Button>}
+          primary={
+            <Button type="primary" loading={saving} onClick={() => form.submit()}>
+              {scent ? "Lưu" : "Thêm mùi hương"}
+            </Button>
+          }
+        />
       }
     >
       <Form form={form} layout="vertical" initialValues={initial} onFinish={finish} requiredMark="optional" className="supplier-form">

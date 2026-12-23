@@ -1,6 +1,5 @@
-import { Alert, Card, Col, Flex, Row, Skeleton, Typography } from "antd";
+import { Card, Col, Flex, Row, Skeleton, Typography } from "antd";
 import type { ReactNode } from "react";
-import { CRAFT_PREVIEW_NOTICE } from "@/lib/craft/groups";
 import { radius } from "@/theme";
 import { Busy, Bar, PageHeaderSkeleton, StatsSkeleton, TableSkeleton } from "@/components/skeletons/parts";
 
@@ -110,47 +109,6 @@ export function ListPageSkeleton({
         <StatsSkeleton note={statNote} />
         {toolbar}
         <TableSkeleton />
-      </Flex>
-    </Busy>
-  );
-}
-
-// Trình dựng Thủ công: đầu trang + thông báo + thống kê, rồi 2 cột (danh sách bước | trình sửa bước)
-export function CraftSkeleton() {
-  return (
-    <Busy label="Đang tải trình dựng Thủ công…">
-      <Flex vertical gap={16}>
-        <PageHeaderSkeleton actions={[144, 125, 108]} />
-        {/* Thông báo tĩnh — hiện luôn nội dung thật, cao đúng như khi tải xong */}
-        <Alert type="info" showIcon title={CRAFT_PREVIEW_NOTICE} />
-        <StatsSkeleton note={3} />
-        <Row gutter={[16, 16]} align="top">
-          <Col xs={24} lg={9} xl={7}>
-            <Card title={<Bar width={90} height={16} />} extra={<Skeleton.Button active style={{ width: 120 }} />} styles={{ body: { padding: 12 } }}>
-              <Flex vertical gap={6}>
-                {Array.from({ length: 7 }, (_, i) => (
-                  <Flex key={i} align="center" gap={10} style={{ height: 60, padding: "0 8px" }}>
-                    <Skeleton.Avatar active size={24} />
-                    <Flex vertical gap={6} style={{ flex: 1 }}>
-                      <Bar width="55%" />
-                      <Bar width="75%" height={10} />
-                    </Flex>
-                  </Flex>
-                ))}
-              </Flex>
-            </Card>
-          </Col>
-          <Col xs={24} lg={15} xl={17}>
-            <Card title={<Bar width={160} height={16} />} styles={{ body: { paddingTop: 4 } }}>
-              <Flex gap={32} align="center" style={{ height: 46, marginBottom: 16 }}>
-                {[60, 70, 70].map((w, i) => (
-                  <Bar key={i} width={w} />
-                ))}
-              </Flex>
-              <TableSkeleton rows={5} />
-            </Card>
-          </Col>
-        </Row>
       </Flex>
     </Busy>
   );

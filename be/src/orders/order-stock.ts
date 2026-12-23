@@ -4,6 +4,7 @@ import { ConflictException } from '@nestjs/common';
 import type { Material, Prisma } from '../generated/prisma/client.js';
 import { movementId } from '../materials/materials.map.js';
 import { roundQty } from '../common/costs.js';
+import { suppliesFromDb, supplyNeeds } from './supplies.js';
 
 type Tx = Prisma.TransactionClient;
 type Recipe = { materialId: string; quantity: number }[];
@@ -29,8 +30,10 @@ export async function linesNeeds(tx: Tx, lines: NeedLine[]) {
 
 // Đang giữ cho các đơn Đã thanh toán (trừ đơn đang sửa)
 export async function heldNeeds(tx: Tx, excludeId?: string) {
-  const items = await tx.orderItem.findMany({ where: { order: { status: 'paid', ...(excludeId && { id: { not: excludeId } }) } }, select: { productId: true, recipe: true, quantity: true } });
-  return (await linesNeeds(tx, items)).needs;
+  const where: Prisma.OrderWhereInput = { status: 'paid', ...(excludeId && { id: { not: excludeId } }) };
+  const items = await tx.orderItem.findMany({ where: { order: where }, select: { productId: true, recipe: true, quantity: true } });
+  const orders = await tx.order.findMany({ where, select: { supplies: true } });
+  return (await linesNeeds(tx, [...items, ...orders.flatMap((o) => supplyNeeds(suppliesFromDb(o.supplies)))])).needs;
 }
 
 const shortages = (needs: Map<string, number>, materials: Material[], held?: Map<string, number>): Shortage[] =>
@@ -54,7 +57,8 @@ export async function assertAvailable(tx: Tx, lines: NeedLine[], excludeId?: str
 // Bắt đầu làm: đủ tồn thực tế thì trừ, mỗi nguyên liệu một phiếu. Trả giá vốn nguyên liệu chốt theo giá nhập lúc này
 export async function consumeOrder(tx: Tx, order: { id: string; code: string }, by: string) {
   const items = await tx.orderItem.findMany({ where: { orderId: order.id }, select: { productId: true, recipe: true, quantity: true } });
-  const { needs, materials } = await linesNeeds(tx, items);
+  const row = await tx.order.findUnique({ where: { id: order.id }, select: { supplies: true } });
+  const { needs, materials } = await linesNeeds(tx, [...items, ...supplyNeeds(suppliesFromDb(row?.supplies))]);
   const short = shortages(needs, materials);
   if (short.length) throw new ConflictException({ message: `Kho không đủ để bắt đầu làm: ${shortText(short, materials)}.`, shortages: short });
   const at = new Date();

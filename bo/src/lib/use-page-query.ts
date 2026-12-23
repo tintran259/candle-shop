@@ -1,3 +1,4 @@
+import { Grid } from "antd";
 import { useCallback, useEffect } from "react";
 import { useSearchParams } from "react-router";
 import { useUpdateSearch } from "@/lib/use-update-search";
@@ -56,19 +57,22 @@ export function usePageQuery(total?: number) {
     [page, limit],
   );
 
+  const phone = Grid.useBreakpoint().sm === false;
   // Props cho Table/Pagination của antd. Đổi số dòng mỗi trang thì quay về trang 1
   const paginationProps = useCallback(
     (total: number, unit = "mục") => ({
       current: Math.min(page, Math.max(1, Math.ceil(total / limit))),
       pageSize: limit,
       total,
+      // điện thoại: chỉ trang đầu, cuối và ±1 quanh trang đang xem — một hàng, không rớt dòng (styles/mobile.css)
+      showLessItems: phone,
       showSizeChanger: true,
       pageSizeOptions: PAGE_SIZES.map(String),
       hideOnSinglePage: false,
       showTotal: (t: number, [from, to]: [number, number]) => `${from}–${to} / ${t} ${unit}`,
       onChange: (p: number, size: number) => go(size !== limit ? 1 : p, size),
     }),
-    [page, limit, go],
+    [page, limit, go, phone],
   );
 
   const resetPage = useCallback(() => go(1), [go]);

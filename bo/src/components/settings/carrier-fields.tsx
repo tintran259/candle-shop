@@ -52,7 +52,7 @@ export function CarrierFields() {
                   <Form.Item name={[field.name, "requireCode"]} valuePropName="checked" noStyle>
                     <Switch aria-label="Bắt buộc mã vận đơn" className="ship-switch" />
                   </Form.Item>
-                  <span className="carrier-toggle-text">Bắt buộc mã vận đơn</span>
+                  <span className="carrier-toggle-text">Bắt buộc mã</span>
                 </label>
                 <Button
                   type="text"

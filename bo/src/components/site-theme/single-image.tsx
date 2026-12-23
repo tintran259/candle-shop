@@ -2,8 +2,8 @@ import { DeleteOutlined, LoadingOutlined, ScissorOutlined, UploadOutlined } from
 import { Alert, App, Button, Flex, Typography, Upload } from "antd";
 import { useEffect, useState } from "react";
 import { ImageCropModal } from "@/components/form/image-crop-modal";
-import { rememberOriginal, type CropAspect } from "@/lib/craft/crop";
-import { imageUrl, MAX_FILE_MB, prepareImage } from "@/lib/craft/image";
+import { rememberOriginal, type CropAspect } from "@/lib/crop";
+import { imageUrl, MAX_FILE_MB, prepareImage } from "@/lib/image";
 import { checkLogo, type LogoIssue } from "@/lib/site-theme/logo-contrast";
 
 type Props = {

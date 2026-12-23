@@ -1,158 +1,89 @@
-import { Button, Col, Empty, Flex, Grid, Modal, Row, Typography } from "antd";
-import { useMemo, useState } from "react";
-import { formatDelta, unitLabel } from "@/lib/craft/groups";
-import { activeSteps, describeSelection, emptySelection, materialNeeds, maxJars, priceSelection, toRecipe, type CraftSelection, type StepSelection } from "@/lib/craft/selection";
-import type { CraftConfig } from "@/lib/craft/types";
-import { margin, needsCost } from "@/lib/costs";
-import { formatMoney, formatNumber } from "@/lib/format";
+import { Button, Col, Flex, Grid, Modal, Row, Typography } from "antd";
+import { useDeferredValue, useState } from "react";
+import { FormulaEditor } from "@/components/formula/formula-editor";
+import { CustomCandleSummary } from "@/components/orders/custom-candle-summary";
+import { useInventory } from "@/hooks/use-inventory";
+import { describeFormula, formulaError, formulaOf, formulaRecipe, type Formula } from "@/lib/formula";
+import { formatMoney } from "@/lib/format";
+import type { MaterialMap } from "@/lib/inventory/stock";
 import type { RecipeLine } from "@/lib/products/types";
-import { type MaterialMap } from "@/lib/inventory/stock";
-import { validateSelection } from "@/lib/craft/validate";
-import { CraftStepSections } from "@/components/orders/craft-step-sections";
 
-export type CustomCandle = { selection: CraftSelection; description: string; price: number; recipe: RecipeLine[] };
+export type CustomCandle = { description: string; price: number; recipe: RecipeLine[] };
 
 type Props = {
   open: boolean;
-  config: CraftConfig;
+  // Tồn dùng được (trừ phần đơn khác đang giữ)
   map: MaterialMap;
-  initial?: CraftSelection;
+  initial?: Partial<CustomCandle>;
   onCancel: () => void;
   onApply: (candle: CustomCandle) => void;
 };
 
-// Cấu hình nến tự phối cho đơn tạo tại BO — đi đúng các bước của trang Thủ công (bản đã lưu).
-// Mỗi lựa chọn gắn nguyên liệu trong Kho: hết thì khóa; giá, mô tả, số hũ làm được tự tính.
-export function CustomCandleModal({ open, config, map, initial, onCancel, onApply }: Props) {
+// Nến làm theo yêu cầu của khách cho đơn tạo tại BO: công thức chọn thẳng từ Kho (như form sản phẩm), giá nhập tay có gợi ý theo giá vốn,
+// mô tả gửi xưởng tự điền theo công thức (sửa được). Mở lại dòng cũ thì công thức dựng lại từ công thức đã lưu trên đơn
+export function CustomCandleModal({ open, map, initial, onCancel, onApply }: Props) {
   const screens = Grid.useBreakpoint();
-  const [selection, setSelection] = useState<CraftSelection>(() => ({ ...emptySelection(config), ...initial }));
+  const { materials } = useInventory();
+  const [formula, setFormula] = useState<Formula>(() => formulaOf(initial?.recipe, map));
+  // Tóm tắt (mô tả, giá vốn, số cây) tính ở mức ưu tiên thấp và nhớ riêng: gõ trong công thức chỉ vẽ lại phần công thức đang sửa
+  const shown = useDeferredValue(formula);
+  // Mô tả: đi theo công thức cho tới khi sửa tay
+  const [note, setNote] = useState<string | undefined>(() => (initial?.description && initial.description !== describeFormula(formulaOf(initial.recipe, map), map) ? initial.description : undefined));
+  const [price, setPrice] = useState<number | null>(initial?.price ?? null);
   const [tried, setTried] = useState(false);
-  const steps = activeSteps(config);
 
-  const price = useMemo(() => priceSelection(config, selection), [config, selection]);
-  const needs = useMemo(() => materialNeeds(config, selection, map), [config, selection, map]);
-  const issues = useMemo(() => validateSelection(config, selection, map), [config, selection, map]);
-  const description = describeSelection(config, selection);
-  const jars = maxJars(needs, map);
-  const cost = useMemo(() => needsCost(needs, map), [needs, map]);
-  const profit = margin(price.unit, cost.cost);
-  const set = (stepId: string, next: StepSelection) => setSelection((s) => ({ ...s, [stepId]: next }));
-
+  // Lưu theo công thức hiện tại (bản tóm tắt có thể chậm một nhịp); lỗi chỉ tính khi đã bấm Thêm
+  const description = () => (note ?? describeFormula(formula, map)).trim();
+  const errorOf = () => formulaError(formula, true) ?? (price === null ? "Nhập giá 1 cây." : !description() ? "Nhập mô tả gửi xưởng." : undefined);
+  const error = tried ? errorOf() : undefined;
   const apply = () => {
     setTried(true);
-    if (issues.length) {
-      document.getElementById(`cfg-step-${issues[0].stepId}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
-      return;
-    }
-    onApply({ selection, description, price: price.unit, recipe: toRecipe(needs) });
+    if (errorOf()) return;
+    onApply({ description: description(), price: price ?? 0, recipe: formulaRecipe(formula) });
   };
 
   return (
     <Modal
       open={open}
-      title="Nến tự phối"
-      width={screens.md ? 980 : "100%"}
-      centered
+      title="Nến theo yêu cầu"
+      width={screens.md ? 980 : undefined}
+      centered={screens.md}
+      className="candle-modal"
       onCancel={onCancel}
       destroyOnHidden
-      // Tiêu đề và chân luôn hiện, chỉ phần chọn cuộn. Chân màn hẹp xuống 2 hàng nên chừa nhiều hơn.
-      // Padding ngang + margin âm bằng nửa gutter của Row: không cuộn ngang, đủ chỗ cho viền focus và thanh cuộn
-      styles={{
-        body: { paddingBlock: 4, paddingInline: 12, marginInline: -12, maxHeight: `calc(100dvh - ${screens.md ? 168 : 216}px)`, overflowX: "hidden", overflowY: "auto", overscrollBehavior: "contain" },
-      }}
+      // Tiêu đề và chân luôn hiện, chỉ phần nội dung cuộn
+      // Máy tính: tiêu đề và chân luôn hiện, chỉ phần nội dung cuộn. Điện thoại: tấm trượt gần full màn hình (styles/order-create.css)
+      styles={{ body: { paddingBlock: 4, overflowX: "hidden", ...(screens.md && { maxHeight: "calc(100dvh - 168px)", overflowY: "auto", overscrollBehavior: "contain" }) } }}
       footer={
-        <Flex justify="space-between" align="center" gap={12} wrap>
-          <Typography.Text type={tried && issues.length ? "danger" : "secondary"} style={{ fontSize: 13 }}>
-            {tried && issues.length ? `Còn ${issues.length} bước cần chọn lại` : "Giá theo cấu hình đã lưu ở trang Thủ công."}
-          </Typography.Text>
-          <Flex gap={8}>
-            <Button onClick={onCancel}>Hủy</Button>
-            <Button type="primary" onClick={apply}>
-              {initial ? "Cập nhật nến" : "Thêm vào đơn"} · {formatMoney(price.unit)}
+        <Flex justify="space-between" align="center" gap={screens.md ? 12 : 8} wrap>
+          {/* Điện thoại: chỉ hiện dòng nhắc khi có lỗi, nhường chỗ cho nội dung */}
+          {(screens.md || error) && (
+            <Typography.Text type={error ? "danger" : "secondary"} style={{ fontSize: 13, textAlign: "start", width: screens.md ? undefined : "100%" }}>
+              {error ?? "Nguyên liệu lấy từ Kho, giá do bạn đặt."}
+            </Typography.Text>
+          )}
+          <Flex gap={8} style={screens.md ? undefined : { width: "100%" }}>
+            <Button onClick={onCancel} style={screens.md ? undefined : { flex: 1 }}>
+              Hủy
+            </Button>
+            <Button type="primary" onClick={apply} style={screens.md ? undefined : { flex: 2 }}>
+              {initial ? "Cập nhật nến" : "Thêm vào đơn"}
+              {price ? ` · ${formatMoney(price)}` : ""}
             </Button>
           </Flex>
         </Flex>
       }
     >
-      {!steps.length ? (
-        <Empty description="Trang Thủ công chưa có bước nào đang hiện." />
-      ) : (
-        <Row gutter={[24, 16]}>
-          <Col xs={24} md={15}>
-            <CraftStepSections steps={steps} config={config} selection={selection} map={map} issues={tried ? issues : []} onChange={set} />
-          </Col>
+      <Row gutter={[24, 16]}>
+        <Col xs={24} md={14}>
+          <FormulaEditor value={formula} onChange={setFormula} materials={materials} />
+        </Col>
 
-          {/* Tóm tắt dính bên phải: mô tả cho xưởng, giá 1 hũ, nguyên liệu trừ kho */}
-          <Col xs={24} md={9}>
-            <aside className="cfg-summary" aria-label="Tóm tắt nến tự phối">
-              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                Mô tả gửi xưởng
-              </Typography.Text>
-              <Typography.Paragraph style={{ margin: "2px 0 12px", fontSize: 13 }}>{description || "Chưa chọn gì."}</Typography.Paragraph>
-
-              <Flex vertical gap={4}>
-                {price.lines.map((l, k) => (
-                  <Flex key={k} justify="space-between" gap={8} style={{ fontSize: 13 }}>
-                    <Typography.Text type="secondary" ellipsis style={{ fontSize: 13 }}>
-                      {l.label}
-                    </Typography.Text>
-                    <Typography.Text className="tabular" style={{ fontSize: 13, whiteSpace: "nowrap" }}>
-                      {l.base ? formatMoney(l.amount) : formatDelta(l.amount)}
-                    </Typography.Text>
-                  </Flex>
-                ))}
-              </Flex>
-              <Flex justify="space-between" style={{ borderTop: "1px solid #eee5da", marginTop: 8, paddingTop: 8 }}>
-                <Typography.Text strong>Giá 1 hũ</Typography.Text>
-                <Typography.Text strong className="tabular">
-                  {formatMoney(price.unit)}
-                </Typography.Text>
-              </Flex>
-              <Flex justify="space-between" style={{ paddingTop: 4 }} aria-label="Giá vốn 1 hũ" role="group">
-                <Typography.Text type="secondary">Giá vốn nguyên liệu</Typography.Text>
-                <Typography.Text type="secondary" className="tabular">
-                  {formatMoney(cost.cost)}
-                  {profit.percent !== null && ` · lãi ${Math.round(profit.percent * 100)}%`}
-                </Typography.Text>
-              </Flex>
-              {cost.missing.length > 0 && (
-                <Typography.Text type="warning" style={{ display: "block", fontSize: 12 }}>
-                  Chưa có giá nhập: {cost.missing.map((m) => m.name).join(", ")}
-                </Typography.Text>
-              )}
-
-              <Typography.Text type="secondary" style={{ display: "block", fontSize: 12, marginTop: 16 }}>
-                Nguyên liệu cho 1 hũ (trừ Kho)
-              </Typography.Text>
-              {needs.size ? (
-                <Flex vertical gap={4} style={{ marginTop: 4 }} role="list">
-                  {[...needs].map(([id, need]) => {
-                    const m = map.get(id)!;
-                    const short = m.stock < need;
-                    return (
-                      <Flex key={id} role="listitem" justify="space-between" gap={8} style={{ fontSize: 13 }}>
-                        <Typography.Text ellipsis style={{ fontSize: 13 }}>
-                          {m.name}
-                        </Typography.Text>
-                        <Typography.Text type={short ? "danger" : "secondary"} className="tabular" style={{ fontSize: 13, whiteSpace: "nowrap" }}>
-                          {formatNumber(need)} / {formatNumber(m.stock)} {unitLabel[m.unit]}
-                        </Typography.Text>
-                      </Flex>
-                    );
-                  })}
-                </Flex>
-              ) : (
-                <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-                  Chưa có nguyên liệu theo dõi tồn.
-                </Typography.Text>
-              )}
-              <div className="cfg-jars" data-tone={jars === 0 ? "out" : jars <= 5 ? "low" : "ok"} role="status">
-                {jars === Infinity ? "Không giới hạn số hũ" : jars === 0 ? "Kho không đủ làm hũ nào" : `Kho đủ làm ${formatNumber(jars)} hũ`}
-              </div>
-            </aside>
-          </Col>
-        </Row>
-      )}
+        {/* Tóm tắt: mô tả gửi xưởng, giá 1 cây so với vốn, nguyên liệu trừ Kho */}
+        <Col xs={24} md={10}>
+          <CustomCandleSummary formula={shown} map={map} note={note} onNote={setNote} price={price} onPrice={setPrice} tried={tried} />
+        </Col>
+      </Row>
     </Modal>
   );
 }

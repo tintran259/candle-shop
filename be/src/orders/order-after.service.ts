@@ -16,7 +16,7 @@ const FAULT = { customer: 'Lỗi do khách', shop: 'Lỗi do shop' };
 export class OrderAfterService {
   constructor(private readonly orders: OrdersService) {}
 
-  // outcome: hỏi khi đơn Đang làm có nến tự phối hoặc đã trừ Kho. Nến tự phối đã làm xong (Chờ giao, hoàn về còn tốt) tự chuyển sang
+  // outcome: hỏi khi đơn Đang làm có nến theo yêu cầu hoặc đã trừ Kho. Nến theo yêu cầu đã làm xong (Chờ giao, hoàn về còn tốt) tự chuyển sang
   // Sản phẩm hủy đơn. fault: bắt buộc khi khách đã trả tiền — lỗi do shop hoàn hết, lỗi do khách giữ cọc
   cancel(id: string, dto: CancelDto, by: string) {
     return this.orders.prisma.$transaction(async (tx) => {
@@ -28,10 +28,11 @@ export class OrderAfterService {
       const outcome = finished ? 'stocked' : ask ? dto.outcome : undefined;
       if (ask && !outcome) throw new BadRequestException('Chọn đã làm hay chưa để xử lý Kho.');
       if (ask && outcome !== 'returned' && outcome !== (crafted ? 'stocked' : 'consumed'))
-        throw new BadRequestException(crafted ? 'Đơn có nến tự phối: chọn hoàn nguyên liệu hoặc chuyển sang Sản phẩm hủy đơn.' : 'Đơn toàn nến có sẵn: chọn hoàn nguyên liệu hoặc không hoàn.');
+        throw new BadRequestException(crafted ? 'Đơn có nến theo yêu cầu: chọn hoàn nguyên liệu hoặc chuyển sang Sản phẩm hủy đơn.' : 'Đơn toàn nến có sẵn: chọn hoàn nguyên liệu hoặc không hoàn.');
       const paid = paidAmount(o);
       if (paid > 0 && !dto.fault) throw new BadRequestException('Chọn lỗi do ai để tính tiền hoàn.');
       const fault = paid > 0 ? dto.fault : undefined;
+      if (fault && dto.refund !== undefined && dto.refund > paid) throw new BadRequestException(`Không hoàn quá số đã thu (${formatMoney(paid)}).`);
       const reason = dto.reason.trim();
 
       const restored = outcome === 'returned' ? await restoreOrder(tx, o.code, by) : 0;
@@ -67,7 +68,7 @@ export class OrderAfterService {
         }
       }
       await this.orders.releaseDiscount(tx, o.discountCode);
-      const refundDue = fault ? refundFor(o, fault) : 0;
+      const refundDue = fault ? (dto.refund ?? refundFor(o, fault)) : 0;
       await tx.order.update({
         where: { id },
         data: { status: 'cancelled', cancelReason: reason, cancelOutcome: outcome ?? null, cancelFault: fault ?? null, refundDue: refundDue || null, updatedAt: new Date() },
@@ -75,6 +76,19 @@ export class OrderAfterService {
       const note = [reason, outcome && OUTCOME[outcome], fault && FAULT[fault]].filter(Boolean).join(' · ');
       await addEvent(tx, id, { status: 'cancelled', note, by });
       return { order: orderDto(await this.orders.load(tx, id)), restored, stocked };
+    });
+  }
+
+  // Đổi số tiền cần hoàn của đơn đã hủy (thỏa thuận lại với khách), 0 = không hoàn. Đã ghi hoàn thì không đổi
+  setRefundDue(id: string, amount: number, by: string) {
+    return this.orders.prisma.$transaction(async (tx) => {
+      const o = await this.orders.load(tx, id);
+      if (o.status !== 'cancelled' || !o.cancelFault) throw new BadRequestException('Chỉ đổi được số tiền hoàn của đơn đã hủy có thu tiền.');
+      if (o.refundAmount !== null) throw new BadRequestException('Đơn đã ghi hoàn tiền.');
+      if (amount > paidAmount(o)) throw new BadRequestException(`Không hoàn quá số đã thu (${formatMoney(paidAmount(o))}).`);
+      await tx.order.update({ where: { id }, data: { refundDue: amount || null, updatedAt: new Date() } });
+      await addEvent(tx, id, { status: o.status, kind: 'payment', note: amount ? `Đổi số tiền cần hoàn: ${formatMoney(amount)}` : 'Không hoàn tiền cho khách', by });
+      return orderDto(await this.orders.load(tx, id));
     });
   }
 

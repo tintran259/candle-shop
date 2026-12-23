@@ -20,7 +20,6 @@ Trong thư mục `bo`:
 - **Trình duyệt:** Edge có sẵn trên máy (`PW_CHANNEL=chrome` để đổi).
 - **Bản build:** nếu đã có bản preview đang chạy ở cổng 3011, test dùng luôn bản đó. Sửa code BO xong thì chạy `pnpm exec vite build` trước, không thì test chạy trên bản cũ.
 - **Dữ liệu:** mỗi test mở trình duyệt riêng, dữ liệu trống rồi dựng từ dữ liệu mẫu. Phiên đăng nhập tạo sẵn, trừ test trang Đăng nhập.
-- **Web:** test không ghi đè cấu hình Thủ công đang dùng trên web. `storefront-sync` chỉ chạy khi web chạy ở cổng 3000, không thì bỏ qua.
 - **Chạy lần lượt:** nhiều kịch bản cũ có bước chờ cố định, chạy song song làm máy chậm và trượt giả. Cả bộ mất khoảng 25 phút.
 - **Lỗi console** cũng làm test trượt. Một thao tác không thấy phần tử sau 10 giây thì báo lỗi luôn.
 
@@ -59,7 +58,6 @@ Bộ nhỏ ở `bo/e2e-be/`, chạy BO **chế độ API** với BE thật — b
 | `monitoring.spec.ts` | BO build với Sentry DSN giả: API trả 500 ngay lần tải đầu → gửi lỗi lên Sentry (chặn gói ở `sentry.invalid`); 400 không gửi; gói không có tên / SĐT khách |
 | `session.spec.ts` | Cài đặt › Đăng xuất mọi thiết bị → về trang đăng nhập, token cũ bị 401, đăng nhập lại dùng được |
 | `slow-server.spec.ts` | Request quá 5 giây (giả lập BE đang khởi động) → hiện "Máy chủ đang khởi động…", trả lời xong thì ẩn |
-| `craft.spec.ts` | Sửa giá Sáp ong → bản nháp lưu ở BE (bản web chưa đổi), tải lại không mất → Lưu thay đổi → BE đưa lên bản web, xóa bản nháp |
 | `inventory.spec.ts` | Kho › Thêm thành phẩm Sản xuất kèm mẻ đầu (hai lệnh: tạo tồn 0 → sản xuất), BE sản xuất chậm 4 giây: trong lúc chờ khối Cần nhập thêm không nháy nguyên liệu vừa tạo là "Hết hàng"; BE xong thì tồn 10 |
 
 ## Cấu trúc
@@ -69,9 +67,10 @@ Bộ nhỏ ở `bo/e2e-be/`, chạy BO **chế độ API** với BE thật — b
 | `e2e/*.spec.ts` | Kịch bản viết theo kiểu Playwright: `getByRole`, `expect` tự chờ, không chờ cố định. Test mới viết theo kiểu này |
 | `e2e/*.spec.mjs` | Kịch bản viết trước, mỗi mục kiểm tra có mã và tên, ví dụ `A1 Doanh thu theo tiền thực nhận`. Sai một mục vẫn chạy tiếp |
 | `e2e/logic/` | Quy tắc nghiệp vụ |
-| `e2e/flows/` | Luồng dùng chung: dựng kho từ trống (E2E 1) cho cả `inventory` và `craft-builder` |
-| `e2e/support/harness.mjs` | Bộ hàm dùng chung: đăng nhập sẵn, chặn gửi cấu hình sang web, `t.click`, `t.moveStep`… |
-| `e2e/fixtures/` | Bản lưu cấu hình và kho kiểu cũ, để kiểm tra dữ liệu cũ vẫn đọc được |
+| `e2e/flows/` | Luồng dùng chung: dựng kho từ trống (E2E 1) cho `inventory` |
+| `e2e/support/harness.mjs` | Bộ hàm dùng chung: đăng nhập sẵn, nạp dữ liệu mẫu, `t.click`, `t.viewport`, `t.shot`… |
+| `e2e/support/custom-candle.mjs` | Chọn công thức (Hũ / Sáp / Tinh dầu / Nguyên liệu khác) trong form sản phẩm và popup Nến theo yêu cầu: `fillFormula`, `addCustomCandle`, `choose` |
+| `e2e/fixtures/` | Bản lưu kho kiểu cũ, để kiểm tra dữ liệu cũ vẫn đọc được |
 
 ## Độ phủ theo trang
 
@@ -86,18 +85,19 @@ Bộ nhỏ ở `bo/e2e-be/`, chạy BO **chế độ API** với BE thật — b
 | [Sản phẩm trưng bày](./pages/products.md) | `products`, `price-guards`, `logic/products`, `logic/price-guards` | 12 test | 15 | Tốt |
 | [Danh mục](./pages/categories.md) | `categories`, `categories-sub`, `misc-extra` | 21 mục + 1 test | | Tốt |
 | [Sản phẩm hủy đơn](./pages/cancelled-products.md) | `cancelled-*` | 41 mục + 2 test | | Tốt |
-| [Thủ công](./pages/craft.md) | `craft-*`, `orders-pending`, `storefront-sync`, `price-guards`, `logic/craft-pricing`, `logic/price-guards` | 103 mục + 15 test | 11 | Tốt |
-| [Kho nguyên liệu](./pages/inventory.md) | `inventory`, `inventory-ui`, `production`, `workshop-cost`, `logic/inventory`, `logic/costs-capacity`, `logic/production` | 34 mục + 17 test | 23 | Tốt |
+| [Kho nguyên liệu](./pages/inventory.md) | `inventory`, `inventory-ui`, `production`, `workshop-cost`, `pricing-settings`, `logic/inventory`, `logic/costs-capacity`, `logic/production` | 34 mục + 17 test | 23 | Tốt |
 | [Phiếu kho](./pages/stock-movements.md) | `stock-movements` | 4 test | 2 | Tốt |
 | [Khách hàng](./pages/customers.md) | `customers`, `customers-list`, `logic/customers` | 9 mục + 7 test | 13 | Tốt |
 | [Mã giảm giá](./pages/discounts.md) | `discounts`, `logic/discounts` | 10 test | 24 | Tốt |
-| [Cài đặt](./pages/settings.md) | `settings`, `backup`, `misc-extra`, `workshop-cost`, `craft-pricing`, `shipping` | 24 mục + 7 test | | Tốt |
+| [Cài đặt](./pages/settings.md) | `settings`, `backup`, `misc-extra`, `workshop-cost`, `pricing-settings`, `shipping` | 24 mục + 7 test | | Tốt |
 
 Mỗi trang ghi chi tiết test đang có ở mục **Kiểm thử** cuối tài liệu trang.
 
 **Dữ liệu mẫu trong test:** app bắt đầu không có đơn hàng, sản phẩm trưng bày, sản phẩm hủy đơn. Bộ khung test (`e2e/support/harness.mjs`) nạp đơn, sản phẩm và bản ghi hủy đơn mẫu (`e2e/support/samples.ts`, lấy từ `src/lib/*/sample.ts`) khi các khóa này còn trống, để các kịch bản viết trên dữ liệu mẫu chạy như trước. Test cần trạng thái trống thì đặt `test.use({ samples: false })`, vd `start-empty`.
 
 ## Kết quả lần chạy gần nhất
+
+Ngày 22/12/2026 (bỏ Thủ công), chạy cả bộ trên Edge: **381 đạt, 4 trượt** trong 25 phút — 4 test còn dùng form Thủ công / thông báo cũ (`cancelled-products`, `orders-decisions`, `quantity-decimal`) và `product-cards` bấm lựa chọn khi danh sách còn mở; đã sửa, chạy lại cả 4 file + `pricing-settings` đều đạt. `pnpm test:e2e:be` 9 đạt.
 
 Ngày 05/11/2026, chạy cả bộ trên Edge: **262 đạt, 1 trượt, 1 bỏ qua** (`storefront-sync`, vì web không chạy), mất 29 phút. Test trượt là `workshop-cost` › Sửa giá theo lần mua (ô số trong modal nhận thiếu ký tự); chạy lại riêng 3 lần đều đạt. Gồm cảnh báo bán lỗ: phụ thu nắp, ô nhập / tuỳ chọn thêm, sản phẩm theo giá nhập hiện tại, đơn sau giảm giá, cọc tối thiểu.
 
@@ -117,4 +117,3 @@ Không còn chức năng nào của BO chưa có test. Các phần sau cố ý c
 
 - **Nút Dữ liệu mẫu** ở các trang: sẽ bỏ khi có BE.
 - **Trang Đánh giá:** chưa làm.
-- **`storefront-sync`:** chỉ chạy khi web chạy ở cổng 3000.

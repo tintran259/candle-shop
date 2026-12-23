@@ -4,23 +4,10 @@ import type { PrismaService } from '../prisma/prisma.service.js';
 
 type Source = { label: string; text: string };
 
-type CraftLike = {
-  steps?: { title?: { vi?: string }; options?: { name?: { vi?: string } }[] }[];
-};
-
-const craftSources = (config: unknown, suffix: string): Source[] =>
-  ((config as CraftLike | null)?.steps ?? []).flatMap((s) =>
-    (s.options ?? []).map((o) => ({
-      label: `Thủ công › ${s.title?.vi ?? ''} › ${o.name?.vi ?? ''}${suffix}`,
-      text: JSON.stringify(o),
-    })),
-  );
-
 export async function imageSources(prisma: PrismaService): Promise<Source[]> {
   const [
     products,
     materials,
-    crafts,
     items,
     payments,
     complaints,
@@ -40,7 +27,6 @@ export async function imageSources(prisma: PrismaService): Promise<Source[]> {
       where: { images: { isEmpty: false } },
       select: { name: true, images: true },
     }),
-    prisma.craftConfig.findMany({ select: { id: true, config: true } }),
     prisma.orderItem.findMany({
       where: { image: { not: null } },
       select: { image: true, order: { select: { code: true } } },
@@ -81,9 +67,6 @@ export async function imageSources(prisma: PrismaService): Promise<Source[]> {
       label: `Nguyên liệu: ${m.name}`,
       text: m.images.join(' '),
     })),
-    ...crafts.flatMap((c) =>
-      craftSources(c.config, c.id === 'draft' ? ' (nháp)' : ''),
-    ),
     ...items.map((i) => ({
       label: `Đơn ${i.order.code}`,
       text: i.image ?? '',

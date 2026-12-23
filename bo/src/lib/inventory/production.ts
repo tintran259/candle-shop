@@ -1,7 +1,7 @@
 // Sản xuất trong xưởng: thành phẩm (vd hũ gốm) làm từ nguyên liệu khác trong Kho (thạch cao, màu…)
 // theo định mức cho 1 đơn vị (docs/pages/inventory.md#sản-xuất)
 import { needsCost } from "@/lib/costs";
-import { unitLabel } from "@/lib/craft/groups";
+import { unitLabel } from "@/lib/units";
 import { formatNumber } from "@/lib/format";
 import type { MaterialMap } from "@/lib/inventory/stock";
 import type { Material } from "@/lib/inventory/types";

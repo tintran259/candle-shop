@@ -1,6 +1,7 @@
 import type { Social } from "@/lib/settings/socials";
 import type { AddressArea } from "@/lib/address/admin";
 import type { Geo } from "@/lib/delivery/types";
+import type { SupplyDefault } from "@/lib/orders/supplies";
 
 // Cài đặt cửa hàng — các con số admin tự đổi được. Đơn lưu lại giá trị lúc tạo nên đổi cài đặt không ảnh hưởng đơn cũ.
 
@@ -41,11 +42,13 @@ export type ShopSettings = {
   carriers: Carrier[];
   // Mạng xã hội hiện ở chân trang web (lib/settings/socials.ts)
   socials: Social[];
+  // Vật dụng kèm đơn mặc định (hộp, thiệp…) — nút Thêm vật dụng mặc định ở Tạo đơn (lib/orders/supplies.ts)
+  orderSupplies?: SupplyDefault[];
   // Số cây xưởng làm được mỗi ngày, 0 = không giới hạn
   dailyCapacity: number;
   // Số ngày làm tối thiểu: ngày làm xong mặc định sớm nhất là hôm nay + số này
   leadDays: number;
-  // Lãi tối thiểu trên giá bán (%): cỡ, lựa chọn ở Thủ công lãi thấp hơn thì cảnh báo
+  // Lãi tối thiểu trên giá bán (%): sản phẩm, nến theo yêu cầu, đơn lãi thấp hơn thì cảnh báo
   minMargin: number;
   // Hệ số gợi ý giá bán: giá vốn × hệ số
   priceMarkup: number;

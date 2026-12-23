@@ -1,26 +1,17 @@
-// Lượng g / ml nhận số lẻ (9,5 ml), cái vẫn số nguyên: ô Lượng cho 1 hũ ở form sản phẩm, phiếu kho (docs/pages/inventory.md)
+// Lượng g / ml nhận số lẻ (9,5 ml), cái vẫn số nguyên: công thức ở form sản phẩm, phiếu kho (docs/pages/inventory.md)
 import { expect, test } from "./support/harness.mjs";
+import { fillFormula } from "./support/custom-candle.mjs";
 
-test("Form sản phẩm: lượng tinh dầu cho 1 hũ nhập được 9,5 ml", async ({ page, t }) => {
+test("Form sản phẩm: tinh dầu theo tỉ lệ giữ số lẻ (9,6 ml), nguyên liệu khác nhập được 9,5 ml", async ({ page, t }) => {
   void t;
   await page.goto("/products?edit=new");
   const d = page.locator(".ant-drawer-open");
-  const step = (name: string) => d.getByRole("region", { name, exact: true });
-  await step("Hũ nến")
-    .getByRole("radio", { name: /Thủy tinh trong/ })
-    .click();
-  await step("Hũ nến")
-    .getByRole("radio", { name: /^150ml/ })
-    .click();
-  await step("Mùi hương")
-    .getByRole("checkbox", { name: /Vanilla/ })
-    .click();
-  const amount = step("Mùi hương").getByLabel("Lượng Vanilla");
-  // Mặc định 120 g × 8% = 9,6 ml — giữ số lẻ, không làm tròn lên 10
-  await expect(amount).toHaveAttribute("placeholder", "9.6");
-  await amount.fill("9.5");
-  await amount.blur();
-  await expect(amount).toHaveValue("9.5");
+  // 120 g sáp × 8% = 9,6 ml — giữ số lẻ, không làm tròn lên 10
+  await fillFormula(page, d, { jar: "Hũ thủy tinh trong 150ml", waxes: ["Sáp đậu nành"], wax: 120, scents: ["Tinh dầu Vanilla"], load: 8, extras: [["Màu nhuộm trắng kem", "9.5"]] });
+  const line = (name: string) => d.getByRole("list", { name: "Công thức 1 cây" }).getByRole("listitem").filter({ hasText: name });
+  await expect(line("Tinh dầu Vanilla")).toContainText("9,6 /");
+  await expect(d.getByRole("spinbutton", { name: "Lượng dòng 1" })).toHaveValue("9.5");
+  await expect(line("Màu nhuộm trắng kem")).toContainText("9,5 /");
 });
 
 test("Phiếu kho: xuất 2,5 ml tinh dầu giữ số lẻ", async ({ page, t }) => {

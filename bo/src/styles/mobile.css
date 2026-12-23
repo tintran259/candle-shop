@@ -58,7 +58,8 @@
   .page-actions > .ant-btn,
   .page-actions > * {
     flex: 1 1 calc(50% - 4px);
-    min-width: 0;
+    /* nút chữ dài không bị cắt / tràn: không vừa nửa hàng thì xuống hàng riêng, giãn cả hàng */
+    min-width: fit-content;
   }
   .page-actions > .ant-btn-variant-solid {
     flex-basis: 100%;
@@ -82,6 +83,15 @@
     flex-basis: 100%;
     margin-inline-end: 0;
     text-align: center;
+  }
+  /* nút trang gọn (36px, cách 4px) và bỏ nút "•••" — dòng "1–10 / 232" đã cho biết tổng, giữ các nút trên một hàng */
+  .ant-pagination > li {
+    margin-inline-end: 4px !important;
+    min-width: 36px !important;
+  }
+  .ant-pagination .ant-pagination-jump-prev,
+  .ant-pagination .ant-pagination-jump-next {
+    display: none;
   }
 }
 
@@ -110,11 +120,21 @@
   .mobile-dock .ant-btn {
     width: 100%;
   }
-  /* Thanh "thay đổi chưa lưu" (Thủ công) nằm trên thanh nút đáy */
-  .app-content:has(.mobile-dock) .save-bar {
-    bottom: calc(76px + env(safe-area-inset-bottom));
-  }
   .app-content:has(.mobile-dock) {
     padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important;
   }
+}
+
+/* Chân drawer dùng chung (components/drawer-footer.tsx), điện thoại: nút phụ 1 phần, nút chính 2 phần, cao 44px */
+.drawer-footer-actions {
+  display: flex;
+  gap: 8px;
+}
+.drawer-footer-actions > .ant-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 44px;
+}
+.drawer-footer-actions > .ant-btn:last-child:not(:first-child) {
+  flex-grow: 2;
 }

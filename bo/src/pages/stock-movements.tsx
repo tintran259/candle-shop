@@ -1,10 +1,11 @@
 import { DownloadOutlined, SwapOutlined } from "@ant-design/icons";
-import { App, Button, Card, Col, Flex, Grid, Pagination, Row, Statistic, Typography } from "antd";
+import { App, Button, Card, Flex, Grid, Pagination, Typography } from "antd";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { MovementList } from "@/components/inventory/movement-list";
 import { MovementToolbar } from "@/components/inventory/movement-toolbar";
 import { MovementModal, type ManualMovement } from "@/components/inventory/movement-modal";
+import { StatStrip } from "@/components/stat-strip";
 import { ListPageSkeleton, ToolbarSkeleton } from "@/components/skeletons";
 import { useInventory } from "@/hooks/use-inventory";
 import { lotTotal } from "@/lib/costs";
@@ -80,18 +81,8 @@ export function StockMovementsPage() {
         </Flex>
       </Flex>
 
-      <Row gutter={[16, 16]}>
-        {stats.map((s) => (
-          <Col key={s.label} xs={12} lg={6}>
-            <Card style={{ height: "100%" }}>
-              <Statistic title={s.label} value={s.value} />
-              <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-                {s.note}
-              </Typography.Text>
-            </Card>
-          </Col>
-        ))}
-      </Row>
+      {/* Điện thoại: dải thẻ nhỏ cuộn ngang như các trang khác, bỏ dòng giải thích dài */}
+      <StatStrip stats={stats.map((s) => ({ ...s, note: phone ? undefined : s.note, tone: "secondary" as const }))} label="Tổng quan phiếu kho" />
 
       <Card styles={{ body: { padding: phone ? 12 : 24 } }}>
         <MovementToolbar filters={filters} setFilter={setFilter} materials={api.materials} count={items.length} />

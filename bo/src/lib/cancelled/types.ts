@@ -1,5 +1,5 @@
 // Nến thủ công đã làm xong nhưng đơn bị hủy — chỉ quản lý ở BO, không hiện trên web.
-// Mỗi dòng nến tự phối trong đơn là một bản ghi, kèm số lượng. Nến có sẵn đã có ở Sản phẩm trưng bày nên không vào đây.
+// Mỗi dòng nến theo yêu cầu trong đơn là một bản ghi, kèm số lượng. Nến có sẵn đã có ở Sản phẩm trưng bày nên không vào đây.
 
 import type { RecipeLine } from "@/lib/products/types";
 
@@ -10,7 +10,7 @@ export type CancelledStatus = (typeof cancelledStatuses)[number];
 export type CancelledProduct = {
   id: string;
   name: string;
-  // Mô tả cấu hình nến tự phối
+  // Mô tả cấu hình nến theo yêu cầu
   custom?: string;
   // Công thức 1 hũ, để điền sẵn khi tạo sản phẩm trưng bày
   recipe?: RecipeLine[];

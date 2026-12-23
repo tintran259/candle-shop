@@ -2,7 +2,7 @@ import { SearchOutlined } from "@ant-design/icons";
 import { Empty, Input, Modal } from "antd";
 import { useState } from "react";
 import { useProducts } from "@/hooks/use-products";
-import { imageUrl } from "@/lib/craft/image";
+import { imageUrl } from "@/lib/image";
 import { formatMoney } from "@/lib/format";
 import { fold } from "@/lib/search";
 

@@ -2,7 +2,6 @@ import { EnterOutlined, SearchOutlined } from "@ant-design/icons";
 import { Button, Empty, Flex, Input, Modal, Spin, Tag, Typography, type InputRef } from "antd";
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useNavigate } from "react-router";
-import { useCraftConfig } from "@/hooks/use-craft-config";
 import { useCustomers } from "@/hooks/use-customers";
 import { useDiscounts } from "@/hooks/use-discounts";
 import { useInventory } from "@/hooks/use-inventory";
@@ -102,13 +101,12 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
   const { orders, loading: l1 } = useOrders();
   const { products, loading: l2 } = useProducts();
   const { discounts, loading: l3 } = useDiscounts();
-  const { config: craft, loading: l4 } = useCraftConfig();
   const { customers, loading: l5 } = useCustomers();
   const { materials: inventory, loading: l6 } = useInventory();
-  const loading = l1 || l2 || l3 || l4 || l5 || l6;
+  const loading = l1 || l2 || l3 || l5 || l6;
 
   const query = q.trim();
-  const results = query ? search(query, { pages, orders, customers, products, discounts, craft, inventory }) : [];
+  const results = query ? search(query, { pages, orders, customers, products, discounts, inventory }) : [];
   // Chưa gõ: mở gần đây + thao tác nhanh + các trang
   const idle = [...recent.map((r) => ({ ...r, key: `recent:${r.key}` })), ...actions, ...allNavItems.map((i): SearchResult => ({ key: `page:${i.path}`, group: "pages", title: i.label, to: i.path }))];
   const items = query ? results : idle;

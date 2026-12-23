@@ -1,15 +1,16 @@
 import { Button, Col, Form, Input, InputNumber, Row, Select, Typography } from "antd";
-import { useEffect, useRef } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef } from "react";
 import { Link } from "react-router";
 import { FormSection } from "@/components/form/form-section";
 import { MoneyInput } from "@/components/money-input";
 import { ConceptSelect } from "@/components/products/concept-select";
 import { PriceCheckLine } from "@/components/products/product-price";
-import { cleanBuild, type ProductFormValues } from "@/components/products/product-form";
-import { slugify } from "@/lib/craft/groups";
+import type { ProductFormValues } from "@/components/products/product-form";
+import { slugify } from "@/lib/slug";
 import { useCategories } from "@/hooks/use-categories";
-import { useCraftConfig } from "@/hooks/use-craft-config";
-import { scentOf } from "@/lib/products/build";
+import { useInventory } from "@/hooks/use-inventory";
+import { scentOf } from "@/lib/formula";
+import { toMap } from "@/lib/inventory/stock";
 import { discountPercent } from "@/lib/products/labels";
 
 // Các khối của drawer sản phẩm (product-drawer.tsx), tách riêng cho gọn
@@ -50,29 +51,30 @@ export function ProductPriceSection() {
   );
 }
 
-// Nốt hương: tự điền tên tinh dầu đã chọn ở phần Nguyên liệu; chủ shop sửa tay thì giữ chữ đã sửa (tới khi bấm "Dùng tên tinh dầu")
+// Nốt hương: tự điền tên tinh dầu đã chọn ở phần Công thức; chủ shop sửa tay thì giữ chữ đã sửa (tới khi bấm "Dùng tên tinh dầu")
 function ScentField() {
   const form = Form.useFormInstance<ProductFormValues>();
-  const build = Form.useWatch("build", form);
+  const formula = useDeferredValue(Form.useWatch("formula", form));
   const scent = Form.useWatch("scent", form);
-  const { config } = useCraftConfig();
-  const auto = build ? scentOf(cleanBuild(build), config) : undefined;
+  const { materials } = useInventory();
+  const map = useMemo(() => toMap(materials), [materials]);
+  const auto = useMemo(() => (formula ? scentOf(formula, map) : undefined), [formula, map]);
   // Tên tinh dầu lần trước: ô đang trống hoặc đúng bằng tên tự điền lần trước thì đi theo tinh dầu mới
   // null = chưa đọc lần nào (lúc mở form: giữ nguyên chữ đã lưu)
   const last = useRef<string | undefined | null>(null);
   useEffect(() => {
-    if (!build) return;
+    if (!formula) return;
     const current = form.getFieldValue("scent")?.trim();
     if (last.current !== null && auto !== last.current && (!current || current === last.current)) form.setFieldValue("scent", auto);
     last.current = auto;
-  }, [auto, build, form]);
+  }, [auto, formula, form]);
   return (
     <Form.Item
       name="scent"
       label="Nốt hương"
       extra={
         <>
-          Tự điền theo tinh dầu đã chọn ở phần Nguyên liệu, sửa được. Hiện trên thẻ sản phẩm và trang chi tiết.
+          Tự điền theo tinh dầu đã chọn ở phần Công thức, sửa được. Hiện trên thẻ sản phẩm và trang chi tiết.
           {auto && auto !== scent?.trim() && (
             <Button type="link" size="small" style={{ paddingInline: 6, height: "auto" }} onClick={() => form.setFieldValue("scent", auto)}>
               Dùng tên tinh dầu
@@ -148,7 +150,7 @@ export function ProductClassifySection() {
           </Form.Item>
         </Col>
         <Col xs={24} sm={12}>
-          <Form.Item name="burnTime" label="Thời gian cháy" style={{ marginBottom: 0 }}>
+          <Form.Item name="burnTime" label="Thời gian cháy" className="product-burn">
             <InputNumber min={1} precision={0} suffix="giờ" placeholder="Chưa đo" style={{ width: "100%" }} />
           </Form.Item>
         </Col>

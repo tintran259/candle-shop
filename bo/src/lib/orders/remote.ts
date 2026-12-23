@@ -7,7 +7,7 @@ import type { Order, OrderItem, Shipment } from "@/lib/orders/types";
 
 const line = (i: OrderItem) =>
   i.custom
-    ? { kind: "custom", custom: i.custom, craft: i.craft, recipe: i.recipe ?? [], price: i.price, quantity: i.quantity }
+    ? { kind: "custom", name: i.name, custom: i.custom, recipe: i.recipe ?? [], price: i.price, quantity: i.quantity }
     : { kind: "product", productId: i.productId, name: i.name, image: i.image, price: i.price, quantity: i.quantity };
 
 // "Tạo đơn tại BO · Zalo" → "zalo"
@@ -27,6 +27,7 @@ export const createBody = (o: Order) => ({
   shippingFee: o.shippingFee,
   carrierId: o.carrier?.id,
   lines: o.items.map(line),
+  supplies: o.supplies?.map(({ materialId, quantity, price }) => ({ materialId, quantity, price })),
   discountCode: o.discountCode,
   paymentPlan: o.paymentPlan,
   depositPercent: o.depositPercent,
@@ -61,11 +62,11 @@ export const editBody = (input: EditOrderInput) => ({
         price: Math.round(l.price ?? 0),
         quantity: Math.round(l.quantity ?? 1),
         custom: l.kind === "custom" ? l.custom : undefined,
-        craft: l.craft,
         recipe: l.recipe,
       }),
     ),
     discountCode: input.discount?.discount?.code ?? "",
+    supplies: (input.supplies ?? []).map(({ materialId, quantity, price }) => ({ materialId, quantity, price })),
   }),
   note: input.note ?? "",
   internalNote: input.internalNote ?? "",

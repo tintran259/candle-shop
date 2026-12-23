@@ -1,6 +1,6 @@
 import { Flex, Segmented, Typography } from "antd";
 import { MoneyInput } from "@/components/money-input";
-import { unitLabel } from "@/lib/craft/groups";
+import { unitLabel } from "@/lib/units";
 import { formatMoney, formatNumber } from "@/lib/format";
 import type { BatchLine, BatchPrice } from "@/lib/inventory/production";
 

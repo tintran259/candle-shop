@@ -13,7 +13,6 @@ import { ShippingFields } from "@/components/orders/order-form/shipping-fields";
 import { useOrderFormDraft } from "@/components/orders/order-form/use-draft";
 import { useOrderSubmit } from "@/components/orders/order-form/use-submit";
 import { DrawerFormSkeleton } from "@/components/skeletons";
-import { useCraftConfig } from "@/hooks/use-craft-config";
 import { useCustomers } from "@/hooks/use-customers";
 import { useDiscounts } from "@/hooks/use-discounts";
 import { draftHasContent } from "@/hooks/use-order-draft";
@@ -25,19 +24,24 @@ import { useWorkshop } from "@/hooks/use-workshop";
 import { candleCount } from "@/lib/capacity";
 import { discountStatus } from "@/lib/discounts/labels";
 import { needsCost } from "@/lib/costs";
-import { belowCost, lowMargin } from "@/lib/craft/pricing";
+import { belowCost, lowMargin } from "@/lib/pricing";
 import { phoneKey } from "@/lib/customers/stats";
 import { linesNeeds, shortages } from "@/lib/orders/materials";
+import { giftCost, supplyCharge, supplyLines, toSupplies } from "@/lib/orders/supplies";
+import { SupplyFields } from "@/components/orders/order-form/supply-fields";
 import { itemsEditable } from "@/lib/orders/edit";
 import { paidAmount } from "@/lib/orders/labels";
 import { evaluateDiscount, goodsCheck, orderTotals, type DraftLine } from "@/lib/orders/create";
 import type { Order } from "@/lib/orders/types";
 
 // order: sửa đơn có sẵn (docs/pages/orders.md#sửa-đơn); không có = tạo đơn mới
+// Dòng nến theo yêu cầu → giá trị mở lại popup
+const customOf = (l?: DraftLine) => l && { description: l.custom, price: l.price, recipe: l.recipe };
+
 type Props = { open: boolean; customerId?: string; order?: Order; onClose: () => void; onCreated?: (orderId: string) => void };
 
 // Tạo đơn tại BO cho khách đặt qua điện thoại / Zalo / tại cửa hàng, và sửa đơn sau khi tạo. Mount lại mỗi lần mở (key) nên form luôn mới.
-// Màn rộng: form bên trái, tóm tắt đơn dính bên phải. Nến tự phối cấu hình theo các bước Thủ công (nguyên liệu trong Kho).
+// Màn rộng: form bên trái, tóm tắt đơn dính bên phải. Nến theo yêu cầu: công thức chọn thẳng từ Kho, giá nhập tay.
 export function OrderCreateDrawer({ open, customerId, order, onClose, onCreated }: Props) {
   const { message, modal } = App.useApp();
   const screens = Grid.useBreakpoint();
@@ -45,7 +49,7 @@ export function OrderCreateDrawer({ open, customerId, order, onClose, onCreated 
   const ready = useDeferredValue(true, false);
   const [form] = Form.useForm<OrderFormValues>();
   const [dirty, setDirty] = useState(false);
-  // Đang cấu hình nến tự phối: index dòng đang sửa, hoặc "new" khi thêm mới
+  // Đang cấu hình nến theo yêu cầu: index dòng đang sửa, hoặc "new" khi thêm mới
   const [crafting, setCrafting] = useState<number | "new" | null>(null);
   const orders = useOrders();
   const { products } = useProducts();
@@ -54,8 +58,7 @@ export function OrderCreateDrawer({ open, customerId, order, onClose, onCreated 
   const editing = !!order;
   // Đã Bắt đầu làm: nguyên liệu đã trừ Kho, không đổi sản phẩm được nữa
   const lockItems = !!order && !itemsEditable(order.status);
-  // Web dùng bản Thủ công đã lưu; tồn kho là số còn dùng được, đã trừ phần các đơn khác đang giữ
-  const { config } = useCraftConfig();
+  // Tồn kho là số còn dùng được, đã trừ phần các đơn khác đang giữ
   const { available: map, source } = useStockHold(order?.id);
   const workshop = useWorkshop(order?.id);
   // Lấy một lần lúc mở — đơn đang tạo không đổi theo Cài đặt
@@ -89,7 +92,7 @@ export function OrderCreateDrawer({ open, customerId, order, onClose, onCreated 
     received: false,
   });
 
-  // preserve: lấy cả trường không có ô nhập (loại dòng, tên / ảnh / giá / cấu hình) — thiếu thì dòng nào cũng thành "tự phối"
+  // preserve: lấy cả trường không có ô nhập (loại dòng, tên / ảnh / giá / cấu hình) — thiếu thì dòng nào cũng thành "nến theo yêu cầu"
   const watched = Form.useWatch([], { form, preserve: true });
   const draft = useOrderFormDraft({ form, editing, customerId, products, suggestDate: () => workshop.suggest(0), fresh: freshValues, dirty, setDirty, watched, onClose });
 
@@ -140,12 +143,13 @@ export function OrderCreateDrawer({ open, customerId, order, onClose, onCreated 
   const ownCodes = profile && !lockItems ? discounts.filter((d) => d.customerIds?.includes(profile.id) && discountStatus(d) === "running") : [];
   // % cọc: đơn đã tạo giữ % lúc tạo; đơn mới theo ô % cọc (điền sẵn theo Cài đặt)
   const depositPercent = order?.depositPercent ?? Math.min(99, Math.max(1, Math.round(v.depositPercent ?? settings.depositPercent)));
-  const totals = orderTotals(lines, shippingFee, v.paymentPlan ?? "deposit", discount.amount, depositPercent);
+  const supplies = toSupplies(v.supplies, map);
+  const totals = orderTotals(lines, shippingFee, v.paymentPlan ?? "deposit", discount.amount, depositPercent, supplyCharge(supplies));
   const paid = order ? paidAmount(order) : 0;
   const candles = candleCount(lines);
 
   // Nguyên liệu cho cả đơn — báo thiếu khi nhiều dòng dùng chung một nguyên liệu. Đã trừ Kho thì không kiểm tra lại
-  const needs = linesNeeds(lines, { ...source, map });
+  const needs = linesNeeds([...lines, ...supplyLines(supplies)], { ...source, map });
   const shortage = lockItems ? [] : shortages(needs, map);
   // Tiền hàng sau giảm giá so với giá vốn nguyên liệu (giá nhập hiện tại) — mã giảm lớn có thể làm đơn lỗ
   const cost = needsCost(needs, map);
@@ -156,8 +160,7 @@ export function OrderCreateDrawer({ open, customerId, order, onClose, onCreated 
     const current = (form.getFieldValue("lines") ?? []) as DraftLine[];
     const line: DraftLine = {
       kind: "custom",
-      name: "Nến tự phối",
-      craft: candle.selection,
+      name: (index === "new" ? undefined : current[index]?.name) || "Nến theo yêu cầu",
       recipe: candle.recipe,
       custom: candle.description,
       price: candle.price,
@@ -179,6 +182,7 @@ export function OrderCreateDrawer({ open, customerId, order, onClose, onCreated 
     carriers,
     shippingFee,
     depositPercent,
+    map,
     orders,
     customers,
     patchDiscount,
@@ -201,6 +205,8 @@ export function OrderCreateDrawer({ open, customerId, order, onClose, onCreated 
       goods={goods}
       goodsWarning={goodsWarning}
       shortage={shortage}
+      supplies={supplies}
+      gift={giftCost(supplies, map)}
     />
   );
 
@@ -230,7 +236,8 @@ export function OrderCreateDrawer({ open, customerId, order, onClose, onCreated 
             <Col span={wide ? 15 : 24}>
               <Flex vertical gap={16}>
                 <CustomerFields form={form} customers={customers.customers} fromCustomer={fromCustomer} editing={editing} profile={profile} phone={phone} previous={previous} />
-                <LineFields form={form} lines={lines} locked={lockItems ? order : undefined} products={products} config={config} map={map} onCraft={setCrafting} />
+                <LineFields form={form} lines={lines} locked={lockItems ? order : undefined} products={products} map={map} onCraft={setCrafting} />
+                <SupplyFields locked={lockItems ? order : undefined} defaults={settings.orderSupplies ?? []} map={map} onAdd={() => setDirty(true)} />
                 <ShippingFields
                   form={form}
                   shippingOptions={shippingOptions}
@@ -271,9 +278,8 @@ export function OrderCreateDrawer({ open, customerId, order, onClose, onCreated 
       {crafting !== null && (
         <CustomCandleModal
           open
-          config={config}
           map={map}
-          initial={crafting === "new" ? undefined : (form.getFieldValue(["lines", crafting]) as DraftLine | undefined)?.craft}
+          initial={crafting === "new" ? undefined : customOf(form.getFieldValue(["lines", crafting]) as DraftLine | undefined)}
           onCancel={() => setCrafting(null)}
           onApply={(candle) => setLine(crafting, candle)}
         />

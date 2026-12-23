@@ -54,7 +54,7 @@ test("E2E 16 — 6 quyết định: công thức, giữ nguyên liệu, thu đ�
   // --- Công thức
   await go(base + "/products?edit=new", 2600);
   // Chờ báo lỗi thay vì chờ cứng: drawer còn trượt thì cú bấm đầu có thể trượt, bấm lại một lần
-  const recipeErr = async () => /Còn \d+ bước cần chọn lại/.test(await ev("document.querySelector('.ant-drawer-open')?.innerText ?? ''"));
+  const recipeErr = async () => /Chọn ít nhất một nguyên liệu\./.test(await ev("document.querySelector('.ant-drawer-open')?.innerText ?? ''"));
   let recipeOk = false;
   for (let i = 0; i < 2 && !recipeOk; i++) {
     await click(byText(`${D} .ant-drawer-footer button`, "Thêm sản phẩm"));
@@ -123,7 +123,7 @@ test("E2E 16 — 6 quyết định: công thức, giữ nguyên liệu, thu đ�
   await sleep(300);
   const hint = (await text(`${M} .ant-form-item-extra`)).join(" ");
   await shot("d16-fault.png");
-  ok("Refund: đủ tiền lỗi khách hoàn tổng trừ cọc", hint.includes("Cần hoàn 500.000"), hint);
+  ok("Refund: đủ tiền lỗi khách hoàn tổng trừ cọc", hint.includes("Hoàn 500.000"), hint);
   await modalBtn("Hủy đơn");
   const cf = await order("cfull");
   ok("Refund: lưu số phải hoàn", cf.status === "cancelled" && cf.refundDue === 500000 && cf.cancelFault === "customer", String(cf.refundDue));

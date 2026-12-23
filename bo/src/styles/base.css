@@ -83,6 +83,14 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Cắt chữ dài bằng CSS — nhẹ hơn Typography ellipsis (không đo kích thước) ở danh sách vẽ lại liên tục */
+.text-ellipsis {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Số lớn nét mảnh — điểm nhấn của mỗi widget */
 .ant-statistic-content,
 .big-number {

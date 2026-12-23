@@ -29,7 +29,7 @@ export function BrandPanel({ mobile }: { mobile: boolean }) {
           <Typography.Title level={3} style={{ color: "#fff", fontWeight: 500, lineHeight: 1.35, margin: 0 }}>
             Mỗi ngọn nến được đổ tay theo đơn.
           </Typography.Title>
-          <Typography.Paragraph style={{ color: "rgba(255,255,255,0.8)", margin: "10px 0 0" }}>Theo dõi đơn, giữ nguyên liệu và cấu hình nến tự phối ở một nơi.</Typography.Paragraph>
+          <Typography.Paragraph style={{ color: "rgba(255,255,255,0.8)", margin: "10px 0 0" }}>Theo dõi đơn, giữ nguyên liệu và công thức nến ở một nơi.</Typography.Paragraph>
         </div>
       )}
     </Flex>

@@ -16,7 +16,7 @@ test("Kiểm tra chức năng sau khi tối ưu drawer", async ({ t }) => {
   const ok = t.ok;
   await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   await send("Page.navigate", { url: base + "/" }); await sleep(2500);
-  await ev("localStorage.removeItem('bo-products-v2');localStorage.removeItem('bo-discounts-v1');localStorage.removeItem('bo-craft-catalog-v2')");
+  await ev("localStorage.removeItem('bo-products-v2');localStorage.removeItem('bo-discounts-v1')");
 
   // Đơn hàng: mở, skeleton rồi nội dung, Back đóng, đổi trang bảng sau khi đóng không mở lại drawer
   await send("Page.navigate", { url: base + "/orders?limit=10&page=1" }); await sleep(2500);
@@ -78,7 +78,7 @@ test("Kiểm tra chức năng sau khi tối ưu drawer", async ({ t }) => {
   const sliding = await ev(`!!document.querySelector('.ant-drawer .ant-drawer-section, .ant-drawer .ant-drawer-content')`);
   await sleep(800);
   ok("mã giảm giá: đóng có hiệu ứng trượt", sliding, dt);
-  // Nguyên liệu nằm ở trang Kho (?material=), không còn ở Thủ công
+  // Nguyên liệu nằm ở trang Kho (?material=)
   await send("Page.navigate", { url: base + "/inventory?material=wax-beeswax" }); await sleep(2500);
   ok("nguyên liệu: link thẳng mở drawer", await ev(`!!document.querySelector('.ant-drawer-open section[aria-label="Tồn kho hiện tại"]')`), await loc());
   await ev(`document.querySelector('.ant-drawer-open .ant-drawer-close').click()`); await sleep(900);

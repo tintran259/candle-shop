@@ -10,7 +10,7 @@ import { registeredStores } from "@/lib/local-store";
 // Câu phải gõ để xác nhận — BE cũng kiểm tra đúng câu này (POST /api/admin/reset)
 export const RESET_PHRASE = "XÓA HẾT";
 
-const WIPED = "đơn hàng, sản phẩm, danh mục, sản phẩm hủy đơn, kho và phiếu kho, khách hàng, mã giảm giá, cấu hình Thủ công, cài đặt, đơn nháp";
+const WIPED = "đơn hàng, sản phẩm, danh mục, sản phẩm hủy đơn, kho và phiếu kho, khách hàng, mã giảm giá, cài đặt, đơn nháp";
 
 // Xóa toàn bộ dữ liệu BO, chỉ giữ đăng nhập (PIN, phiên đang dùng). Hộp thoại bắt gõ câu xác nhận, gợi ý sao lưu trước
 export function ResetSection() {
@@ -53,7 +53,7 @@ export function ResetSection() {
     <FormSection title="Xóa toàn bộ dữ liệu" description="Đưa BO về trạng thái trống để bắt đầu lại. Đăng nhập bằng PIN vẫn giữ nguyên.">
       <Flex vertical gap={12} align="flex-start">
         <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-          Xóa {WIPED}. Cài đặt về mặc định; Thủ công giữ các bước, bỏ hết lựa chọn. Không thể hoàn tác.
+          Xóa {WIPED}. Cài đặt về mặc định. Không thể hoàn tác.
         </Typography.Text>
         <Button danger icon={<DeleteOutlined />} onClick={() => setOpen(true)}>
           Xóa toàn bộ dữ liệu…

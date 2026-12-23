@@ -20,7 +20,6 @@ export async function wipeBoData(tx: Prisma.TransactionClient) {
   await tx.materialRecipeLine.deleteMany();
   await tx.material.deleteMany();
   await tx.cancelledProduct.deleteMany();
-  await tx.craftConfig.deleteMany();
   await tx.colorMix.deleteMany();
   await tx.supplier.deleteMany();
   await tx.post.deleteMany();

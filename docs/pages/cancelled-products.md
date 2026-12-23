@@ -16,9 +16,9 @@ Tự tạo khi hủy đơn có nến thủ công và:
 
 | Trường hợp | Kết quả |
 |---|---|
-| 1 dòng nến tự phối, số lượng 2 | 1 sản phẩm, số lượng 2 |
+| 1 dòng nến theo yêu cầu, số lượng 2 | 1 sản phẩm, số lượng 2 |
 | 2 cấu hình khác nhau trong đơn | 2 sản phẩm |
-| Đơn có cả nến tự phối và nến có sẵn | Chỉ nến tự phối vào đây |
+| Đơn có cả nến theo yêu cầu và nến có sẵn | Chỉ nến theo yêu cầu vào đây |
 | Đơn toàn nến có sẵn | Không tạo gì, vì đã có ở Sản phẩm trưng bày |
 | Đơn Đã hoàn về, nến hỏng | Không tạo gì |
 
@@ -51,7 +51,7 @@ Màn hẹp tự ẩn cột phụ để không cuộn ngang. Dưới 992px, 2 nú
 - Không ảnh hưởng Kho: nguyên liệu đã trừ lúc bắt đầu làm.
 - Tạo sản phẩm trưng bày thì công thức điền sẵn từ công thức lưu trên đơn.
 - Link tạo từ bản ghi đã xử lý không mở lại được, tránh tạo trùng.
-- Nến tự phối chưa có ảnh nên admin phải thêm ảnh mới tạo được sản phẩm.
+- Nến theo yêu cầu chưa có ảnh nên admin phải thêm ảnh mới tạo được sản phẩm.
 
 ## Chưa có
 

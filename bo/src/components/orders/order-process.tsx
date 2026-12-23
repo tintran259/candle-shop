@@ -10,7 +10,7 @@ import { REMOTE } from "@/lib/data-mode";
 import type { OrdersApi } from "@/hooks/use-orders";
 import { useSettings } from "@/hooks/use-settings";
 import { useStockHold } from "@/hooks/use-stock-hold";
-import { unitLabel } from "@/lib/craft/groups";
+import { unitLabel } from "@/lib/units";
 import { formatMoney, formatNumber } from "@/lib/format";
 import { needsCost } from "@/lib/costs";
 import { orderEditable } from "@/lib/orders/edit";
@@ -23,6 +23,9 @@ import { dot, stepTime } from "@/components/orders/process-steps";
 type Props = { order: Order; api: OrdersApi; onCancel: () => void; onEdit?: () => void };
 
 // Thẻ tiến trình đầu drawer: trạng thái hiện tại + hạn + nút bước tiếp theo, rồi thanh 6 bước có mốc thời gian
+// Điện thoại: 6 bước trên một hàng hẹp — nhãn ngắn để tên bước không dính nhau
+const shortSteps: Partial<Record<(typeof orderFlow)[number], string>> = { paid: "Trả tiền", shipping: "Giao" };
+
 export function OrderProcess({ order, api, onCancel, onEdit }: Props) {
   const { message, modal } = App.useApp();
   // Điện thoại: 6 bước nằm ngang gọn (chỉ ngày), nút xếp lưới — styles/order-process.css
@@ -228,7 +231,7 @@ export function OrderProcess({ order, api, onCancel, onEdit }: Props) {
           status={issue ? "error" : current === orderFlow.length - 1 ? "finish" : "process"}
           titlePlacement="vertical"
           responsive={!mobile}
-          items={orderFlow.map((s) => ({ title: stepLabels[s], content: stepTime(order, s, mobile) }))}
+          items={orderFlow.map((s) => ({ title: (mobile && shortSteps[s]) || stepLabels[s], content: stepTime(order, s, mobile) }))}
         />
       )}
 

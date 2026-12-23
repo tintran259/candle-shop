@@ -1,7 +1,7 @@
 import { CloseCircleFilled, ExclamationCircleFilled, RightOutlined, WarningOutlined } from "@ant-design/icons";
 import { Card, Col, Flex, Grid, Row, Typography } from "antd";
-import { MaterialAvatar } from "@/components/craft/material-view";
-import { unitLabel } from "@/lib/craft/groups";
+import { MaterialAvatar } from "@/components/inventory/material-view";
+import { unitLabel } from "@/lib/units";
 import { categoryLabels, type Usage } from "@/lib/inventory/stock";
 import type { Material } from "@/lib/inventory/types";
 import { formatNumber } from "@/lib/format";
@@ -14,7 +14,7 @@ const status = {
 
 type Props = { out: Material[]; low: Material[]; usage: Map<string, Usage[]>; onOpen: (materialId: string) => void };
 
-// Thẻ "Cần nhập thêm": mỗi nguyên liệu một ô (kèm nơi đang dùng trên web), bấm để mở nguyên liệu.
+// Thẻ "Cần nhập thêm": mỗi nguyên liệu một ô (kèm số sản phẩm đang dùng), bấm để mở nguyên liệu.
 // Điện thoại: các ô thành một dải cuộn ngang (styles/layout.css) — không đẩy danh sách Kho xuống dưới
 export function RestockPanel({ out, low, usage, onOpen }: Props) {
   const mobile = Grid.useBreakpoint().sm === false;
@@ -33,7 +33,7 @@ export function RestockPanel({ out, low, usage, onOpen }: Props) {
               {item.name}
             </Typography.Text>
             <Typography.Text type="secondary" ellipsis style={{ fontSize: 12 }}>
-              {used.length ? `Dùng ở ${[...new Set(used.map((u) => u.step.title.vi))].join(", ")}` : categoryLabels[item.category]}
+              {used.length ? `Dùng ở ${used.length} sản phẩm` : categoryLabels[item.category]}
             </Typography.Text>
           </Flex>
           <RightOutlined className="restock-tile-arrow" style={{ fontSize: 11, color: "#6b6b6b" }} aria-hidden />

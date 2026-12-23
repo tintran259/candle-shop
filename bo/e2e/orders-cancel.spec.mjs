@@ -1,50 +1,58 @@
 // E2E 9 — Bắt đầu làm trừ kho; hủy đơn đang làm hỏi đã làm chưa: chưa → hoàn kho, rồi → hàng có sẵn
-import { SF_URL, test } from "./support/harness.mjs";
+import { addCustomCandle } from "./support/custom-candle.mjs";
+import { test } from "./support/harness.mjs";
 
-test("E2E 9 — Bắt đầu làm trừ kho; hủy đơn đang làm hỏi đã làm chưa: chưa → hoàn kho, rồi → hàng có sẵn", async ({ t }) => {
+test("E2E 9 — Bắt đầu làm trừ kho; hủy đơn đang làm hỏi đã làm chưa: chưa → hoàn kho, rồi → hàng có sẵn", async ({ t, page }) => {
   const base = t.base;
-  const bo = t.base;
-  const sf = SF_URL;
   const { ev, sleep, shot, click, clickText, byText, type, pick, text, go, ok } = t;
   const D = ".ant-drawer-open";
   const M = ".ant-modal-wrap .ant-modal";
   const orders = () => ev("JSON.parse(localStorage.getItem('bo-orders-v4')||'null')");
   const inv = () => ev("JSON.parse(localStorage.getItem('bo-inventory-v2')||'null')");
   const wax = async () => (await inv())?.materials.find((m) => m.name === "Sáp đậu nành").stock ?? 9000;
-  const option = (step, name) => `[...document.querySelectorAll('${M} #cfg-step-${step} .cfg-option')].find(b=>b.innerText.includes(${JSON.stringify(name)}))`;
 
   await go(base + "/", 1000);
   await ev("Object.keys(localStorage).filter(k=>k.startsWith('bo-')).forEach(k=>localStorage.removeItem(k))");
   await go(base + "/orders?order=new", 2800);
 
-  // Tạo 1 đơn tự phối qua giao diện
-  await clickText(`${D} button`, "Tự phối nến");
-  await sleep(900);
-  await click(option("container", "Hũ gốm"));
+  // Tạo 1 đơn nến theo yêu cầu qua giao diện: hũ gốm 150ml (đổ 120 g sáp), sáp đậu nành, Vanilla 8%, bấc, màu
+  await addCustomCandle(page, {
+    jar: "Hũ gốm trụ 150ml",
+    waxes: ["Sáp đậu nành"],
+    scents: ["Tinh dầu Vanilla"],
+    extras: [
+      ["Bấc cotton", 1],
+      ["Màu nhuộm trắng kem", 1],
+    ],
+    price: 450000,
+  });
   await sleep(300);
-  await click(`[...document.querySelectorAll('${M} #cfg-step-container .sf-chip')].find(c=>c.innerText.startsWith('150ml'))`);
-  await click(option("wax", "Sáp đậu nành"));
-  await click(option("fragrance", "Vanilla"));
-  await sleep(200);
-  await click(option("wick", "Bấc cotton"));
-  await click(option("color", "Trắng kem"));
-  await type(`document.querySelector('${M} #cfg-step-personalization input')`, "Sun");
-  await sleep(300);
-  await click(byText(`${M} .ant-modal-footer button`, "Thêm vào đơn"));
-  await sleep(700);
   await pick(`document.querySelector('${D} input#customerId').closest('.ant-select')`, "Wing Sun", true);
   await sleep(300);
   await clickText(`${D} .ant-drawer-footer button`, "Tạo đơn");
   await sleep(1800);
 
   // Nhân thành 4 đơn "Đã thanh toán", mã khác nhau
-  await ev(`(()=>{const list=JSON.parse(localStorage.getItem('bo-orders-v4'));const a=list[0];const copies=['A','B','C','D'].map(x=>({...a,id:'t-'+x,code:'TEST'+x,status:'paid'}));localStorage.setItem('bo-orders-v4',JSON.stringify([...copies,...list.slice(1)]))})()`);
+  await ev(
+    `(()=>{const list=JSON.parse(localStorage.getItem('bo-orders-v4'));const a=list[0];const copies=['A','B','C','D'].map(x=>({...a,id:'t-'+x,code:'TEST'+x,status:'paid'}));localStorage.setItem('bo-orders-v4',JSON.stringify([...copies,...list.slice(1)]))})()`,
+  );
   const before = await wax();
-  const open = async (x) => { await go(`${base}/orders?order=t-${x}`, 2800); };
-  const startMaking = async () => { await clickText(`${D} section button`, "Bắt đầu làm"); await sleep(600); };
-  const cancelBtn = async () => { await clickText(`${D} section button`, "Hủy đơn"); await sleep(600); };
+  const open = async (x) => {
+    await go(`${base}/orders?order=t-${x}`, 2800);
+  };
+  const startMaking = async () => {
+    await clickText(`${D} section button`, "Bắt đầu làm");
+    await sleep(600);
+  };
+  const cancelBtn = async () => {
+    await clickText(`${D} section button`, "Hủy đơn");
+    await sleep(600);
+  };
   const reason = () => type(`document.querySelector('${M} textarea')`, "Khách đổi ý");
-  const confirm = async () => { await click(byText(`${M} .ant-modal-footer button`, "Hủy đơn")); await sleep(900); };
+  const confirm = async () => {
+    await click(byText(`${M} .ant-modal-footer button`, "Hủy đơn"));
+    await sleep(900);
+  };
   const status = async (x) => (await orders()).find((o) => o.id === `t-${x}`);
 
   // A: đang làm, chưa làm → hoàn kho
@@ -102,8 +110,12 @@ test("E2E 9 — Bắt đầu làm trừ kho; hủy đơn đang làm hỏi đã l
   await shot("c9-4-short.png");
 
   const cp = await ev("JSON.parse(localStorage.getItem('bo-cancelled-products-v4')||'[]')");
-  ok("E1 Đã làm (B, C) sinh nến ở Sản phẩm hủy đơn; Chưa làm (A) thì không", cp.filter((c) => ["TESTB", "TESTC"].includes(c.orderCode)).length === 2 && !cp.some((c) => c.orderCode === "TESTA"), String(cp.length));
-  ok("E1 Nến có chữ riêng được gắn nhãn", cp.find((c) => c.orderCode === "TESTB")?.personalized === true);
+  ok(
+    "E1 Đã làm (B, C) sinh nến ở Sản phẩm hủy đơn; Chưa làm (A) thì không",
+    cp.filter((c) => ["TESTB", "TESTC"].includes(c.orderCode)).length === 2 && !cp.some((c) => c.orderCode === "TESTA"),
+    String(cp.length),
+  );
+  ok("E1 Nến mang mô tả + công thức của dòng đơn", cp.find((c) => c.orderCode === "TESTB")?.custom?.includes("Hũ gốm trụ 150ml") && cp.find((c) => c.orderCode === "TESTB")?.recipe?.length === 5);
   await t.viewport(390, 844, true);
   await go(`${base}/orders?order=t-D`, 2800);
   console.log("mobile overflow:", await t.overflow(".ant-drawer-open .ant-drawer-body"));

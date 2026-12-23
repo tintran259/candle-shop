@@ -3,7 +3,7 @@ import { Flex } from "antd";
 import type { ReactNode } from "react";
 import { matchRange, type SearchGroup, type SearchResult } from "@/lib/search";
 import { brand, radius } from "@/theme";
-import { imageUrl } from "@/lib/craft/image";
+import { imageUrl } from "@/lib/image";
 
 const groupIcons: Record<SearchGroup, ReactNode> = {
   pages: <FileTextOutlined />,

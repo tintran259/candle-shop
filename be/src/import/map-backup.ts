@@ -21,8 +21,6 @@ const KEYS = {
   orders: 'bo-orders-v4',
   cancelled: 'bo-cancelled-products-v4',
   craft: 'bo-craft-builder-v5',
-  craftDraft: 'bo-craft-builder-v5-draft',
-  craftPending: 'bo-craft-builder-v5-new-materials',
   orderDraft: 'bo-order-draft-v1',
   notifications: 'bo-notifications-read-v1',
   colorMix: 'bo-color-mix-v1',
@@ -84,6 +82,9 @@ export function mapBackup(file: BackupFile) {
     unitCost: num(m.unitCost) ?? null,
     jarType: str(m.jarType) ?? null,
     capacity: int(m.capacity) ?? null,
+    fill: int(m.fill) ?? null,
+    burnHours: int(m.burnHours) ?? null,
+    salePrice: int(m.salePrice) ?? null,
     swatch: str(m.swatch) ?? null,
     images: Array.isArray(m.images) ? m.images.filter((x: unknown): x is string => typeof x === 'string') : [],
     note: str(m.note) ?? null,
@@ -272,10 +273,16 @@ export function mapBackup(file: BackupFile) {
     updatedAt: date(c.updatedAt) ?? now,
   }));
 
-  // ---- Thủ công, nháp, thông báo
-  const craftSaved = read(file, KEYS.craft);
-  const craftDraft = read(file, KEYS.craftDraft);
-  const craft = [...(craftSaved ? [{ id: 'saved', config: craftSaved }] : []), ...(craftDraft ? [{ id: 'draft', config: craftDraft, pendingMaterials: read(file, KEYS.craftPending) ?? [] }] : [])];
+  // ---- Thủ công (đã bỏ): gram sáp đổ, giờ cháy của từng cỡ hũ chép sang mã hũ trong Kho; nháp, thông báo
+  type CraftSize = { materialId?: string; grams?: unknown; burnHours?: unknown };
+  type CraftSaved = { steps?: { kind?: string; options?: { sizes?: CraftSize[] }[] }[] };
+  const sizes = ((read(file, KEYS.craft) as CraftSaved | null)?.steps ?? []).filter((s) => s?.kind === 'vessel').flatMap((s) => (s.options ?? []).flatMap((o) => o.sizes ?? []));
+  for (const m of materials) {
+    const size = m.capacity ? sizes.find((x) => x?.materialId === m.id) : undefined;
+    if (!size) continue;
+    m.fill ??= int(size.grams) ?? null;
+    m.burnHours ??= int(size.burnHours) ?? null;
+  }
   const draft = read(file, KEYS.orderDraft);
   const orderDraft = draft ? [{ id: 'current', values: draft.values ?? {}, savedAt: date(draft.savedAt) ?? now }] : [];
   const notificationsRead = ((read(file, KEYS.notifications) ?? []) as string[]).map((id) => ({ id }));
@@ -308,7 +315,6 @@ export function mapBackup(file: BackupFile) {
       events,
       complaints,
       cancelled,
-      craft,
       orderDraft,
       notificationsRead,
       colorMix,

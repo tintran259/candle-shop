@@ -2,7 +2,7 @@
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, ArrayMinSize, IsBoolean, IsEmail, IsIn, IsInt, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength, ValidateIf, ValidateNested } from 'class-validator';
 import { AreaDto } from '../common/address-area.js';
-import { RecipeLineDto } from '../materials/materials.dto.js';
+import { RecipeLineDto, SupplyDto } from '../materials/materials.dto.js';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const PHONE = /^[\d\s+.()-]{9,20}$/;
@@ -15,13 +15,14 @@ export class CustomerDto {
   @IsOptional() @ValidateIf((_, v) => v !== '') @IsEmail({}, { message: 'Email chưa đúng.' }) email?: string;
 }
 
-// Một dòng: nến có sẵn (productId) hoặc nến tự phối (mô tả, lựa chọn từng bước, công thức 1 hũ, giá BO tính theo Thủ công)
+// Một dòng: nến có sẵn (productId) hoặc nến theo yêu cầu (mô tả gửi xưởng, công thức 1 cây, giá BO đặt)
 export class LineDto {
   @IsIn(['product', 'custom']) kind: 'product' | 'custom';
   @IsOptional() @IsString() productId?: string;
   @IsOptional() @IsString() @MaxLength(120) name?: string;
   @IsOptional() @IsString() image?: string;
   @IsOptional() @IsString() @MaxLength(500) custom?: string;
+  // Bản BO cũ (Thủ công) còn gửi — bỏ qua, không lưu
   @IsOptional() @IsObject() craft?: Record<string, unknown>;
   @IsOptional() @ValidateNested({ each: true }) @Type(() => RecipeLineDto) recipe?: RecipeLineDto[];
   @IsInt() @Min(0) price: number;
@@ -39,6 +40,8 @@ class OrderFields {
   @Matches(DAY, { message: 'Ngày làm xong dạng YYYY-MM-DD.' }) readyDate: string;
   @IsOptional() @IsString() @MaxLength(1000) note?: string;
   @IsOptional() @IsString() @MaxLength(1000) internalNote?: string;
+  // Vật dụng kèm đơn (hộp, thiệp…): không tính tiền khách, giữ / trừ Kho. Sửa đơn: chỉ đổi khi còn sửa được sản phẩm
+  @IsOptional() @ArrayMaxSize(30) @ValidateNested({ each: true }) @Type(() => SupplyDto) supplies?: SupplyDto[];
 }
 
 export class CreateOrderDto extends OrderFields {
@@ -102,6 +105,13 @@ export class NoteDto {
 export class CancelDto extends ReasonDto {
   @IsOptional() @IsIn(['returned', 'stocked', 'consumed']) outcome?: 'returned' | 'stocked' | 'consumed';
   @IsOptional() @IsIn(['customer', 'shop']) fault?: 'customer' | 'shop';
+  // Số tiền sẽ hoàn (admin sửa từ số gợi ý, 0 = không hoàn). Bỏ trống thì tính theo lỗi: shop hoàn hết, khách giữ phần cọc
+  @IsOptional() @IsInt() @Min(0) refund?: number;
+}
+
+// Đổi số tiền cần hoàn của đơn đã hủy chưa ghi hoàn (0 = không hoàn)
+export class RefundDueDto {
+  @IsInt() @Min(0) amount: number;
 }
 
 export class RefundDto {

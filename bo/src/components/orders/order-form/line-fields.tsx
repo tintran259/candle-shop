@@ -3,8 +3,7 @@ import { Alert, Avatar, Button, Flex, Form, InputNumber, Select, Tag, Typography
 import { FormSection } from "@/components/form/form-section";
 import { searchFilter, type OrderFormValues } from "@/components/orders/order-form/model";
 import { ItemThumb } from "@/components/orders/order-view";
-import type { CraftConfig } from "@/lib/craft/types";
-import { materialNeeds, maxJars } from "@/lib/craft/selection";
+import { maxJars } from "@/lib/orders/materials";
 import type { MaterialMap } from "@/lib/inventory/stock";
 import { formatMoney, formatNumber } from "@/lib/format";
 import { lineTotal, type DraftLine } from "@/lib/orders/create";
@@ -12,7 +11,7 @@ import type { Order } from "@/lib/orders/types";
 import type { Product } from "@/lib/products/types";
 import { fold } from "@/lib/search";
 import { brand } from "@/theme";
-import { imageUrl } from "@/lib/craft/image";
+import { imageUrl } from "@/lib/image";
 
 type Props = {
   form: FormInstance<OrderFormValues>;
@@ -20,14 +19,13 @@ type Props = {
   // Đơn đã Bắt đầu làm: chỉ xem sản phẩm
   locked?: Order;
   products: Product[];
-  config: CraftConfig;
   map: MaterialMap;
-  // Mở popup Tự phối nến cho dòng index, hoặc "new" để thêm
+  // Mở popup Nến theo yêu cầu cho dòng index, hoặc "new" để thêm
   onCraft: (index: number | "new") => void;
 };
 
-// Khối Sản phẩm: nến có sẵn (giá theo trang Sản phẩm) và nến tự phối (theo các bước Thủ công)
-export function LineFields({ form, lines, locked, products, config, map, onCraft }: Props) {
+// Khối Sản phẩm: nến có sẵn (giá theo trang Sản phẩm) và nến theo yêu cầu (công thức chọn từ Kho, giá tự đặt)
+export function LineFields({ form, lines, locked, products, map, onCraft }: Props) {
   const productOptions = products.map((p) => ({
     value: p.id,
     search: `${p.name} ${p.slug}`,
@@ -45,7 +43,7 @@ export function LineFields({ form, lines, locked, products, config, map, onCraft
   }));
 
   return (
-    <FormSection title="Sản phẩm" description="Nến có sẵn lấy giá theo trang Sản phẩm. Nến tự phối chọn theo các bước Thủ công — nguyên liệu lấy từ Kho, giá tự tính.">
+    <FormSection title="Sản phẩm" description="Nến có sẵn lấy giá theo trang Sản phẩm. Nến theo yêu cầu chọn nguyên liệu từ Kho, giá do bạn đặt.">
       {locked ? (
         <LockedItems order={locked} />
       ) : (
@@ -54,13 +52,13 @@ export function LineFields({ form, lines, locked, products, config, map, onCraft
             <Flex vertical gap={8}>
               {!fields.length && (
                 <div className="order-lines-empty">
-                  <Typography.Text type="secondary">Chưa có sản phẩm — thêm nến có sẵn hoặc tự phối một cây nến.</Typography.Text>
+                  <Typography.Text type="secondary">Chưa có sản phẩm — thêm nến có sẵn hoặc nến theo yêu cầu của khách.</Typography.Text>
                 </div>
               )}
               {fields.map((field) => {
                 const line = (lines[field.name] ?? form.getFieldValue(["lines", field.name])) as DraftLine | undefined;
                 const custom = line?.kind === "custom";
-                const jars = custom && line.craft ? maxJars(materialNeeds(config, line.craft, map), map) : Infinity;
+                const jars = custom && line.recipe ? maxJars(new Map(line.recipe.map((r) => [r.materialId, r.quantity])), map) : Infinity;
                 return (
                   <div key={field.key} className="order-line" role="group" aria-label={`Sản phẩm ${field.name + 1}`}>
                     <span className="order-line-thumb" aria-hidden>
@@ -76,10 +74,10 @@ export function LineFields({ form, lines, locked, products, config, map, onCraft
                       {custom ? (
                         <>
                           <Flex align="center" gap={8} wrap>
-                            <Typography.Text strong>Nến tự phối</Typography.Text>
+                            <Typography.Text strong>{line.name || "Nến theo yêu cầu"}</Typography.Text>
                             {jars !== Infinity && (
                               <Tag color={jars === 0 ? "error" : jars <= 5 ? "warning" : "success"} style={{ marginInlineEnd: 0 }}>
-                                Kho đủ {formatNumber(jars)} hũ
+                                Kho đủ {formatNumber(jars)} cây
                               </Tag>
                             )}
                           </Flex>
@@ -87,7 +85,7 @@ export function LineFields({ form, lines, locked, products, config, map, onCraft
                             {line.custom}
                           </Typography.Paragraph>
                           <Button type="link" size="small" icon={<EditOutlined />} onClick={() => onCraft(field.name)} style={{ padding: 0, height: "auto", alignSelf: "flex-start" }}>
-                            Sửa cấu hình
+                            Sửa công thức
                           </Button>
                         </>
                       ) : (
@@ -114,8 +112,8 @@ export function LineFields({ form, lines, locked, products, config, map, onCraft
                       className="order-line-qty"
                       rules={[
                         { required: true, type: "number", min: 1, message: "Tối thiểu 1." },
-                        // Nến tự phối không vượt số hũ Kho làm được
-                        { validator: (_, q?: number) => (custom && q && q > jars ? Promise.reject(new Error(`Kho chỉ đủ ${jars} hũ.`)) : Promise.resolve()) },
+                        // Nến theo yêu cầu không vượt số cây Kho làm được
+                        { validator: (_, q?: number) => (custom && q && q > jars ? Promise.reject(new Error(`Kho chỉ đủ ${jars} cây.`)) : Promise.resolve()) },
                       ]}
                       style={{ marginBottom: 0 }}
                     >
@@ -133,7 +131,7 @@ export function LineFields({ form, lines, locked, products, config, map, onCraft
                   Nến có sẵn
                 </Button>
                 <Button icon={<ExperimentOutlined />} onClick={() => onCraft("new")}>
-                  Tự phối nến
+                  Nến theo yêu cầu
                 </Button>
               </Flex>
             </Flex>

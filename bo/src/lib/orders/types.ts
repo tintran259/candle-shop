@@ -1,7 +1,7 @@
-import type { CraftSelection } from "@/lib/craft/selection";
 import type { AddressArea } from "@/lib/address/admin";
 import type { Geo } from "@/lib/delivery/types";
 import type { RecipeLine } from "@/lib/products/types";
+import type { Supply } from "@/lib/orders/supplies";
 
 // Đơn hàng — dựa theo bảng Order/OrderItem/Payment bên BE (Prisma) và luồng đặt hàng của web
 // (làm theo đơn 2–3 ngày, khách chọn đặt cọc hoặc trả đủ qua VNPay/MoMo).
@@ -34,17 +34,17 @@ export type Refund = { amount: number; images: string[]; note?: string; at: stri
 
 export type OrderItem = {
   id: string;
-  // Nến có sẵn mẫu thì có productId; nến tự phối (Thủ công) thì có custom
+  // Nến có sẵn mẫu thì có productId; nến theo yêu cầu thì có custom (mô tả) + recipe
   productId?: string;
   name: string;
   image?: string;
   price: number;
   quantity: number;
-  // Mô tả cấu hình nến tự phối, vd "Hũ gốm · 150g · Sáp đậu nành · Vanilla 70% + Lavender 30%"
+  // Mô tả cấu hình nến theo yêu cầu, vd "Hũ gốm · 150g · Sáp đậu nành · Vanilla 70% + Lavender 30%"
   custom?: string;
-  // Lựa chọn từng bước của nến tự phối (bản chụp CraftSelection) — để xưởng làm đúng & BE trừ kho
-  craft?: CraftSelection;
-  // Công thức 1 hũ của nến tự phối lúc tạo đơn, gồm lượng admin tự điền
+  // Đơn cũ (trước khi bỏ Thủ công): lựa chọn từng bước của nến theo yêu cầu — chỉ đọc (khắc chữ / lời nhắn ở bước Cá nhân hóa)
+  craft?: Record<string, { kind?: string; values?: Record<string, string> } | undefined>;
+  // Công thức 1 hũ của nến theo yêu cầu lúc tạo đơn, gồm lượng admin tự điền
   recipe?: RecipeLine[];
 };
 
@@ -107,6 +107,8 @@ export type Order = {
   shippingArea?: AddressArea;
   // Tọa độ địa chỉ giao (trang Giao đơn) — geo.address khác shippingAddress nghĩa là địa chỉ đã sửa, tọa độ cũ
   shippingGeo?: Geo;
+  // Vật dụng kèm đơn (hộp, thiệp…): không tính tiền khách, giữ / trừ Kho, giá nhập vào giá vốn đơn (lib/orders/supplies.ts)
+  supplies?: Supply[];
   shippingMethod: ShippingMethod;
   // Giá trị lúc tạo đơn — đổi Cài đặt không ảnh hưởng đơn cũ. Đơn trước khi có Cài đặt không có các trường này
   shippingName?: string;

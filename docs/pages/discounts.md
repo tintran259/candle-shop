@@ -14,7 +14,7 @@
 
 ## Điều kiện
 
-- **Phạm vi:** mọi sản phẩm, chỉ nến có sẵn, chỉ nến tự phối.
+- **Phạm vi:** mọi sản phẩm, chỉ nến có sẵn, chỉ nến theo yêu cầu.
 - **Đơn tối thiểu**, **chỉ khách đặt lần đầu**.
 - **Ai dùng được:** mọi khách, hoặc **khách được chọn** (mã riêng). Chọn một hay nhiều khách từ trang Khách hàng, tìm theo tên hoặc số điện thoại. Lúc tạo đơn đối chiếu theo số điện thoại của đơn với hồ sơ khách: khách khác nhập mã bị từ chối.
 - **Thời gian:** ngày bắt đầu, ngày kết thúc (bỏ trống là không hết hạn).
@@ -66,6 +66,6 @@ Cách chạy và độ phủ chung ở [testing.md](../testing.md).
 
 **Đã có test:**
 
-- `discounts`: số đếm theo trạng thái, sắp hết hạn, lọc, tìm mã và mô tả, sắp xếp, tạo mã (chuẩn hóa, mã ngắn, mã trùng, tạo ngẫu nhiên), mã giảm số tiền cho nến tự phối có giới hạn lượt, tạm dừng và bật lại, sửa qua đường dẫn, hỏi khi đóng chưa lưu, xóa; áp mã vào đơn hiện mức giảm thật (không lấy mô tả cũ); mã riêng tạo từ hồ sơ khách, hiện ở hồ sơ và trên bảng, khách đó có gợi ý mã khi tạo đơn, đổi sang số khách khác thì bị từ chối.
+- `discounts`: số đếm theo trạng thái, sắp hết hạn, lọc, tìm mã và mô tả, sắp xếp, tạo mã (chuẩn hóa, mã ngắn, mã trùng, tạo ngẫu nhiên), mã giảm số tiền cho nến theo yêu cầu có giới hạn lượt, tạm dừng và bật lại, sửa qua đường dẫn, hỏi khi đóng chưa lưu, xóa; áp mã vào đơn hiện mức giảm thật (không lấy mô tả cũ); mã riêng tạo từ hồ sơ khách, hiện ở hồ sơ và trên bảng, khách đó có gợi ý mã khi tạo đơn, đổi sang số khách khác thì bị từ chối.
 - `logic/discounts`: trạng thái tự tính và thứ tự ưu tiên, nhắc hạn, định dạng mã, mọi lý do mã không dùng được, đơn tối thiểu, giảm % có mức tối đa, giảm số tiền không vượt giá trị dòng, phạm vi, miễn phí giao, khách lần đầu, giới hạn mỗi khách, mã riêng cho khách được chọn.
 - Lượt dùng tăng khi tạo đơn và trả lại khi hủy ở `orders-create`, `orders-decisions`.

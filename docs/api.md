@@ -2,7 +2,7 @@
 
 Tài liệu mọi endpoint đang có của `be/`. Cách cài đặt, biến môi trường, bảng DB ở [backend.md](./backend.md). Khi chạy BE trên máy có thêm Swagger tại `/api/docs` (trên Render tắt — Render đặt sẵn `RENDER=true`; muốn bật thì thêm biến `SWAGGER=true`).
 
-> **Trạng thái:** đã có đăng nhập (PIN), API nhóm 1 (cài đặt, danh mục, khách hàng, mã giảm giá), nhóm 2 (kho nguyên liệu, phiếu kho, sản xuất, sản phẩm), nhóm 3 (Thủ công, sản phẩm hủy đơn) và nhóm 4 (đơn hàng, đơn nháp, thông báo đã đọc) — đủ mọi trang của BO. BO đã dùng các API này (giai đoạn 4).
+> **Trạng thái:** đã có đăng nhập (PIN), API nhóm 1 (cài đặt, danh mục, khách hàng, mã giảm giá), nhóm 2 (kho nguyên liệu, phiếu kho, sản xuất, sản phẩm), nhóm 3 (sản phẩm hủy đơn; Thủ công đã bỏ 22/12/2026) và nhóm 4 (đơn hàng, đơn nháp, thông báo đã đọc) — đủ mọi trang của BO. BO đã dùng các API này (giai đoạn 4).
 
 ## Quy ước chung
 
@@ -118,6 +118,7 @@ Lần đầu (DB chưa có cài đặt) tự tạo giá trị mặc định gi�
 | `sender` | `{ name, phone, address, area?, geo? }` | `{ "2510 Candle", "", "" }` | Người gửi in trên nhãn, phiếu đơn. `name`, `phone` cũng hiện trên web (`GET /shop/contact`) |
 | `shippingOptions` | `ShippingOption[]` | Tiêu chuẩn 0 ₫ 3 ngày; Nhanh 50.000 ₫ 1 ngày | Theo thứ tự hiển thị |
 | `carriers` | `Carrier[]` | GHN, GHTK, Viettel Post, J&T Express, Shop tự giao | Theo thứ tự hiển thị |
+| `orderSupplies` | `{ materialId, quantity, price? }[]` | `[]` | Vật dụng kèm đơn mặc định (hộp, thiệp…) — nút Thêm vật dụng mặc định ở Tạo đơn. `price` có = tính tiền khách |
 | `socials` | `{ id, platform, label, url, enabled }[]` | `[]` | Mạng xã hội ở chân trang web, theo thứ tự. `platform`: `facebook` / `instagram` / `tiktok` / `youtube` / `threads` / `zalo` / `shopee` / `other`; `label` trống = tên nền tảng |
 
 `ShippingOption`: `{ id: string, name: string, fee: number, days: number, enabled: boolean }`
@@ -308,7 +309,7 @@ Gửi trường cần đổi: `name?`, `phone?`, `email?`, `newsletter?`, `tags?
 | `value` | number | % (1–100) hoặc số tiền; `freeship` luôn `0` |
 | `maxDiscount` | number? | Giảm tối đa, chỉ với `percent` |
 | `minOrder` | number? | Đơn tối thiểu |
-| `scope` | `"all"` \| `"products"` \| `"custom"` | Mọi sản phẩm / chỉ nến có sẵn / chỉ nến tự phối |
+| `scope` | `"all"` \| `"products"` \| `"custom"` | Mọi sản phẩm / chỉ nến có sẵn / chỉ nến theo yêu cầu |
 | `firstOrderOnly` | boolean | Chỉ khách đặt lần đầu |
 | `customerIds` | string[]? | Mã riêng: chỉ các khách này dùng được. Không có = mọi khách |
 | `startsAt` | string | `YYYY-MM-DD` |
@@ -572,6 +573,8 @@ Kho là nơi duy nhất giữ số tồn. Với nguyên liệu có theo dõi t�
 | `lowStock` | number | Dưới ngưỡng này là "Sắp hết" |
 | `unitCost` | number? | Giá nhập bình quân 1 đơn vị (1 g, 1 ml, 1 cái), 2 chữ số lẻ. Không có = chưa có giá |
 | `jarType`, `capacity` | string?, number? | Chỉ hũ: loại hũ và dung tích (ml) |
+| `salePrice` | number? | Giá bán 1 đơn vị khi bán kèm đơn (vật dụng kèm đơn Tính tiền khách điền sẵn) |
+| `fill`, `burnHours` | number? | Chỉ hũ (có `jarType` + `capacity`): gram sáp đổ 1 hũ (trống = BO lấy 80% dung tích), giờ cháy đã đo. Nắp / không loại hũ thì BE bỏ |
 | `recipe` | `{ materialId, quantity }[]`? | Xưởng tự sản xuất: định mức cho 1 đơn vị. Không có = nguyên liệu mua về |
 | `swatch`, `note` | string? | Màu hiển thị, ghi chú |
 | `images` | string[]? | Ảnh nguyên liệu (URL kho ảnh hoặc data URL), ảnh đầu là ảnh chính. Không có = chưa có ảnh |
@@ -598,9 +601,11 @@ Kho là nơi duy nhất giữ số tồn. Với nguyên liệu có theo dõi t�
 | `lowStock` | number | | Mặc định 0 (BO điền sẵn 500 g, 500 ml, 10 cái) |
 | `unitCost` | number \| null | | Chỉ dùng khi **không** theo dõi tồn |
 | `jarType`, `capacity` | | | Chỉ với `vessel`; có `jarType` thì bắt buộc `capacity` |
+| `fill`, `burnHours` | number \| null | | Số nguyên 1–100000 / 1–10000. Chỉ giữ khi có `jarType` + `capacity` |
+| `salePrice` | number \| null | | Giá bán 1 đơn vị, số nguyên ≥ 0. `null` = bỏ |
 | `recipe` | `{ materialId, quantity }[]` | | Thành phẩm sản xuất. Số lượng làm ghi bằng `POST /:id/produce`, không gửi `stock` |
 | `sku`, `swatch`, `note` | string | | ≤ 30, 30, 500 ký tự |
-| `images` | string[] | | Tối đa 10. Ảnh mới tải lên kho ảnh trước (`POST /admin/uploads/sign`, thư mục `craft`) |
+| `images` | string[] | | Tối đa 10. Ảnh mới tải lên kho ảnh trước (`POST /admin/uploads/sign`, thư mục `craft` — tên thư mục giữ từ bản cũ, nay là ảnh Kho) |
 
 ```json
 { "name": "Sáp đậu nành", "category": "wax", "unit": "g", "tracked": true, "stock": 5000, "openingTotal": 300000, "lowStock": 500 }
@@ -617,7 +622,7 @@ Kho là nơi duy nhất giữ số tồn. Với nguyên liệu có theo dõi t�
 
 ### `POST /admin/materials/batch`
 
-Tạo nhiều nguyên liệu một lần (trang Thủ công bấm Lưu).
+Tạo nhiều nguyên liệu một lần (trước đây trang Thủ công bấm Lưu; BO hiện không gọi, giữ cho nhập dữ liệu / công cụ).
 
 **Gửi lên:** `{ "materials": [ <như POST>, … ] }`. Id đã có thì bỏ qua. Một cái lỗi thì không tạo cái nào.
 
@@ -627,7 +632,7 @@ Tạo nhiều nguyên liệu một lần (trang Thủ công bấm Lưu).
 
 Sửa thông tin và cài đặt (nút **Lưu thông tin**). **Không** đổi số tồn.
 
-Gửi trường cần đổi: `name`, `sku`, `category`, `unit`, `tracked`, `lowStock`, `jarType`, `capacity`, `recipe`, `swatch`, `images` (thay cả danh sách, `[]` = bỏ hết ảnh), `note`. Gửi được `unitCost` chỉ khi không theo dõi tồn.
+Gửi trường cần đổi: `name`, `sku`, `category`, `unit`, `tracked`, `lowStock`, `jarType`, `capacity`, `fill`, `burnHours`, `salePrice`, `recipe`, `swatch`, `images` (thay cả danh sách, `[]` = bỏ hết ảnh), `note`. Gửi được `unitCost` chỉ khi không theo dõi tồn.
 
 - `recipe: []` thì đổi về nguyên liệu mua về (số tồn giữ nguyên).
 - Chuỗi rỗng (`""`) thì xóa trường; `capacity: null` xóa dung tích.
@@ -759,7 +764,7 @@ Phiếu `order` (trừ theo đơn khi Bắt đầu làm) và "Hoàn kho do hủy
 
 ## Sản phẩm trưng bày
 
-Mẫu nến hiện trên web. Không có số tồn thành phẩm: khách đặt thì xưởng làm, nguyên liệu trừ theo `recipe`. BO dựng `recipe`, `size`, `waxType` từ lựa chọn Thủ công (`build`) rồi gửi lên; BE lưu lại và kiểm tra. Quy tắc ở [pages/products.md](./pages/products.md).
+Mẫu nến hiện trên web. Không có số tồn thành phẩm: khách đặt thì xưởng làm, nguyên liệu trừ theo `recipe`. BO dựng `recipe`, `size`, `waxType` từ [Công thức](./pages/products.md#công-thức) (hũ, sáp, tinh dầu, nguyên liệu khác) rồi gửi lên; BE lưu lại và kiểm tra. Quy tắc ở [pages/products.md](./pages/products.md).
 
 **`Product`**
 
@@ -779,7 +784,7 @@ Mẫu nến hiện trên web. Không có số tồn thành phẩm: khách đặt
 | `dimensions` | string? | Kích thước ghi tự do, tối đa 60 ký tự (vd "8 × 8 × 9 cm") |
 | `weight` | number? | Trọng lượng (gram, số nguyên 1–100000) |
 | `recipe` | `{ materialId, quantity }[]`? | Công thức 1 cây. Không có = "Chưa có công thức" |
-| `build` | object? | `{ selection, extras }`: lựa chọn để mở lại form, BE lưu nguyên |
+| `build` | object? | Chỉ còn ở sản phẩm cũ (lựa chọn Thủ công). BO không gửi nữa — lưu lại sản phẩm thì bị bỏ; form dựng lại từ `recipe` |
 | `status` | `"active"` \| `"hidden"` | Đang bán / Tạm ẩn |
 | `isNew`, `isFeatured` | boolean | Nhãn Mới, Nổi bật |
 | `rating`, `reviewCount`, `sold` | number | Chỉ đọc |
@@ -808,14 +813,13 @@ Mẫu nến hiện trên web. Không có số tồn thành phẩm: khách đặt
 | `conceptIds` | | Concept có thật (trùng thì bỏ), tối đa 20. `PUT` không gửi thì sản phẩm rời mọi concept. Lỗi 400 `"Có concept không còn — tải lại trang rồi chọn lại."` |
 | `size`, `status`, `isNew`, `isFeatured` | ✔ | |
 | `recipe` | | Nguyên liệu có thật, không trùng, lượng > 0 |
-| `description`, `scent`, `waxType`, `burnTime`, `dimensions`, `weight`, `build` | | `description` ≤ 2000, `scent` và `waxType` ≤ 120 ký tự; `burnTime` 1–1000; `dimensions` ≤ 60 ký tự (bỏ khoảng trắng đầu cuối, trống = xóa), `weight` số nguyên 1–100000 |
+| `description`, `scent`, `waxType`, `burnTime`, `dimensions`, `weight` | | `description` ≤ 2000, `scent` và `waxType` ≤ 120 ký tự; `burnTime` 1–1000; `dimensions` ≤ 60 ký tự (bỏ khoảng trắng đầu cuối, trống = xóa), `weight` số nguyên 1–100000 |
 
 ```json
 {
   "name": "Nến Cam Quế", "price": 250000, "images": ["https://…/cam-que.webp"], "categoryId": "trai-cay",
   "size": "small", "waxType": "Sáp đậu nành", "burnTime": 25,
   "recipe": [{ "materialId": "sap-dau-nanh", "quantity": 120 }, { "materialId": "hu-gom-150", "quantity": 1 }],
-  "build": { "selection": {}, "extras": [] },
   "status": "active", "isNew": true, "isFeatured": false
 }
 ```
@@ -836,7 +840,7 @@ Mẫu nến hiện trên web. Không có số tồn thành phẩm: khách đặt
 Sửa toàn bộ (drawer sửa). Gửi lên giống `POST`, bỏ `id`.
 
 - Giữ nguyên `id`, `rating`, `reviewCount`, `sold`, `createdAt`.
-- Không gửi `recipe` / `build` thì công thức / lựa chọn cũ bị bỏ.
+- Không gửi `recipe` thì công thức cũ bị bỏ; `build` cũ luôn bị bỏ khi lưu lại.
 - Đơn đã tạo giữ công thức chụp lúc tạo đơn.
 
 **Trả về 200:** `Product`. **Lỗi:** như `POST`, thêm 404.
@@ -857,94 +861,9 @@ Xóa một hoặc nhiều sản phẩm. **Gửi lên:** `{ "ids": ["nen-cam-que"
 
 ---
 
-## Thủ công
-
-Cấu hình trình dựng nến tự phối: các bước, lựa chọn, giá, nguyên liệu gắn Kho. Dạng dữ liệu (`CraftConfig`) ở `bo/src/lib/craft/types.ts`, quy tắc ở [pages/craft.md](./pages/craft.md).
-
-BE giữ hai bản:
-- **Bản đã lưu:** bản web đang dùng.
-- **Bản nháp:** mọi chỉnh sửa trên trang Thủ công, kèm nguyên liệu tạo mới đang chờ vào Kho.
-
-Bấm **Lưu** thì bản nháp lên web. BE chỉ kiểm tra cấu trúc. Giá, tồn kho, lượng tiêu hao do BO và web tính.
-
-**`CraftConfig`** (rút gọn):
-
-```json
-{
-  "version": 1,
-  "currency": "VND",
-  "steps": [
-    { "id": "vessel", "kind": "vessel", "title": { "vi": "Hũ", "en": "Vessel" }, "icon": "vessel", "enabled": true, "required": true,
-      "options": [{ "id": "gom", "name": { "vi": "Hũ gốm", "en": "Ceramic" }, "priceDelta": 90000, "available": true, "shape": "jar", "lid": null,
-        "sizes": [{ "id": "s150", "ml": 150, "grams": 120, "priceDelta": 0, "available": true, "materialId": "jar-150" }] }] },
-    { "id": "wax", "kind": "cards", "title": { "vi": "Sáp", "en": "Wax" }, "icon": "layers", "enabled": true, "required": true, "multiple": true,
-      "options": [{ "id": "soy", "name": { "vi": "Sáp đậu nành", "en": "Soy" }, "priceDelta": 0, "unitPrice": 18000, "available": true, "materialId": "sap-dau-nanh" }] }
-  ],
-  "updatedAt": "2026-11-09T04:20:00.000Z"
-}
-```
-
-`updatedAt` do máy chủ ghi; gửi lên thì bị bỏ qua.
-
-**Kiểm tra cấu trúc** (lỗi trả 400 kèm vị trí, vd `"Bước wax › soy: thiếu tên."`):
-- `version` phải là 1 và `currency` là `"VND"`.
-- Mỗi bước có `id` không trùng, `kind` (`vessel` \| `cards` \| `swatches` \| `blend` \| `inputs`), `title.vi`, `enabled`, `required`.
-- Lựa chọn có `id` không trùng trong bước, `name.vi`, `priceDelta` ≥ 0, `available`. `unitPrice` nếu có thì ≥ 0.
-- Hũ có ít nhất một cỡ; mỗi cỡ có `id`, `ml`, `grams`, `priceDelta`.
-- Bước `inputs` có `fields` (`id`, `label`, `maxLength`, `priceDelta`) và `addons` (`id`, `name`, `priceDelta`).
-
-### `GET /admin/craft`
-
-**Trả về 200:**
-
-```json
-{ "saved": CraftConfig, "isDefault": false, "draft": CraftConfig | null, "pendingMaterials": Material[] }
-```
-
-- `saved`: bản web đang dùng. Chưa lưu lần nào thì là cấu hình mẫu của BO, kèm `isDefault: true`. Cấu hình mẫu trỏ tới mã của Kho mẫu.
-- `draft`: bản nháp; `null` = không có thay đổi.
-- `pendingMaterials`: nguyên liệu tạo từ drawer lựa chọn ("Tạo nguyên liệu mới trong Kho"), chưa vào Kho.
-
-### `PUT /admin/craft/draft`
-
-Lưu bản nháp. Rời trang hay đổi máy không mất việc đang làm. Chưa đụng tới Kho.
-
-**Gửi lên:**
-
-| Trường | Kiểu | Bắt buộc | Ghi chú |
-|---|---|---|---|
-| `config` | `CraftConfig` | ✔ | |
-| `pendingMaterials` | như `POST /admin/materials`, **bắt buộc có `id`** | | Nguyên liệu chờ tạo |
-
-**Trả về 200:** như `GET`. **Lỗi:** 400 cấu trúc sai, `"Nguyên liệu chờ tạo cần có id."`
-
-### `DELETE /admin/craft/draft`
-
-Bỏ thay đổi: xóa bản nháp và các nguyên liệu đang chờ tạo. **Trả về 200:** như `GET`.
-
-### `POST /admin/craft/publish`
-
-Bấm **Lưu**: đưa cấu hình lên web. Gửi lên giống `PUT /draft` (BO gửi bản nháp đang có). Làm trong một giao dịch, lỗi giữa chừng thì không đổi gì:
-
-1. Tạo các nguyên liệu trong `pendingMaterials` mà cấu hình **còn dùng**. Nguyên liệu đã bỏ khỏi lựa chọn thì không tạo, id đã có trong Kho thì bỏ qua. Mỗi nguyên liệu có tồn được ghi phiếu "Tồn ban đầu".
-2. Ghi bản đã lưu.
-3. Xóa bản nháp.
-
-**Trả về 200:**
-
-```json
-{ "saved": CraftConfig, "createdMaterials": Material[], "missingMaterials": ["jar-150"] }
-```
-
-`missingMaterials`: các mã cấu hình đang trỏ tới mà Kho không có. Web và BO coi các lựa chọn đó là hết hàng. Lưu vẫn thành công; BO nên hiện cảnh báo.
-
-**Lỗi:** 400 như `PUT /draft`, hoặc lỗi tạo nguyên liệu như `POST /admin/materials`.
-
----
-
 ## Sản phẩm hủy đơn
 
-Nến tự phối đã làm xong nhưng đơn bị hủy. Mỗi dòng nến tự phối của đơn là một bản ghi, kèm số lượng. Chỉ quản lý ở BO, không hiện trên web. Bản ghi do API đơn hàng tạo khi hủy đơn đã làm (nhóm 4, chưa làm). Quy tắc ở [pages/cancelled-products.md](./pages/cancelled-products.md).
+Nến theo yêu cầu đã làm xong nhưng đơn bị hủy. Mỗi dòng nến theo yêu cầu của đơn là một bản ghi, kèm số lượng. Chỉ quản lý ở BO, không hiện trên web. Bản ghi do API đơn hàng tạo khi hủy đơn đã làm (nhóm 4, chưa làm). Quy tắc ở [pages/cancelled-products.md](./pages/cancelled-products.md).
 
 **`CancelledProduct`**
 
@@ -952,7 +871,7 @@ Nến tự phối đã làm xong nhưng đơn bị hủy. Mỗi dòng nến tự
 |---|---|---|
 | `id` | string | |
 | `name` | string | |
-| `custom` | string? | Mô tả cấu hình nến tự phối |
+| `custom` | string? | Mô tả nến theo yêu cầu (mô tả gửi xưởng) |
 | `recipe` | `{ materialId, quantity }[]`? | Công thức 1 hũ, để điền sẵn khi tạo sản phẩm trưng bày |
 | `personalized` | boolean | Có chữ riêng của khách (khắc tên, lời nhắn), khó bán lại |
 | `images` | string[] | |
@@ -1000,7 +919,7 @@ Nến tự phối đã làm xong nhưng đơn bị hủy. Mỗi dòng nến tự
 Luồng đơn và quy tắc ở [pages/orders.md](./pages/orders.md) và [workflow.md](./workflow.md).
 
 **BE tính lại tiền:**
-- Tạm tính = Σ giá × số lượng, theo giá từng dòng BO gửi lên. Giá nến tự phối do BO tính theo Thủ công.
+- Tạm tính = Σ giá × số lượng, theo giá từng dòng BO gửi lên. Giá nến theo yêu cầu do admin nhập ở BO (có gợi ý theo giá vốn).
 - Giảm giá tính lại theo mã, đúng quy tắc checkout.
 - Cọc theo % ở Cài đặt, tính trên tiền hàng (tạm tính − giảm giá), không gồm phí giao.
 
@@ -1059,7 +978,8 @@ Thao tác sai trạng thái trả 400, vd `"Đơn đang Chờ giao — không l�
 | `deliveryAttempts`, `deliveryIssue` | number?, string? | Số lần giao không thành của lượt hiện tại, lý do gần nhất |
 | `returnCondition`, `returnNote` | `"good"` \| `"damaged"`?, string? | Khi hàng hoàn về |
 | `resendFee` | number? | Tổng phí gửi lại đã cộng vào đơn |
-| `materialCost` | number? | Giá vốn nguyên liệu chốt lúc Bắt đầu làm |
+| `supplies` | `{ materialId, name, quantity, price? }[]`? | Vật dụng kèm đơn (tên chụp lúc tạo; `price` có = tính tiền khách) |
+| `materialCost` | number? | Giá vốn nguyên liệu (gồm vật dụng kèm đơn) chốt lúc Bắt đầu làm |
 | `complaints` | `Complaint[]`? | |
 | `replacementFor` | `{ id, code }`? | Đơn gửi bù cho đơn gốc (0 ₫) |
 | `history` | `{ at, kind?, status, note?, by }[]` | `kind`: `status` \| `payment` \| `schedule` \| `delivery` \| `edit` \| `complaint` |
@@ -1067,7 +987,7 @@ Thao tác sai trạng thái trả 400, vd `"Đơn đang Chờ giao — không l�
 
 **`OrderItem`:** `{ id, productId?, name, image?, price, quantity, custom?, craft?, recipe? }`
 - Nến có sẵn có `productId`.
-- Nến tự phối có `custom` (mô tả), `craft` (lựa chọn từng bước) và `recipe` (công thức 1 hũ chụp lúc tạo đơn).
+- Nến theo yêu cầu có `custom` (mô tả gửi xưởng) và `recipe` (công thức 1 cây chụp lúc tạo đơn). Đơn cũ có thêm `craft` (lựa chọn từng bước của Thủ công, chỉ đọc); BE không ghi `craft` cho đơn mới.
 
 **`Payment`:** `{ id, provider, amount, status: "pending" | "success" | "failed" | "refunded", transactionId?, kind?: "refund", images?, note?, createdAt }`. Khoản hoàn một phần là số âm, kèm `kind: "refund"`.
 
@@ -1095,6 +1015,7 @@ Tạo đơn tại BO (khách đặt qua điện thoại, Zalo, Facebook, tại c
 | `shippingFee` | number | | Bỏ trống = phí của phương thức. Admin sửa được |
 | `carrierId` | string | | Đơn vị vận chuyển dự kiến |
 | `lines` | `Line[]` | ✔ | 1–50 dòng, xem dưới |
+| `supplies` | `{ materialId, quantity, price? }[]` | | Vật dụng kèm đơn (tối đa 30). `price` (số nguyên ≥ 0, giá 1 đơn vị) có = tính tiền khách: `subtotal` = dòng nến + Σ `price × quantity`; không có = tặng. Luôn kiểm tra / giữ / trừ / hoàn Kho cùng sản phẩm, giá nhập vào `materialCost`. Gộp nguyên liệu trùng; nguyên liệu không có trong Kho → `400` `"Vật dụng kèm đơn: có nguyên liệu không còn trong Kho."` |
 | `discountCode` | string | | Tự viết hoa, bỏ ký tự lạ |
 | `paymentPlan` | `"deposit"` \| `"full"` \| `"later"` | ✔ | Cọc / Trả đủ / **Trả sau** (không thu lúc đặt, không tạo khoản thu; khách trả toàn bộ khi nhận hàng) |
 | `depositPercent` | number | | % cọc của đơn này, 1–99. Bỏ trống = % trong Cài đặt. Lưu vào đơn |
@@ -1108,7 +1029,7 @@ Tạo đơn tại BO (khách đặt qua điện thoại, Zalo, Facebook, tại c
 
 **`Line`:**
 - `{ kind: "product", productId, price, quantity, name?, image? }`: nến có sẵn. Thiếu tên / ảnh thì lấy từ sản phẩm.
-- `{ kind: "custom", custom, craft?, recipe, price, quantity }`: nến tự phối. Bắt buộc có `custom` và `recipe`, để giữ và trừ Kho.
+- `{ kind: "custom", name?, custom, recipe, price, quantity }`: nến theo yêu cầu. Bắt buộc có `custom` và `recipe`, để giữ và trừ Kho. `name` trống thì "Nến theo yêu cầu". `craft` gửi lên bị bỏ qua.
 
 ```json
 {
@@ -1134,7 +1055,7 @@ Tính tiền ví dụ trên: tạm tính 820.000; giảm 10% = 82.000; phí giao
 
 **Lỗi:**
 - 400 `"Mã giảm giá: Mã đã hết hạn."`. Các lý do khác: không có mã, tạm dừng, hết lượt, chưa tới ngày, mã riêng của khách khác, chưa đủ đơn tối thiểu, chỉ khách lần đầu, khách hết lượt, sai phạm vi.
-- 400 `"Dòng 2: nến tự phối cần công thức để giữ và trừ Kho."`
+- 400 `"Dòng 2: nến theo yêu cầu cần công thức để giữ và trừ Kho."`
 - 400 `"Không có phương thức giao này."`
 - 409 Kho không đủ trên phần còn dùng được (tồn − đang giữ cho đơn Đã thanh toán):
   ```json
@@ -1152,6 +1073,7 @@ Sửa đơn (drawer Sửa đơn). Không sửa được đơn Hoàn tất hoặc
 | `shippingArea` | | Không gửi = xóa mã. Chỉ đổi mã (chữ địa chỉ giữ nguyên): lưu, `changes` rỗng, không ghi lịch sử |
 | `shippingMethod`, `shippingFee`, `carrierId` | | Bỏ trống = giữ. Đổi đơn vị vận chuyển chỉ khi chưa giao |
 | `lines`, `discountCode` | | **Chỉ khi** đơn còn Chờ thanh toán / Đã thanh toán. Bỏ `lines` = giữ sản phẩm và mã |
+| `supplies` | | Vật dụng kèm đơn, như lúc tạo (tạm tính tính lại theo giá). Chỉ đổi khi còn sửa được sản phẩm; không gửi = giữ, `[]` = bỏ hết. Lịch sử: "Vật dụng kèm đơn: …" |
 | `note`, `internalNote` | | |
 
 Khi đổi sản phẩm:
@@ -1293,15 +1215,16 @@ Hủy đơn khi đang `pending`, `paid`, `producing`, `ready` hoặc `returned`.
 | Trường | Khi nào bắt buộc | Ghi chú |
 |---|---|---|
 | `reason` | Luôn | |
-| `outcome` | Đơn `producing` có nến tự phối, hoặc đã trừ Kho | `"returned"`: chưa làm, hoàn nguyên liệu. `"stocked"`: đã làm, chỉ dùng khi có nến tự phối. `"consumed"`: đã làm, chỉ dùng khi đơn toàn nến có sẵn |
+| `outcome` | Đơn `producing` có nến theo yêu cầu, hoặc đã trừ Kho | `"returned"`: chưa làm, hoàn nguyên liệu. `"stocked"`: đã làm, chỉ dùng khi có nến theo yêu cầu. `"consumed"`: đã làm, chỉ dùng khi đơn toàn nến có sẵn |
 | `fault` | Khách đã trả tiền | `"shop"`: hoàn hết số đã thu. `"customer"`: giữ cọc, hoàn phần vượt cọc |
+| `refund` | Không | Số tiền sẽ hoàn (số nguyên ≥ 0, không quá số đã thu) do admin sửa từ gợi ý; `0` = không hoàn. Bỏ trống thì tính theo `fault` |
 
 Tự xử lý:
-- Nến tự phối đã làm xong (đơn `ready`, hoặc `returned` còn tốt) thì `outcome` luôn là `stocked`.
+- Nến theo yêu cầu đã làm xong (đơn `ready`, hoặc `returned` còn tốt) thì `outcome` luôn là `stocked`.
 - `returned`: hoàn **đúng lượng đã trừ** theo phiếu của đơn (phiếu Nhập thêm "Hoàn kho do hủy đơn").
-- `stocked`: mỗi dòng nến tự phối thành một bản ghi Sản phẩm hủy đơn.
+- `stocked`: mỗi dòng nến theo yêu cầu thành một bản ghi Sản phẩm hủy đơn.
 - Trả lượt mã giảm giá. Phần đang giữ tự nhả.
-- `refundDue` = số phải hoàn theo `fault`.
+- `refundDue` = `refund` nếu có gửi, không thì số phải hoàn theo `fault` (0 → không có `refundDue`).
 
 ```json
 { "reason": "Hết hũ đẹp", "outcome": "returned", "fault": "shop" }
@@ -1312,7 +1235,8 @@ Tự xử lý:
 **Lỗi 400:**
 - `"Chọn đã làm hay chưa để xử lý Kho."`
 - `"Chọn lỗi do ai để tính tiền hoàn."`
-- `"Đơn có nến tự phối: chọn hoàn nguyên liệu hoặc chuyển sang Sản phẩm hủy đơn."`
+- `"Không hoàn quá số đã thu (…)."`
+- `"Đơn có nến theo yêu cầu: chọn hoàn nguyên liệu hoặc chuyển sang Sản phẩm hủy đơn."`
 - `"Chỉ hủy được trước khi giao, hoặc sau khi hàng đã hoàn về shop."`
 
 ### `POST /admin/orders/:id/refund`
@@ -1322,6 +1246,14 @@ Ghi khoản đã hoàn cho khách sau khi hủy (đơn có `refundDue`). Chỉ g
 **Gửi lên:** `{ "amount": 369000, "images": ["<ảnh chứng từ>"], "note": "Chuyển khoản" }`. `amount` ≥ 1 và không quá số đã thu.
 
 **Trả về 200:** `Order` (có `refund`). **Lỗi 400:** `"Đơn không có khoản cần hoàn."`, `"Đơn đã ghi hoàn tiền."`, `"Không hoàn quá số đã thu (…)."`
+
+### `POST /admin/orders/:id/refund-due`
+
+Đổi số tiền cần hoàn của đơn đã hủy (có `cancelFault`) khi chưa ghi hoàn tiền. Ghi lịch sử thanh toán "Đổi số tiền cần hoàn: …" hoặc "Không hoàn tiền cho khách".
+
+**Gửi lên:** `{ "amount": 50000 }`, số nguyên ≥ 0, không quá số đã thu. `0` thì bỏ `refundDue`.
+
+**Trả về 200:** `Order`. **Lỗi 400:** đơn chưa hủy / không có lỗi do ai, `"Đơn đã ghi hoàn tiền."`, `"Không hoàn quá số đã thu (…)."`
 
 ### `POST /admin/orders/:id/refund-overpaid`
 
@@ -1407,7 +1339,7 @@ Mỗi bộ: `{ "demo": false, "base": "#F2EFE9", "pigments": [{ "id": "ox-red", 
 
 ### `POST /admin/reset`
 
-Xóa mọi dữ liệu BO trong một giao dịch: đơn hàng (kèm khoản thu, lịch sử, khiếu nại), sản phẩm, danh mục, kho và phiếu kho, khách hàng, mã giảm giá, sản phẩm hủy đơn, Thủ công, cài đặt, đơn nháp, thông báo đã đọc. **Giữ** đăng nhập: PIN nằm ở biến môi trường, bảng `LoginGuard` (khóa khi nhập sai) không đụng tới. Lần `GET` cài đặt sau đó tự tạo lại giá trị mặc định. Thủ công ghi sẵn bản đã lưu gồm các bước của cấu hình mẫu, không có lựa chọn nào (bước Cá nhân hóa giữ ô nhập chữ, bỏ tuỳ chọn thêm).
+Xóa mọi dữ liệu BO trong một giao dịch: đơn hàng (kèm khoản thu, lịch sử, khiếu nại), sản phẩm, danh mục, kho và phiếu kho, khách hàng, mã giảm giá, sản phẩm hủy đơn, cài đặt, đơn nháp, thông báo đã đọc. **Giữ** đăng nhập: PIN nằm ở biến môi trường, bảng `LoginGuard` (khóa khi nhập sai) không đụng tới. Lần `GET` cài đặt sau đó tự tạo lại giá trị mặc định.
 
 **Gửi lên:** `{ "confirm": "XÓA HẾT" }` — đúng câu này (bỏ khoảng trắng đầu cuối, không phân biệt hoa thường) để không lỡ tay gọi nhầm.
 
@@ -1453,7 +1385,7 @@ Mọi ảnh và video (video nền hero) trong thư mục `candle2510/` trên Cl
     "publicId": "candle2510/craft/sap-dau-nanh-20261118-151230", "kind": "image", "name": "sap-dau-nanh-20261118-151230", "folder": "craft",
     "url": "https://res.cloudinary.com/<cloud>/image/upload/v1/candle2510/craft/sap-dau-nanh-20261118-151230.webp",
     "format": "webp", "bytes": 48213, "width": 800, "height": 800, "createdAt": "2026-11-18T08:12:30Z",
-    "usedIn": ["Nguyên liệu: Sáp đậu nành", "Thủ công › Sáp › Sáp đậu nành"]
+    "usedIn": ["Nguyên liệu: Sáp đậu nành"]
   }
 ]
 ```
@@ -1535,7 +1467,7 @@ Gỡ khỏi web: bỏ bản đã đăng, nội dung giữ làm bản nháp (nế
 
 ## Web bán hàng
 
-API **công khai** (không cần token) cho web khách `fe`, chỉ đọc. Không trả dữ liệu nội bộ: công thức (`recipe`), lựa chọn Thủ công (`build`), số đã bán, trạng thái, giá vốn. Web gọi từ máy chủ Next (không qua trình duyệt khách) nên không cần thêm CORS.
+API **công khai** (không cần token) cho web khách `fe`, chỉ đọc. Không trả dữ liệu nội bộ: công thức (`recipe`), số đã bán, trạng thái, giá vốn. Web gọi từ máy chủ Next (không qua trình duyệt khách) nên không cần thêm CORS.
 
 ### `GET /shop/posts`
 

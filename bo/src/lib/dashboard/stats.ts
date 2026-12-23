@@ -121,7 +121,7 @@ export function dashboardStats(orders: Order[], products: Product[], categoryLab
     if (row) row.orders += 1;
   }
 
-  // Tỉ trọng và bán chạy tính theo giá trị dòng trên đơn, nến tự phối gộp một nhóm
+  // Tỉ trọng và bán chạy tính theo giá trị dòng trên đơn, nến theo yêu cầu gộp một nhóm
   const byId = new Map(products.map((p) => [p.id, p]));
   const types = new Map<string, number>();
   const sales = new Map<string, ProductSales>();
@@ -129,10 +129,16 @@ export function dashboardStats(orders: Order[], products: Product[], categoryLab
     for (const item of o.items) {
       const value = item.price * item.quantity;
       const product = item.productId ? byId.get(item.productId) : undefined;
-      const type = item.custom ? "Tự phối" : product ? categoryLabel(product.categoryId) : "Khác";
+      const type = item.custom ? "Theo yêu cầu" : product ? categoryLabel(product.categoryId) : "Khác";
       types.set(type, (types.get(type) ?? 0) + value);
       const id = item.custom ? CUSTOM : (item.productId ?? item.name);
-      const row = sales.get(id) ?? { id, name: item.custom ? "Nến tự phối" : (product?.name ?? item.name), image: item.custom ? undefined : (product?.images[0] ?? item.image), sold: 0, revenue: 0 };
+      const row = sales.get(id) ?? {
+        id,
+        name: item.custom ? "Nến theo yêu cầu" : (product?.name ?? item.name),
+        image: item.custom ? undefined : (product?.images[0] ?? item.image),
+        sold: 0,
+        revenue: 0,
+      };
       sales.set(id, { ...row, sold: row.sold + item.quantity, revenue: row.revenue + value });
     }
   }

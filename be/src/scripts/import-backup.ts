@@ -46,7 +46,6 @@ await prisma.$transaction(
     await tx.orderEvent.createMany({ data: data.events });
     await tx.complaint.createMany({ data: data.complaints });
     await tx.cancelledProduct.createMany({ data: data.cancelled });
-    await tx.craftConfig.createMany({ data: data.craft });
     await tx.orderDraft.createMany({ data: data.orderDraft });
     await tx.notificationRead.createMany({ data: data.notificationsRead });
     await tx.colorMix.createMany({ data: data.colorMix });

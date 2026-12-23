@@ -31,6 +31,8 @@ model ShopSettings {
   senderArea          Json?
   // Tọa độ địa chỉ lấy hàng — điểm xuất phát mặc định của chuyến giao (docs/pages/delivery.md)
   senderGeo           Json?
+  // Danh sách vật dụng kèm đơn mặc định [{ materialId, quantity }] — nút Thêm vật dụng mặc định ở Tạo đơn
+  orderSupplies       Json?
   updatedAt           DateTime @updatedAt
 }
 
@@ -185,11 +187,15 @@ model Material {
   lowStock  Float            @default(0)
   // Giá nhập bình quân 1 đơn vị (1 g, 1 ml, 1 cái); chưa có giá thì null
   unitCost  Float?
-  // Hũ: loại hũ và dung tích (ml)
+  // Giá bán 1 đơn vị (VNĐ) khi bán kèm đơn — vật dụng kèm đơn bật Tính tiền khách điền sẵn giá này; null = chưa đặt
+  salePrice Int?
+  // Hũ: loại hũ, dung tích (ml), gram sáp đổ (trống = 80% dung tích), giờ cháy đã đo — công thức sản phẩm dùng
   jarType   String?
   capacity  Int?
+  fill      Int?
+  burnHours Int?
   swatch    String?
-  // Ảnh nguyên liệu (ảnh đầu là ảnh chính). Lựa chọn Thủ công chép sang khi muốn dùng lại — sửa ảnh lựa chọn không đổi ảnh này
+  // Ảnh nguyên liệu (ảnh đầu là ảnh chính)
   images    String[]         @default([])
   note      String?
   updatedAt DateTime         @updatedAt
@@ -373,6 +379,8 @@ model Order {
   shippingArea    Json?
   // Tọa độ địa chỉ giao { lat, lng, source: auto | manual, address, approx? } — trang Giao đơn (docs/pages/delivery.md)
   shippingGeo     Json?
+  // Vật dụng kèm đơn [{ materialId, name, quantity }] — hộp, thiệp…, không tính tiền khách, giữ / trừ Kho như nguyên liệu của nến
+  supplies        Json?
   // Phương thức giao lúc tạo đơn (id, tên, số ngày) — chụp lại, đổi Cài đặt không ảnh hưởng
   shippingMethod  String
   shippingName    String?
@@ -446,7 +454,7 @@ model OrderItem {
   orderId   String
   order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   sortOrder Int     @default(0)
-  // Nến có sẵn: productId; nến tự phối: custom (mô tả) + craft (lựa chọn từng bước)
+  // Nến có sẵn: productId; nến theo yêu cầu: custom (mô tả gửi xưởng) + recipe. craft: lựa chọn Thủ công của đơn cũ (chỉ đọc)
   productId String?
   name      String
   image     String?
@@ -570,13 +578,6 @@ model ContactMessage {
   message   String
   handled   Boolean  @default(false)
   createdAt DateTime @default(now())
-}
-
-model CraftConfig {
-  id               String   @id
-  config           Json
-  pendingMaterials Json?
-  updatedAt        DateTime @updatedAt
 }
 
 // Pha màu (bột oxit / màu nước cho đế, hũ thạch cao): dữ liệu mẫu đổ thử + mẫu kiểm chứng, một bản JSON cho cả BO.

@@ -1,7 +1,7 @@
 // Giá bán sản phẩm trưng bày so với giá vốn công thức theo giá nhập bình quân hiện tại trong Kho (docs/pages/products.md#giá-vốn)
 // Giá nhập đổi sau khi tạo sản phẩm thì trang Sản phẩm báo lại, không tự đổi giá
 import { needsCost } from "@/lib/costs";
-import { depositCheck, depositLoss, needsReview, type DepositCheck, type PriceCheck } from "@/lib/craft/pricing";
+import { depositCheck, depositLoss, needsReview, type DepositCheck, type PriceCheck } from "@/lib/pricing";
 import type { MaterialMap } from "@/lib/inventory/stock";
 import type { Product } from "@/lib/products/types";
 

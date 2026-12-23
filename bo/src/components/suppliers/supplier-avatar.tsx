@@ -1,4 +1,4 @@
-import { imageUrl } from "@/lib/craft/image";
+import { imageUrl } from "@/lib/image";
 import type { Supplier } from "@/lib/suppliers/types";
 import { supplierIcons } from "./supplier-icons";
 

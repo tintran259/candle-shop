@@ -5,20 +5,27 @@ import { expect, test } from "./support/harness.mjs";
 const rows = (page) => page.locator("main tr.ant-table-row");
 const names = (page) => rows(page).evaluateAll((list) => list.map((r) => r.querySelector("td strong, td .ant-typography")?.textContent?.trim()));
 const drawer = (page) => page.locator(".ant-drawer-open");
+const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("bo-inventory-v2") ?? "null"));
 
 test.beforeEach(async ({ t }) => {
   void t;
 });
 
-test("Lọc Hết hàng và Chưa dùng trên web từ đường dẫn", async ({ page }) => {
+test("Lọc Hết hàng và Chưa dùng trong sản phẩm từ đường dẫn", async ({ page }) => {
   await page.goto("/inventory?status=out");
   await expect(rows(page)).toHaveCount(5);
   await expect(page.locator("main .ant-segmented-item-selected")).toContainText("Hết hàng");
   for (const name of ["Tinh dầu Rose", "Hũ gốm trụ 200ml", "Màu nhuộm hồng pastel"]) await expect(rows(page).filter({ hasText: name })).toHaveCount(1);
 
   await page.goto("/inventory?status=unused");
+  const search = page.getByLabel("Tìm nguyên liệu");
+  await search.fill("Thiệp in");
   await expect(rows(page).filter({ hasText: "Thiệp in sẵn" })).toHaveCount(1);
+  await search.fill("Sáp");
   await expect(rows(page).filter({ hasText: "Sáp pha trộn" })).toHaveCount(1);
+  // Sáp đậu nành có trong công thức sản phẩm nên không thuộc Chưa dùng
+  await expect(rows(page).filter({ hasText: "Sáp đậu nành" })).toHaveCount(0);
+  await search.fill("");
   // Đổi tab thì đường dẫn đổi theo
   await page.locator("main .ant-segmented-item").filter({ hasText: "Sắp hết" }).click();
   await expect(page).toHaveURL(/status=low/);
@@ -51,22 +58,32 @@ test("Nhập thêm trong drawer: hết Sắp hết, hiện ở trang Phiếu kho
   await expect(first).toContainText("Nhập lô mới");
 });
 
-test("Drawer liệt kê lựa chọn Thủ công đang dùng nguyên liệu, bấm mở đúng lựa chọn", async ({ page }) => {
-  await page.goto("/inventory?material=jar-ceramic-150");
+test("Drawer liệt kê sản phẩm có công thức dùng nguyên liệu, bấm mở đúng sản phẩm", async ({ page }) => {
+  await page.goto("/inventory?material=jar-ceramic-250");
   const d = drawer(page);
-  const used = d.locator("section").filter({ hasText: /Dùng trên web \(\d+\)/ });
-  await expect(used).toContainText("Hũ gốm");
-  await used.getByRole("link").first().click();
-  await expect(page).toHaveURL(/\/craft/);
+  const used = d.locator("section").filter({ hasText: /Dùng trong sản phẩm \(\d+\)/ });
+  await expect(used).toContainText("Woman Secret");
+  await used.getByRole("link", { name: "Woman Secret" }).click();
+  await expect(page).toHaveURL(/\/products\?edit=woman-secret/);
+  // Bảng Kho: cột Dùng trong sản phẩm đếm số sản phẩm
+  await page.goto("/inventory");
+  await page.getByLabel("Tìm nguyên liệu").fill("Sáp đậu nành");
+  await expect(rows(page).filter({ hasText: "Sáp đậu nành" })).toContainText("5 sản phẩm");
 });
 
-test("Hũ theo từng cỡ: Thủ công hiện tồn từng cỡ, cỡ hết hàng có nhãn", async ({ page }) => {
-  await page.goto("/craft");
-  await expect(page.locator("main")).toContainText("Hũ gốm");
-  const row = page.locator("main tr.ant-table-row").filter({ hasText: "Hũ gốm" }).first();
-  await expect(row).toContainText("150ml");
-  await expect(row).toContainText("200ml");
-  await expect(row).toContainText("Hết hàng");
+test("Hũ có loại hũ: lưu Sáp đổ + Giờ cháy (trống = 80% dung tích); nắp không có hai ô này", async ({ page }) => {
+  await page.goto("/inventory?material=jar-ceramic-150");
+  const d = drawer(page);
+  await expect(d.getByLabel("Sáp đổ")).toHaveAttribute("placeholder", "120");
+  await d.getByLabel("Sáp đổ").fill("110");
+  await d.getByLabel("Giờ cháy").fill("28");
+  await d.locator(".ant-drawer-footer").getByRole("button", { name: /Lưu/ }).click();
+  await expect(drawer(page)).toHaveCount(0);
+  const inv = await stored(page);
+  expect(inv.materials.find((m: { id: string }) => m.id === "jar-ceramic-150")).toMatchObject({ fill: 110, burnHours: 28 });
+  await page.goto("/inventory?material=lid-ceramic-150");
+  await expect(drawer(page).getByLabel("Dung tích")).toBeVisible();
+  await expect(drawer(page).getByLabel("Sáp đổ")).toHaveCount(0);
 });
 
 test("Thêm nguyên liệu không theo dõi tồn: luôn coi là còn hàng", async ({ page }) => {
@@ -75,7 +92,10 @@ test("Thêm nguyên liệu không theo dõi tồn: luôn coi là còn hàng", as
   await d.locator("#name").fill("Giấy gói quà");
   await d.getByRole("switch", { name: "Theo dõi tồn kho" }).click();
   await expect(d.getByRole("switch", { name: "Theo dõi tồn kho" })).not.toBeChecked();
-  await d.locator(".ant-drawer-footer").getByRole("button", { name: /Thêm vào kho/ }).click();
+  await d
+    .locator(".ant-drawer-footer")
+    .getByRole("button", { name: /Thêm vào kho/ })
+    .click();
   await expect(drawer(page)).toHaveCount(0);
   await page.goto("/inventory?status=untracked");
   await expect(rows(page).filter({ hasText: "Giấy gói quà" })).toContainText("Không theo dõi");
@@ -84,7 +104,6 @@ test("Thêm nguyên liệu không theo dõi tồn: luôn coi là còn hàng", as
   await expect(rows(page).filter({ hasText: "Giấy gói quà" })).toHaveCount(0);
 });
 
-const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("bo-inventory-v2") ?? "null"));
 const card = (page) => drawer(page).getByRole("region", { name: "Tồn kho hiện tại" });
 
 test("Nhập thêm bắt buộc tiền lô: thiếu thì chặn, hàng tặng chọn Không mất tiền", async ({ page }) => {

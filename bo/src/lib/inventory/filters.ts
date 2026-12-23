@@ -15,7 +15,7 @@ export const statusLabels: Record<InventoryStatus, string> = {
   low: "Sắp hết",
   ok: "Còn hàng",
   untracked: "Không theo dõi",
-  unused: "Chưa dùng trên web",
+  unused: "Chưa dùng trong sản phẩm",
 };
 
 export const sortOptions: { value: InventorySort; label: string }[] = [

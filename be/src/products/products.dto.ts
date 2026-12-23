@@ -28,9 +28,9 @@ export class ProductDto {
   // Kích thước ghi tự do ("8 × 8 × 9 cm"), trọng lượng (gram)
   @IsOptional() @IsString() @MaxLength(60) dimensions?: string;
   @IsOptional() @IsInt() @Min(1) @Max(100000) weight?: number;
-  // Công thức 1 cây (BO suy ra từ build): trừ Kho khi Bắt đầu làm
+  // Công thức 1 cây (BO dựng từ khung Công thức: hũ, sáp, tinh dầu, nguyên liệu khác): trừ Kho khi Bắt đầu làm
   @IsOptional() @ValidateNested({ each: true }) @Type(() => RecipeLineDto) recipe?: RecipeLineDto[];
-  // Lựa chọn theo các bước Thủ công + phụ kiện khác ({ selection, extras }), lưu nguyên để mở lại form
+  // Lựa chọn Thủ công cũ ({ selection, extras }) — BO không gửi nữa (bỏ Thủ công 22/12/2026), nhận để không lỗi bản BO cũ
   @IsOptional() @IsObject() build?: Record<string, unknown>;
   @IsIn(STATUS) status: (typeof STATUS)[number];
   @IsBoolean() isNew: boolean;

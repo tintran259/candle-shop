@@ -99,7 +99,7 @@ test.describe("Áp mã khi tạo đơn", () => {
   test("Phạm vi chỉ nến tự phối: chỉ tính dòng tự phối", () => {
     const d = code({ scope: "custom", type: "fixed", value: 50_000 });
     expect(run(d, [product(400_000), custom(30_000)]).amount).toBe(30_000);
-    expect(run(d, [product(400_000)]).error).toBe("Mã chỉ áp dụng cho nến tự phối.");
+    expect(run(d, [product(400_000)]).error).toBe("Mã chỉ áp dụng cho nến theo yêu cầu.");
   });
   test("Miễn phí giao: giảm đúng phí giao, đơn đang miễn phí giao thì không dùng được", () => {
     const d = code({ type: "freeship", value: 0 });

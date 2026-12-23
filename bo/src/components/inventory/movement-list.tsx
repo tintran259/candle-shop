@@ -3,7 +3,7 @@ import { Empty, Flex, Typography } from "antd";
 import dayjs from "dayjs";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { unitLabel } from "@/lib/craft/groups";
+import { unitLabel } from "@/lib/units";
 import { formatMoney, formatNumber, formatUnitCost } from "@/lib/format";
 import { movementLabels } from "@/lib/inventory/stock";
 import type { Material, MovementType, StockMovement } from "@/lib/inventory/types";

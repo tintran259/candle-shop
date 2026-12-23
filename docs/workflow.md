@@ -32,8 +32,7 @@ Trước khi Bắt đầu làm, đơn sửa được cả sản phẩm; sau đó
 
 | Việc | Trang | Vì sao cần |
 |---|---|---|
-| Nhập nguyên liệu | [Kho nguyên liệu](./pages/inventory.md) | Hết nguyên liệu thì lựa chọn tự phối bị khóa |
-| Cấu hình các bước tự phối rồi bấm Lưu | [Thủ công](./pages/craft.md) | Tạo đơn chỉ dùng bản đã lưu, không dùng bản nháp |
+| Nhập nguyên liệu (hũ có Loại hũ + Sáp đổ / Giờ cháy) | [Kho nguyên liệu](./pages/inventory.md) | Công thức sản phẩm và nến theo yêu cầu chọn từ đây; thiếu thì không tạo được đơn |
 | Tạo mẫu nến kèm công thức | [Sản phẩm trưng bày](./pages/products.md) | Công thức dùng để giữ và trừ Kho khi khách đặt |
 | Đặt % cọc, phí vận chuyển, số lần giao tối đa, phí gửi lại | [Cài đặt](./pages/settings.md) | Đơn mới lấy các số này |
 | Tạo mã giảm giá (nếu có) | [Mã giảm giá](./pages/discounts.md) | Áp dụng lúc tạo đơn |
@@ -47,7 +46,7 @@ Trước khi Bắt đầu làm, đơn sửa được cả sản phẩm; sau đó
 Admin bấm **Tạo đơn hàng** rồi điền:
 
 1. **Khách hàng:** chọn hồ sơ có sẵn hoặc nhập mới. Chọn hồ sơ thì tự điền tên, SĐT, email, địa chỉ giao gần nhất. Khách từng giao lỗi thì hiện số lần.
-2. **Sản phẩm:** thêm **Nến có sẵn** (chọn mẫu, lấy giá của mẫu) hoặc **Tự phối nến** (đi qua các bước Thủ công, giá tự tính). Nến tự phối chọn được nhiều loại sáp và chỉnh lượng từng nguyên liệu, để trống thì theo mặc định. Công thức này lưu riêng cho nến đó trên đơn.
+2. **Sản phẩm:** thêm **Nến có sẵn** (chọn mẫu, lấy giá của mẫu) hoặc **Nến theo yêu cầu** (chọn công thức từ Kho: hũ, sáp, tinh dầu, nguyên liệu khác; mô tả gửi xưởng tự điền; giá nhập tay có gợi ý theo vốn). Công thức này lưu riêng cho nến đó trên đơn.
 3. **Giao hàng:** chọn phương thức, phí tự điền và sửa được cho đơn này; chọn ngày xưởng làm xong.
 4. **Thanh toán:** nhập mã giảm giá, chọn đặt cọc hoặc trả đủ, chọn kênh thanh toán, bật "Đã nhận tiền" nếu khách đã chuyển.
 
@@ -55,7 +54,7 @@ Admin bấm **Tạo đơn hàng** rồi điền:
 
 - Chưa có sản phẩm nào.
 - Mã giảm giá không dùng được.
-- Không đủ nguyên liệu cho cả đơn, tính trên số **dùng được** (tồn Kho trừ phần các đơn khác đang giữ). Áp dụng cho cả nến tự phối và nến có sẵn có công thức.
+- Không đủ nguyên liệu cho cả đơn, tính trên số **dùng được** (tồn Kho trừ phần các đơn khác đang giữ). Áp dụng cho cả nến theo yêu cầu và nến có sẵn có công thức.
 
 Khách đang bị chặn thì hỏi lại, admin vẫn có thể tạo.
 
@@ -68,17 +67,14 @@ Khách đang bị chặn thì hỏi lại, admin vẫn có thể tạo.
 - Mã giảm giá tăng 1 lượt dùng.
 - **Kho chưa bị trừ.**
 
-**Nến tự phối:**
+**Nến theo yêu cầu** ([chi tiết](./pages/orders.md#nến-theo-yêu-cầu)):
 
 | Nội dung | Quy tắc |
 |---|---|
-| Số lựa chọn | Mỗi bước chọn 1 hay nhiều mục theo [Thủ công](./pages/craft.md#chọn-1-hoặc-chọn-nhiều). Sáp, Màu sáp, Trang trí mặc định chọn nhiều |
-| Lượng cho 1 hũ | Sáp (g), mùi hương (ml), màu (ml), bấc, trang trí, tuỳ chọn thêm có ô nhập. Để trống thì theo mặc định. Hũ và nắp luôn 1 cái |
-| Mặc định khi chọn nhiều | Sáp và màu chia đều cho số loại. Ví dụ hũ 150ml đổ 120g sáp, chọn 2 loại thì mỗi loại 60g |
-| Phụ thu sáp, màu | Theo tỉ lệ lượng, làm tròn tới nghìn đồng. Ví dụ Sáp dừa +25.000 ₫ chiếm 60g trong 160g thì cộng 9.000 ₫ |
-| Phụ thu mùi | Theo tỉ lệ phối, hoặc theo ml nếu admin điền |
-| Phụ thu hương | Tới mức chuẩn tính số mặc định, vượt thì tăng theo ml. Ví dụ chuẩn 10% với 120g sáp là 12 ml, phụ thu 10.000 ₫: 18 ml thành 15.000 ₫. Không mùi thì không tính |
-| Công thức | Lưu riêng cho cây nến đó trên đơn. Đổi Thủ công sau đó không ảnh hưởng đơn đã tạo |
+| Công thức | Hũ → gram sáp theo Sáp đổ của hũ (sửa được); nhiều loại sáp / tinh dầu chia theo %; tinh dầu = gram sáp × tỉ lệ (mặc định 8%); nguyên liệu khác nhập lượng |
+| Giá | Nhập tay cho 1 cây. Thấp hơn vốn báo đỏ, lãi dưới mức tối thiểu báo cam, nút Gợi ý = vốn × hệ số |
+| Mô tả gửi xưởng | Tự điền theo công thức, sửa được (khắc chữ, lời nhắn…) |
+| Lưu | Công thức lưu riêng cho cây nến đó trên đơn |
 
 ### Bước 2. Xác nhận thanh toán
 
@@ -94,7 +90,7 @@ Nếu không còn đủ để giữ, hệ thống báo trước và admin chọn
 
 **Ai làm:** admin hoặc xưởng.
 
-Bấm **Bắt đầu làm**. Hệ thống tính nguyên liệu của cả đơn: nến tự phối theo công thức lưu trên đơn, nến có sẵn theo công thức của sản phẩm.
+Bấm **Bắt đầu làm**. Hệ thống tính nguyên liệu của cả đơn: nến theo yêu cầu theo công thức lưu trên đơn, nến có sẵn theo công thức của sản phẩm.
 
 - **Đủ:** trừ Kho, mỗi nguyên liệu một phiếu "Theo đơn hàng", phần giữ được nhả, đơn sang **Đang làm**.
 - **Thiếu:** không cho bắt đầu, liệt kê nguyên liệu thiếu. Admin nhập thêm hoặc kiểm kê rồi bấm lại.
@@ -141,15 +137,18 @@ Hủy được trước khi giao, hoặc sau khi hàng đã hoàn về shop. M�
 
 ## 5. Hoàn tiền
 
-Đơn đã thu tiền thì popup hủy bắt buộc chọn **Lỗi do khách** hoặc **Lỗi do shop**, rồi hiện ngay số tiền phải hoàn.
+Đơn đã thu tiền thì popup hủy bắt buộc chọn **Lỗi do khách** hoặc **Lỗi do shop**, rồi ô **Số tiền hoàn cho khách** tự điền số gợi ý theo bảng dưới.
 
-| Lỗi do | Khách đã trả | Hoàn cho khách |
+| Lỗi do | Khách đã trả | Gợi ý hoàn cho khách |
 |---|---|---|
 | Khách | Mới đặt cọc | Không hoàn, shop giữ cọc |
 | Khách | Trả đủ | Tổng tiền − tiền cọc |
 | Shop | Đặt cọc hoặc trả đủ | Toàn bộ tiền đã thu |
 
-Tiền cọc tính theo % lưu trên đơn, trên **tiền hàng** (tạm tính − giảm giá), không gồm phí giao và phí gửi lại.
+Tiền cọc tính theo % lưu trên đơn, trên **tiền hàng** (tạm tính − giảm giá), không gồm phí giao và phí gửi lại. Vd đơn 170.000 ₫ cọc 50%, khách trả đủ rồi hủy lỗi do khách → gợi ý hoàn 85.000 ₫, giữ 85.000 ₫.
+
+- **Sửa được số hoàn** (23/12/2026): số gợi ý chỉ là mặc định. Admin sửa theo thỏa thuận với khách (0 → không hoàn, giữ toàn bộ), tối đa bằng số đã thu; đổi Lỗi do thì ô điền lại gợi ý, có nút **Gợi ý X** để quay về.
+- **Đổi sau khi hủy:** đơn đã hủy còn "Cần hoàn" (chưa ghi đã hoàn) có nút **Đổi số tiền hoàn** ở khối Thanh toán. Nhập 0 thì bỏ nhắc cần hoàn. Mỗi lần đổi ghi một dòng lịch sử thanh toán.
 
 Sau khi hủy, đơn có số phải hoàn sẽ hiện **Chờ hoàn tiền** và có thông báo trên chuông. Admin chuyển tiền cho khách ngoài hệ thống, rồi bấm **Ghi nhận đã hoàn tiền** ở khối Thanh toán:
 
@@ -210,4 +209,4 @@ Chỉ đơn **Hoàn tất** có nút **Khiếu nại**. Admin ghi nội dung kh�
 - **Công suất xưởng chỉ cảnh báo,** không chặn nhận đơn hay đổi ngày.
 
 - **Lỗi do khách áp dụng cả khi hủy trước lúc giao:** ví dụ khách đổi ý lúc Đã thanh toán thì shop giữ cọc.
-- **Web dùng cùng quy tắc Kho với BO khi nối BE:** nến tự phối giới hạn theo số dùng được, gồm cả phần đang giữ.
+- **Web dùng cùng quy tắc Kho với BO khi nối BE:** nến theo yêu cầu giới hạn theo số dùng được, gồm cả phần đang giữ.

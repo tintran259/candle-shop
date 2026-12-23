@@ -4,7 +4,7 @@ import { BlockFields } from "@/components/site-theme/block-fields";
 import { EffectFields } from "@/components/site-theme/effect-fields";
 import { CollectionFields } from "@/components/site-theme/collection-fields";
 import { SingleImage } from "@/components/site-theme/single-image";
-import { ASPECT } from "@/lib/craft/crop";
+import { ASPECT } from "@/lib/crop";
 import { SingleVideo } from "@/components/site-theme/single-video";
 import { CARE_STEPS, type BlocksTheme, type CareStep } from "@/lib/site-theme/blocks";
 import { focusLabels, LIMITS, webAssets, webDefaults, type BaseTheme, type Focus } from "@/lib/site-theme/types";

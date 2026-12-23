@@ -1,12 +1,12 @@
-import { DeleteOutlined } from "@ant-design/icons";
-import { Alert, App, Button, Descriptions, Drawer, Flex, Form, Grid, Input, Popconfirm, Typography } from "antd";
+import { Alert, App, Descriptions, Drawer, Flex, Form, Grid, Input, Typography } from "antd";
 import dayjs from "dayjs";
 import { useDeferredValue, useState } from "react";
 import { FormSection, SwitchField } from "@/components/form/form-section";
 import { ImageUpload } from "@/components/form/image-upload";
 import { fromFormValues, toFormValues, type ProductFormValues } from "@/components/products/product-form";
+import { ProductDrawerFooter } from "@/components/products/product-drawer-footer";
 import { ProductPreview } from "@/components/products/product-preview";
-import { ProductBuildFields } from "@/components/products/product-build";
+import { ProductFormulaFields } from "@/components/products/product-formula";
 import { BuildSummary } from "@/components/products/product-price";
 import { ProductClassifySection, ProductPriceSection } from "@/components/products/product-sections";
 import { RatingText } from "@/components/products/product-view";
@@ -14,17 +14,25 @@ import { useProductFormDraft } from "@/components/products/use-product-form-draf
 import { DrawerFormSkeleton } from "@/components/skeletons";
 import { useCategories } from "@/hooks/use-categories";
 import { useConcepts } from "@/hooks/use-concepts";
-import { useCraftConfig } from "@/hooks/use-craft-config";
 import { useInventory } from "@/hooks/use-inventory";
 import type { ProductsApi } from "@/hooks/use-products";
-import { slugify } from "@/lib/craft/groups";
+import { slugify } from "@/lib/slug";
 import { formatNumber } from "@/lib/format";
 import { toMap } from "@/lib/inventory/stock";
-import { MAX_FILE_MB, MAX_IMAGES, uploadError, uploadImages } from "@/lib/craft/image";
+import { MAX_FILE_MB, MAX_IMAGES, uploadError, uploadImages } from "@/lib/image";
 import type { Product } from "@/lib/products/types";
 
-// prefill: giá trị điền sẵn khi tạo mới (từ nến hủy đơn); onCreated chạy sau khi tạo mới thành công
-type Props = { open: boolean; product?: Product; prefill?: ProductFormValues; source?: string; api: ProductsApi; onCreated?: (product: Product) => void; onClose: () => void };
+// prefill: giá trị điền sẵn khi tạo mới (từ nến hủy đơn / nhân bản); title: tiêu đề khi điền sẵn (mặc định cho nến hủy đơn); onCreated chạy sau khi tạo mới thành công
+type Props = {
+  open: boolean;
+  product?: Product;
+  prefill?: ProductFormValues;
+  title?: string;
+  source?: string;
+  api: ProductsApi;
+  onCreated?: (product: Product) => void;
+  onClose: () => void;
+};
 
 // Sản phẩm mới chưa có danh mục thì chọn sẵn danh mục đầu tiên đang hiện. Concept đã bị xóa thì bỏ khỏi lựa chọn (lưu lên BE sẽ bị từ chối)
 const withCategory = (v: ProductFormValues, fallback: string | undefined, concepts: Set<string>) => ({
@@ -34,14 +42,13 @@ const withCategory = (v: ProductFormValues, fallback: string | undefined, concep
 });
 
 // Drawer thêm/sửa sản phẩm. Trang mount lại theo key nên form luôn bắt đầu từ dữ liệu mới.
-export function ProductDrawer({ open, product, prefill, source, api, onCreated, onClose }: Props) {
+export function ProductDrawer({ open, product, prefill, title, source, api, onCreated, onClose }: Props) {
   const { message, modal } = App.useApp();
   const screens = Grid.useBreakpoint();
   // Từ 1200px: hai cột, drawer rộng hơn
   const wide = !!screens.xl;
-  // Nguyên liệu chọn theo các bước Thủ công (giống nến tự phối); công thức, cỡ trên web, loại sáp suy ra từ đó
+  // Công thức chọn từ Kho; công thức trừ Kho, cỡ lọc, loại sáp, giờ cháy suy ra từ đó
   const { materials } = useInventory();
-  const { config } = useCraftConfig();
   const { categories } = useCategories();
   const concepts = useConcepts();
   // Drawer trượt ra ngay với khung xương; form (nặng) mount ngay sau ở chế độ ưu tiên thấp để không chặn hiệu ứng
@@ -75,7 +82,7 @@ export function ProductDrawer({ open, product, prefill, source, api, onCreated, 
 
   const finish = async (values: ProductFormValues) => {
     if (saving) return;
-    let next = fromFormValues(values, product, config, toMap(materials));
+    let next = fromFormValues(values, product, toMap(materials));
     // Sản phẩm mới lấy slug làm id — trùng slug mà không chặn sẽ ghi đè sản phẩm cũ
     if (api.products.some((p) => p.id !== product?.id && (p.slug === next.slug || p.id === next.id))) {
       return form.setFields([{ name: "slug", errors: ["Slug đã được dùng cho sản phẩm khác."] }]);
@@ -109,7 +116,7 @@ export function ProductDrawer({ open, product, prefill, source, api, onCreated, 
     });
 
   // Tạo từ nến hủy đơn: điền sẵn công thức. Thêm sản phẩm: điền tiếp nháp nếu có
-  const initial = (): ProductFormValues => prefill ?? { ...toFormValues(product, config), ...draft.restored?.values };
+  const initial = (): ProductFormValues => prefill ?? { ...toFormValues(product, toMap(materials)), ...draft.restored?.values };
 
   const remove = () => {
     if (!product) return;
@@ -133,7 +140,7 @@ export function ProductDrawer({ open, product, prefill, source, api, onCreated, 
       <ProductPreview />
     </>
   );
-  const build = <ProductBuildFields required={!product || !!product.recipe?.length} />;
+  const build = <ProductFormulaFields required={!product || !!product.recipe?.length} />;
   const basic = (
     <FormSection title="Thông tin cơ bản" description="Tên, đường dẫn và mô tả hiển thị trên trang sản phẩm.">
       <Form.Item name="name" label="Tên sản phẩm" rules={[{ required: true, whitespace: true, message: "Nhập tên sản phẩm." }]}>
@@ -198,43 +205,22 @@ export function ProductDrawer({ open, product, prefill, source, api, onCreated, 
     <Drawer
       open={open}
       onClose={requestClose}
-      title={product ? "Sửa sản phẩm" : prefill ? "Tạo sản phẩm trưng bày" : "Thêm sản phẩm"}
+      title={product ? "Sửa sản phẩm" : prefill ? (title ?? "Tạo sản phẩm trưng bày") : "Thêm sản phẩm"}
       size={screens.sm === false ? "100%" : wide ? 1120 : 680}
       destroyOnHidden
       styles={{ header: { background: "#fff" }, body: { padding: 16 }, footer: { background: "#fff" } }}
       footer={
-        <Flex gap={8} align="center">
-          {product && (
-            <Popconfirm
-              title={`Xóa “${product.name}”?`}
-              description="Không thể hoàn tác. Đơn hàng cũ vẫn giữ thông tin sản phẩm."
-              okText="Xóa"
-              okButtonProps={{ danger: true }}
-              cancelText="Hủy"
-              onConfirm={remove}
-            >
-              <Button danger type="text" icon={<DeleteOutlined />}>
-                Xóa
-              </Button>
-            </Popconfirm>
-          )}
-          {drafting && (dirty || draft.restored) && (
-            <Button danger type="text" icon={<DeleteOutlined />} onClick={discardDraft}>
-              Bỏ nháp
-            </Button>
-          )}
-          {(dirty || draft.restored) && (
-            <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-              {drafting ? "Đã lưu nháp" : "Có thay đổi chưa lưu"}
-            </Typography.Text>
-          )}
-          <Button onClick={requestClose} style={{ marginLeft: "auto" }}>
-            Hủy
-          </Button>
-          <Button type="primary" loading={saving} onClick={() => form.submit()}>
-            {product ? "Lưu thay đổi" : prefill ? "Tạo sản phẩm trưng bày" : "Thêm sản phẩm"}
-          </Button>
-        </Flex>
+        <ProductDrawerFooter
+          productName={product?.name}
+          onRemove={remove}
+          drafting={!!drafting}
+          changed={!!(dirty || draft.restored)}
+          onDiscard={discardDraft}
+          onClose={requestClose}
+          onSubmit={() => form.submit()}
+          saving={saving}
+          submitLabel={product ? "Lưu thay đổi" : prefill && !title ? "Tạo sản phẩm trưng bày" : "Thêm sản phẩm"}
+        />
       }
     >
       {ready ? (

@@ -1,4 +1,4 @@
-import { slugify } from "@/lib/craft/groups";
+import { slugify } from "@/lib/slug";
 import { sorters, type SortKey } from "@/lib/products/labels";
 import type { Product, ProductSize } from "@/lib/products/types";
 

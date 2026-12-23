@@ -5,6 +5,7 @@ import type { AddressArea } from "@/lib/address/admin";
 import { formatMoney } from "@/lib/format";
 import { depositAmount, toItems, type DiscountResult, type DraftLine, lineTotal } from "@/lib/orders/create";
 import type { Order, OrderStatus } from "@/lib/orders/types";
+import { supplyCharge, suppliesText, type Supply } from "@/lib/orders/supplies";
 import { shippingOptionLabel, type Carrier, type ShippingOption } from "@/lib/settings/types";
 
 export const itemsEditable = (s: OrderStatus) => s === "pending" || s === "paid";
@@ -22,6 +23,8 @@ export type EditOrderInput = {
   readyDate: string;
   // Chỉ dùng khi còn sửa được sản phẩm
   lines?: DraftLine[];
+  // Vật dụng kèm đơn — đổi cùng sản phẩm (trước khi Bắt đầu làm)
+  supplies?: Supply[];
   discount?: DiscountResult;
   note?: string;
   internalNote?: string;
@@ -34,7 +37,9 @@ const clean = (s?: string) => s?.trim() || undefined;
 export function applyEdit(order: Order, input: EditOrderInput, by: string, at = dayjs()): { order: Order; changes: string[] } {
   const canItems = itemsEditable(order.status) && !!input.lines;
   const items = canItems ? toItems(input.lines!, at.valueOf().toString(36)) : order.items;
-  const subtotal = canItems ? input.lines!.reduce((s, l) => s + lineTotal(l), 0) : order.subtotal;
+  const supplies = canItems && input.supplies ? (input.supplies.length ? input.supplies : undefined) : order.supplies;
+  // Tạm tính gồm vật dụng có tính tiền khách
+  const subtotal = canItems ? input.lines!.reduce((s, l) => s + lineTotal(l), 0) + supplyCharge(supplies) : order.subtotal;
   const discount = canItems ? (input.discount?.amount ?? 0) : order.discount;
   const discountCode = canItems ? input.discount?.discount?.code : order.discountCode;
   const shippingFee = Math.max(0, Math.round(input.shippingFee));
@@ -50,6 +55,7 @@ export function applyEdit(order: Order, input: EditOrderInput, by: string, at = 
     ...(shipping && { shippingMethod: shipping.id, shippingName: shippingOptionLabel(shipping), shippingDays: shipping.days }),
     ...(carrier && { carrier }),
     items,
+    supplies,
     subtotal,
     discount,
     discountCode,
@@ -84,6 +90,7 @@ export function applyEdit(order: Order, input: EditOrderInput, by: string, at = 
   if (canItems && itemsText(order) !== itemsText(next)) changes.push(`Sản phẩm: ${itemsText(next)}`);
   else if (canItems && JSON.stringify(order.items.map((i) => [i.price, i.custom, i.recipe])) !== JSON.stringify(next.items.map((i) => [i.price, i.custom, i.recipe])))
     changes.push("Cấu hình sản phẩm");
+  if (suppliesText(order.supplies) !== suppliesText(next.supplies)) changes.push(`Vật dụng kèm đơn: ${suppliesText(next.supplies)}`);
   if ((order.discountCode ?? "") !== (next.discountCode ?? "")) changes.push(next.discountCode ? `Mã giảm giá: ${next.discountCode}` : "Bỏ mã giảm giá");
   diff("Ghi chú của khách", order.note, next.note, false);
   diff("Ghi chú nội bộ", order.internalNote, next.internalNote, false);

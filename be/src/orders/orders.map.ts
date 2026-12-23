@@ -3,6 +3,7 @@
 import type { Complaint, Order, OrderEvent, OrderItem, Payment, Prisma } from '../generated/prisma/client.js';
 import { areaFromDb } from '../common/address-area.js';
 import { geoFromDb } from '../common/geo-point.js';
+import { suppliesFromDb } from './supplies.js';
 
 export const withAll = {
   items: { orderBy: { sortOrder: 'asc' } },
@@ -37,6 +38,7 @@ export function orderDto(o: OrderRow) {
     shippingAddress: o.shippingAddress,
     shippingArea: areaFromDb(o.shippingArea),
     shippingGeo: geoFromDb(o.shippingGeo),
+    supplies: opt(suppliesFromDb(o.supplies).length ? suppliesFromDb(o.supplies) : null),
     shippingMethod: o.shippingMethod,
     shippingName: opt(o.shippingName),
     shippingDays: opt(o.shippingDays),

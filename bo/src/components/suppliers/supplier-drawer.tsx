@@ -1,10 +1,11 @@
 import { DeleteOutlined } from "@ant-design/icons";
-import { App, Button, Drawer, Flex, Form, Grid, Input, Popconfirm, Segmented, Typography } from "antd";
+import { App, Button, Drawer, Form, Grid, Input, Popconfirm, Segmented, Typography } from "antd";
+import { DrawerFooter } from "@/components/drawer-footer";
 import { useState } from "react";
 import { ImageUpload } from "@/components/form/image-upload";
 import { supplierIcons } from "@/components/suppliers/supplier-icons";
 import { useSuppliers } from "@/hooks/use-suppliers";
-import { uploadError, uploadImages } from "@/lib/craft/image";
+import { uploadError, uploadImages } from "@/lib/image";
 import { isValidLink, normalizeLink, phoneDigits, SUPPLIER_ICONS, type Supplier, type SupplierIcon } from "@/lib/suppliers/types";
 
 type Values = { name: string; description?: string; avatar: "image" | "icon"; images?: string[]; icon?: SupplierIcon; link?: string; phone?: string };
@@ -75,32 +76,36 @@ export function SupplierDrawer({ open, supplier, onClose }: { open: boolean; sup
       destroyOnHidden
       styles={{ header: { background: "#fff" }, body: { padding: 16 }, footer: { background: "#fff" } }}
       footer={
-        <Flex gap={8} align="center">
-          {supplier && (
-            <Popconfirm
-              title={`Xóa “${supplier.name}”?`}
-              description="Chỉ xóa liên lạc này, không ảnh hưởng Kho."
-              okText="Xóa"
-              okButtonProps={{ danger: true }}
-              cancelText="Hủy"
-              onConfirm={() => {
-                remove(supplier.id);
-                message.success(`Đã xóa ${supplier.name}`);
-                onClose();
-              }}
-            >
-              <Button danger type="text" icon={<DeleteOutlined />}>
-                Xóa
-              </Button>
-            </Popconfirm>
-          )}
-          <Button onClick={onClose} style={{ marginLeft: "auto" }}>
-            Hủy
-          </Button>
-          <Button type="primary" loading={saving} onClick={() => form.submit()}>
-            {supplier ? "Lưu" : "Thêm nguồn sỉ"}
-          </Button>
-        </Flex>
+        <DrawerFooter
+          start={
+            <>
+              {supplier && (
+                <Popconfirm
+                  title={`Xóa “${supplier.name}”?`}
+                  description="Chỉ xóa liên lạc này, không ảnh hưởng Kho."
+                  okText="Xóa"
+                  okButtonProps={{ danger: true }}
+                  cancelText="Hủy"
+                  onConfirm={() => {
+                    remove(supplier.id);
+                    message.success(`Đã xóa ${supplier.name}`);
+                    onClose();
+                  }}
+                >
+                  <Button danger type="text" icon={<DeleteOutlined />}>
+                    Xóa
+                  </Button>
+                </Popconfirm>
+              )}
+            </>
+          }
+          secondary={<Button onClick={onClose}>Hủy</Button>}
+          primary={
+            <Button type="primary" loading={saving} onClick={() => form.submit()}>
+              {supplier ? "Lưu" : "Thêm nguồn sỉ"}
+            </Button>
+          }
+        />
       }
     >
       <Form form={form} layout="vertical" initialValues={initial} onFinish={finish} requiredMark="optional" className="supplier-form">

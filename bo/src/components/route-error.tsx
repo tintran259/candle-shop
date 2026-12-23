@@ -31,7 +31,7 @@ export function RouteError() {
       <Result
         status="info"
         title="Trang quản trị vừa được cập nhật"
-        subTitle="Tải lại để dùng bản mới nhất. Bản nháp đang sửa (Thủ công) và dữ liệu đã lưu không bị mất."
+        subTitle="Tải lại để dùng bản mới nhất. Dữ liệu đã lưu không bị mất."
         extra={
           <Button type="primary" onClick={reload}>
             Tải lại trang

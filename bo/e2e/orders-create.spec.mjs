@@ -1,7 +1,7 @@
-// E2E 7 — Tạo đơn hàng tại BO: khách có sẵn / khách mới / khách bị chặn, nến có sẵn + tự phối, mã giảm giá, cọc, đã nhận tiền
+// E2E 7 — Tạo đơn hàng tại BO: khách có sẵn / khách mới / khách bị chặn, nến có sẵn + theo yêu cầu, mã giảm giá, cọc, đã nhận tiền
 import { test } from "./support/harness.mjs";
 
-test("E2E 7 — Tạo đơn hàng tại BO: khách có sẵn / khách mới / khách bị chặn, nến có sẵn + tự phối, mã giảm giá, cọc, đã nhận tiền", async ({ t }) => {
+test("E2E 7 — Tạo đơn hàng tại BO: khách có sẵn / khách mới / khách bị chặn, nến có sẵn + theo yêu cầu, mã giảm giá, cọc, đã nhận tiền", async ({ t }) => {
   const base = t.base;
   const bo = t.base;
   const { ev, sleep, shot, click, clickText, byText, type, pick, text, go, ok, press } = t;
@@ -35,7 +35,7 @@ test("E2E 7 — Tạo đơn hàng tại BO: khách có sẵn / khách mới / kh
   const info = (await text(`${D} .ant-alert`)).join();
   ok("2 Báo số này thuộc hồ sơ có sẵn", info.includes("thuộc hồ sơ Wing Sun"), info);
 
-  // 3. Sản phẩm: 2 Moon Morning + 1 nến tự phối 650.000
+  // 3. Sản phẩm: 2 Moon Morning + 1 Woman Secret
   await clickText(`${D} button`, "Nến có sẵn");
   await sleep(500);
   console.log("  dòng:", await text(`${D} .order-line`), await ev(`[...document.querySelectorAll('${D} .order-line [aria-label]')].map(e=>e.tagName+':'+e.getAttribute('aria-label'))`));
@@ -151,7 +151,7 @@ test("E2E 7 — Tạo đơn hàng tại BO: khách có sẵn / khách mới / kh
   await t.viewport(390, 844, true);
   await go(base + "/orders?order=new", 2800);
   await clickText(`${D} button`, "Nến có sẵn");
-  await clickText(`${D} button`, "Tự phối nến"); await sleep(600); await press("Escape", "Escape", 27);
+  await clickText(`${D} button`, "Nến theo yêu cầu"); await sleep(600); await press("Escape", "Escape", 27);
   await sleep(400);
   console.log("mobile overflow:", await t.overflow(".ant-drawer-open .ant-drawer-body"));
   await shot("o10-mobile.png");

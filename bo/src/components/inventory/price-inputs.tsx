@@ -1,7 +1,7 @@
 import { Checkbox, Flex, InputNumber, Select, Typography } from "antd";
 import { MoneyInput } from "@/components/money-input";
 import { purchaseUnits, type LotPrice, type Purchase } from "@/lib/costs";
-import type { Unit } from "@/lib/craft/types";
+import type { Unit } from "@/lib/units";
 
 // Tiền lô nhập: tổng đã trả cho cả lô, hoặc tick "Không mất tiền" (hàng tặng, mẫu thử). Dùng được trong Form.Item
 export function LotPriceInput({ value, onChange, status, label = "Tổng tiền lô" }: { value?: LotPrice; onChange?: (v: LotPrice) => void; status?: "error"; label?: string }) {

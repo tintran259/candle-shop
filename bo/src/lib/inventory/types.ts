@@ -1,6 +1,5 @@
-// Kho nguyên liệu của xưởng — nơi DUY NHẤT giữ số tồn. Lựa chọn trên trang Thủ công chỉ trỏ tới
-// nguyên liệu qua materialId (xem docs/inventory.md).
-import type { Unit } from "@/lib/craft/types";
+// Kho nguyên liệu của xưởng — nơi DUY NHẤT giữ số tồn. Công thức sản phẩm / đơn trỏ tới nguyên liệu qua materialId (xem docs/pages/inventory.md).
+import type { Unit } from "@/lib/units";
 import type { RecipeLine } from "@/lib/products/types";
 
 export const materialCategories = ["vessel", "wax", "fragrance", "wick", "dye", "decor", "packaging", "other"] as const;
@@ -22,18 +21,21 @@ export type Material = {
   lowStock: number;
   // Giá nhập bình quân cho 1 đơn vị (1 g, 1 ml, 1 cái), VNĐ. Chưa nhập giá thì không có
   unitCost?: number;
-  // Hũ: loại hũ (vd "Hũ thạch cao") và dung tích (ml). Các mã cùng loại là các cỡ của một hũ ở trang Thủ công. Nắp để trống loại hũ
+  // Giá bán 1 đơn vị khi bán kèm đơn (vật dụng kèm đơn Tính tiền khách điền sẵn giá này)
+  salePrice?: number;
+  // Hũ: loại hũ (vd "Hũ thạch cao") và dung tích (ml). Các mã cùng loại là các cỡ của một hũ. Nắp để trống loại hũ
   jarType?: string;
   capacity?: number;
+  // Hũ: gram sáp đổ (trống = 80% dung tích) và giờ cháy đã đo — công thức sản phẩm / đơn làm theo yêu cầu dùng
+  fill?: number;
+  burnHours?: number;
   // Xưởng tự sản xuất (vd hũ gốm): định mức nguyên liệu cho 1 đơn vị. Không có = nguyên liệu mua về
   recipe?: RecipeLine[];
   swatch?: string;
-  // Ảnh nguyên liệu, ảnh đầu là ảnh chính. Lựa chọn Thủ công có thể chép sang (bản sao — sửa ảnh lựa chọn không đổi ảnh này)
+  // Ảnh nguyên liệu, ảnh đầu là ảnh chính
   images?: string[];
   note?: string;
   updatedAt: string;
-  // Chỉ có ở BO, không lưu vào Kho: nguyên liệu vừa tạo từ trang Thủ công, chờ bấm Lưu mới thật sự vào Kho
-  draft?: boolean;
 };
 
 // in = nhập thêm, out = xuất (hỏng, dùng thử…), adjust = kiểm kê đặt lại số thực tế, order = trừ theo đơn,

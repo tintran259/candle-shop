@@ -3,7 +3,7 @@
 // - Nguyên liệu (bán lại): giá lẻ = giá nhập bình quân × đơn vị bán + % lời, giá sỉ = giá lẻ − % chiết khấu.
 //   Không đưa giá nhập, tên nguồn sỉ vào file. Nguyên liệu chưa có giá nhập / đang nháp thì bỏ qua.
 import { categoryLabels, type MaterialMap } from "@/lib/inventory/stock";
-import type { Unit } from "@/lib/craft/types";
+import type { Unit } from "@/lib/units";
 import { materialCategories, type Material, type MaterialCategory } from "@/lib/inventory/types";
 import type { Category } from "@/lib/products/categories";
 import { rangeText, seasonOf, type Concept } from "@/lib/products/concepts";
@@ -81,7 +81,7 @@ export function materialSections(materials: Material[], categories: MaterialCate
       title: categoryLabels[c],
       kind: "material" as const,
       rows: materials
-        .filter((m) => m.category === c && !m.draft && (m.unitCost ?? 0) > 0)
+        .filter((m) => m.category === c && (m.unitCost ?? 0) > 0)
         .sort((a, b) => a.name.localeCompare(b.name, "vi"))
         .map((m) => {
           const u = saleUnits[m.unit];
@@ -149,7 +149,7 @@ export function materialMarkupRisk(materials: Material[], categories: MaterialCa
   let loss = 0;
   let thin = 0;
   for (const m of materials) {
-    if (!categories.includes(m.category) || m.draft || !((m.unitCost ?? 0) > 0)) continue;
+    if (!categories.includes(m.category) || !((m.unitCost ?? 0) > 0)) continue;
     const cost = (m.unitCost ?? 0) * saleUnits[m.unit].factor;
     const wholesale = wholesaleOf(roundPrice(cost * (1 + markup / 100)), discount);
     total++;

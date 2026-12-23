@@ -3,8 +3,8 @@ import { App, Button, Flex, Image, Upload } from "antd";
 import { Tooltip } from "@/components/tooltip";
 import { useEffect, useRef, useState } from "react";
 import { ImageCropModal } from "@/components/form/image-crop-modal";
-import { ASPECT, rememberOriginal, type CropAspect } from "@/lib/craft/crop";
-import { imageUrl, MAX_FILE_MB, MAX_IMAGES, MAX_SIDE, prepareImage } from "@/lib/craft/image";
+import { ASPECT, rememberOriginal, type CropAspect } from "@/lib/crop";
+import { imageUrl, MAX_FILE_MB, MAX_IMAGES, MAX_SIDE, prepareImage } from "@/lib/image";
 import { brand } from "@/theme";
 
 // Cạnh ô ảnh — ô "Thêm ảnh" dùng cùng kích thước (xem .image-upload-trigger trong index.css)

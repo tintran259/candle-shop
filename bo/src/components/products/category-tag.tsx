@@ -5,7 +5,7 @@ import { useCategories } from "@/hooks/use-categories";
 export function CategoryTag({ id }: { id?: string }) {
   const { byId, path } = useCategories();
   return (
-    <Tag color={(id && byId.get(id)?.color) || "default"} style={{ marginInlineEnd: 0 }}>
+    <Tag color={(id && byId.get(id)?.color) || "default"} style={{ marginInlineEnd: 0, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis" }}>
       {path(id)}
     </Tag>
   );

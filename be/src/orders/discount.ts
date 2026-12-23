@@ -37,7 +37,7 @@ export function evaluateDiscount(input: { code?: string; d: Code | null; lines: 
   if (d.type === 'freeship') return shippingFee ? { discount: d, amount: shippingFee } : { amount: 0, error: 'Đơn đang miễn phí giao — mã không có tác dụng.' };
   // Phạm vi: chỉ tính trên các dòng phù hợp
   const base = lines.filter((l) => d.scope === 'all' || (d.scope === 'products' ? l.kind === 'product' : l.kind === 'custom')).reduce((s, l) => s + lineTotal(l), 0);
-  if (!base) return { amount: 0, error: d.scope === 'products' ? 'Mã chỉ áp dụng cho nến có sẵn.' : 'Mã chỉ áp dụng cho nến tự phối.' };
+  if (!base) return { amount: 0, error: d.scope === 'products' ? 'Mã chỉ áp dụng cho nến có sẵn.' : 'Mã chỉ áp dụng cho nến theo yêu cầu.' };
   const raw = d.type === 'percent' ? Math.round((base * d.value) / 100 / 1000) * 1000 : d.value;
   return { discount: d, amount: Math.min(base, d.type === 'percent' && d.maxDiscount ? Math.min(raw, d.maxDiscount) : raw) };
 }

@@ -1,13 +1,13 @@
 import { StarFilled, WarningOutlined } from "@ant-design/icons";
 import { Avatar, Flex, Tag, Typography } from "antd";
 import { Tooltip } from "@/components/tooltip";
-import { belowCost, depositLoss } from "@/lib/craft/pricing";
+import { belowCost, depositLoss } from "@/lib/pricing";
 import type { ProductReview } from "@/lib/products/pricing";
 import { discountPercent } from "@/lib/products/labels";
 import type { Product } from "@/lib/products/types";
 import { formatMoney } from "@/lib/format";
 import { brand } from "@/theme";
-import { imageUrl } from "@/lib/craft/image";
+import { imageUrl } from "@/lib/image";
 
 // Giá bán; đang giảm thì hiện giá giảm + giá gốc gạch ngang + % giảm
 export function PriceText({ product, size = 14 }: { product: Pick<Product, "price" | "salePrice">; size?: number }) {
