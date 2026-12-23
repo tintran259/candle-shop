@@ -1,11 +1,13 @@
 import { ArrowDownOutlined, ArrowUpOutlined } from "@ant-design/icons";
-import { Card, Col, Flex, Row, Typography } from "antd";
+import { Card, Col, Flex, Grid, Row, Typography } from "antd";
+import { DashTile, DashTiles } from "@/components/dashboard/dash-tile";
 import { MoreLink } from "@/components/more-link";
 import type { DashboardStats } from "@/lib/dashboard/stats";
 import { formatMoneyShort, formatNumber, formatPercent } from "@/lib/format";
 
 // Mỗi thẻ: tiêu đề → số lớn nét mảnh + mũi tên xu hướng → mô tả → link ở đáy
 export function KpiCards({ kpis, days }: { kpis: DashboardStats["kpis"]; days: number }) {
+  const phone = Grid.useBreakpoint().sm === false;
   const items = [
     // Doanh thu = tiền hàng của đơn đã chốt (hoàn tất, đơn hủy giữ cọc), không gồm phí vận chuyển (docs/pages/dashboard.md#quy-tắc-doanh-thu)
     {
@@ -45,6 +47,50 @@ export function KpiCards({ kpis, days }: { kpis: DashboardStats["kpis"]; days: n
       link: { to: "/inventory", label: "Giá nhập ở Kho" },
     },
   ];
+  // Điện thoại: Doanh thu một ô rộng (giữ dòng tiền đã thu chưa tính), 4 chỉ số còn lại 2×2; chỉ giữ % so với kỳ trước, bấm cả ô
+  if (phone)
+    return (
+      <DashTiles label="Chỉ số kinh doanh">
+        {items.map((item, i) => {
+          const up = (item.delta ?? 0) >= 0;
+          return (
+            <DashTile
+              key={item.label}
+              wide={i === 0}
+              to={item.link.to}
+              label={item.label}
+              value={
+                <>
+                  {item.value}
+                  {!!item.delta && <span style={{ fontSize: 14, color: up ? "#389e0d" : "#cf1322" }}>{up ? <ArrowUpOutlined aria-label="Tăng" /> : <ArrowDownOutlined aria-label="Giảm" />}</span>}
+                </>
+              }
+              sub={
+                <>
+                  {item.delta === null ? (
+                    "Kỳ trước chưa có số"
+                  ) : (
+                    <>
+                      <span className="tabular" style={{ color: up ? "#389e0d" : "#cf1322", fontWeight: 600 }}>
+                        {formatPercent(item.delta)}
+                      </span>{" "}
+                      {/* Ô nửa chiều ngang: câu ngắn để không xuống dòng */}
+                      {i === 0 ? `so với ${days} ngày trước` : "so với kỳ trước"}
+                    </>
+                  )}
+                  {i === 0 && kpis.revenue.pending.count > 0 && (
+                    <>
+                      <br />
+                      Chưa tính {formatMoneyShort(kpis.revenue.pending.amount)} đã thu của {formatNumber(kpis.revenue.pending.count)} đơn chưa hoàn tất
+                    </>
+                  )}
+                </>
+              }
+            />
+          );
+        })}
+      </DashTiles>
+    );
   return (
     <Row gutter={[16, 16]}>
       {items.map((item) => {

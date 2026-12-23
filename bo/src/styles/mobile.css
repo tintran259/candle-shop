@@ -138,3 +138,80 @@
 .drawer-footer-actions > .ant-btn:last-child:not(:first-child) {
   flex-grow: 2;
 }
+
+/* Dashboard trên điện thoại: ô số liệu gọn hai cột, bấm cả ô (components/dashboard/dash-tile.tsx) */
+.dash-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.dash-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 44px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #fff;
+  color: inherit;
+}
+.dash-tile:active {
+  background: #f6f6f3;
+}
+.dash-tile:focus-visible {
+  outline: 2px solid var(--ant-color-primary, #8b5e3c);
+  outline-offset: 2px;
+}
+.dash-tile-wide {
+  grid-column: 1 / -1;
+}
+.dash-tile-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 13px;
+  color: rgba(0, 0, 0, 0.6);
+}
+.dash-tile-arrow {
+  font-size: 10px;
+  opacity: 0.5;
+}
+.dash-tile-value {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 24px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.dash-tile-sub {
+  font-size: 12px;
+  line-height: 1.4;
+  color: rgba(0, 0, 0, 0.55);
+}
+
+/* Đơn hàng gần đây trên điện thoại: mỗi đơn hai dòng, bấm cả dòng */
+.recent-order {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 4px;
+  border-bottom: 1px solid #f0f0f0;
+  color: inherit;
+}
+.recent-order:last-child {
+  border-bottom: 0;
+}
+.recent-order:active {
+  background: #f6f6f3;
+}
+.recent-order-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: rgba(0, 0, 0, 0.6);
+}

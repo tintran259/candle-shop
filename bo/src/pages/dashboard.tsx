@@ -1,4 +1,4 @@
-import { Col, Flex, Row, Segmented, Typography } from "antd";
+import { Col, Flex, Grid, Row, Segmented, Typography } from "antd";
 import { useMemo } from "react";
 import { useSearchParams } from "react-router";
 import { AttentionCards } from "@/components/dashboard/attention-cards";
@@ -34,6 +34,7 @@ export function DashboardPage() {
   const { loading: l3 } = useInventory();
   // Kỳ đang xem nằm trên URL: tải lại vẫn giữ, gửi link được
   const [params, setParams] = useSearchParams();
+  const phone = Grid.useBreakpoint().sm === false;
   const asked = Number(params.get("days"));
   const days = dashboardRanges.find((d) => d === asked) ?? DEFAULT_DAYS;
   const { label: categoryLabel } = useCategories();
@@ -57,15 +58,18 @@ export function DashboardPage() {
   // Chờ tải xong mới hiện cả trang để bố cục không nhảy
   if (loading || l2 || l3 || !stats) return <DashboardSkeleton />;
   return (
-    <Flex vertical gap={16}>
-      <Flex justify="space-between" align="flex-end" gap={16} wrap>
+    <Flex vertical gap={phone ? 12 : 16}>
+      <Flex justify="space-between" align="flex-end" gap={phone ? 12 : 16} wrap>
         <div>
-          <Typography.Title level={3} style={{ marginBottom: 4 }}>
+          <Typography.Title level={3} style={{ marginBottom: phone ? 0 : 4 }}>
             Xin chào, Admin 👋
           </Typography.Title>
-          <Typography.Text type="secondary">Tình hình kinh doanh của 2510 Scented Candle trong {days} ngày qua.</Typography.Text>
+          {/* Điện thoại: bỏ dòng mô tả — nhường chỗ cho số liệu */}
+          {!phone && <Typography.Text type="secondary">Tình hình kinh doanh của 2510 Scented Candle trong {days} ngày qua.</Typography.Text>}
         </div>
         <Segmented
+          block={phone}
+          style={phone ? { width: "100%" } : undefined}
           options={dashboardRanges.map((d) => ({ value: d, label: `${d} ngày` }))}
           value={days}
           onChange={(d) => setParams(d === DEFAULT_DAYS ? {} : { days: String(d) }, { replace: true })}
@@ -76,7 +80,7 @@ export function DashboardPage() {
       <AttentionCards />
       <KpiCards kpis={stats.kpis} days={days} />
 
-      <Row gutter={[16, 16]}>
+      <Row gutter={[16, phone ? 12 : 16]}>
         <Col xs={24} xl={16}>
           <RevenueChart data={stats.daily} days={days} />
         </Col>
@@ -85,12 +89,12 @@ export function DashboardPage() {
         </Col>
       </Row>
 
-      <Row gutter={[16, 16]}>
+      <Row gutter={[16, phone ? 12 : 16]}>
         <Col xs={24} xl={16}>
           <RecentOrders />
         </Col>
         <Col xs={24} xl={8}>
-          <Flex vertical gap={16}>
+          <Flex vertical gap={phone ? 12 : 16}>
             <WorkshopSchedule rows={schedule} />
             <TopProducts rows={stats.top} days={days} />
           </Flex>

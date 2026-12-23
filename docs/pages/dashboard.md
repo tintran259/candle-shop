@@ -28,6 +28,15 @@ Nút **7 ngày, 30 ngày, 90 ngày** ở đầu trang đổi cả thẻ chỉ s�
 
 Mỗi thẻ chỉ số so với kỳ liền trước cùng độ dài. Kỳ trước không có số thì ghi "chưa có số để so sánh".
 
+## Trên điện thoại
+
+Trang gọn lại để màn hình đầu thấy đủ việc cần xử lý và các chỉ số (trang ngắn khoảng một nửa so với bố cục máy tính):
+
+- Ẩn câu mô tả dưới lời chào; nút chọn kỳ trải hết chiều ngang.
+- **Việc cần xử lý** và **thẻ chỉ số** thành ô nhỏ xếp hai cột (`components/dashboard/dash-tile.tsx`), cả ô bấm được (cao tối thiểu 44px). Việc cần xử lý có số > 0 thì số màu đỏ. Doanh thu chiếm cả hàng, ghi "so với N ngày trước" + số đã thu của đơn chưa hoàn tất; các ô còn lại ghi "so với kỳ trước", mũi tên xanh / đỏ theo tăng / giảm.
+- Biểu đồ Doanh thu bỏ tổng tiền lớn và câu mô tả, thấp hơn (200px).
+- **Đơn hàng gần đây** chỉ 5 đơn, mỗi đơn một hàng: mã + tổng tiền, tên khách · giờ đặt + trạng thái; nút "Tất cả" mở trang Đơn hàng.
+
 ## Quy tắc doanh thu
 
 Doanh thu chỉ ghi nhận khi **đơn đã chốt**, vào ngày chốt. Chỉ tính **tiền hàng**: **phí vận chuyển khách trả** (phí giao, phí gửi lại) là tiền thu để trả đơn vị vận chuyển, **không tính vào doanh thu**.

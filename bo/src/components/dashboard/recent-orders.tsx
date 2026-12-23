@@ -1,4 +1,4 @@
-import { Card, Flex, Table, Typography, type TableProps } from "antd";
+import { Card, Flex, Grid, Table, Typography, type TableProps } from "antd";
 import dayjs from "dayjs";
 import { Link, useNavigate } from "react-router";
 import { MoreLink } from "@/components/more-link";
@@ -56,6 +56,28 @@ export function RecentOrders() {
   const { orders: latest } = useOrderList({ limit: "7" }, (all) => [...all].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 7));
   const navigate = useNavigate();
   const compact = useCompactTable();
+  const phone = Grid.useBreakpoint().sm === false;
+
+  // Điện thoại: 5 đơn, mỗi đơn hai dòng (mã + tổng / khách + trạng thái), bấm cả dòng
+  if (phone)
+    return (
+      <Card title="Đơn hàng gần đây" extra={<MoreLink to="/orders">Tất cả</MoreLink>} styles={{ body: { padding: "4px 12px" } }}>
+        {latest.slice(0, 5).map((o) => (
+          <Link key={o.id} to={`/orders?order=${o.id}`} className="recent-order">
+            <Typography.Text strong className="tabular" style={{ color: "inherit" }}>
+              {o.code}
+            </Typography.Text>
+            <Typography.Text strong className="tabular" style={{ whiteSpace: "nowrap" }}>
+              {formatMoney(o.total)}
+            </Typography.Text>
+            <span className="recent-order-name">
+              {o.customer.name} · {dayjs(o.createdAt).format("HH:mm DD/MM")}
+            </span>
+            <StatusTag status={o.status} order={o} />
+          </Link>
+        ))}
+      </Card>
+    );
 
   return (
     <Card title="Đơn hàng gần đây" extra={<MoreLink to="/orders">Tất cả đơn</MoreLink>} styles={{ body: { padding: "0 12px 12px" } }}>
