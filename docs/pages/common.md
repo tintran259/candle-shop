@@ -60,7 +60,10 @@ Danh sách tăng nhanh lọc / tìm / phân trang **ở BE**, BO chỉ nhận tr
   - đơn của một khách (hồ sơ khách, Tạo đơn, mục Khách hàng trong chi tiết đơn), đơn dùng một mã, 7 đơn mới nhất ở Tổng quan, tìm kiếm chung: `useOrderList` (`GET /admin/orders/page` với `phone` / `discount` / `limit` / `q`);
   - Tổng quan: `GET /admin/orders/dashboard?since=` (đơn của kỳ + kỳ trước); tổng đã giảm ở Mã giảm giá: `GET /admin/orders/discount-saved`; Nhập Excel: chỉ tải đơn có mã trong file (`codes`).
   - Các danh sách này tải lại khi một thao tác ghi đơn tới BE xong hoặc quay lại tab (`useOrdersVersion`).
-- Đợt sau: danh sách nhỏ (Sản phẩm, Kho, Danh mục…).
+- **Sản phẩm, Kho, Danh mục giữ lọc ở BO** (quyết định 23/12/2026): danh sách nhỏ, cả danh sách vẫn phải tải cho form Tạo đơn / công thức / bảng giá PDF / tìm kiếm, và bộ lọc Cần xem lại giá / Chưa dùng trong sản phẩm tính giá vốn theo công thức ở BO — chuyển sang BE không nhẹ hơn mà thêm lượt gọi mỗi lần đổi bộ lọc. Danh mục không có bộ lọc. Thay vào đó chống giật:
+  - Ô tìm `components/form/search-input.tsx` (`SearchInput`): chữ đang gõ giữ trong ô, ngừng gõ 0,2 giây mới lọc — trang không render lại theo từng phím, bảng không co giãn từng phím.
+  - `useUpdateSearch` (`lib/use-update-search.ts`) bỏ qua khi tham số URL không đổi (vd đang ở trang 1 mà đổi bộ lọc lại "về trang 1") — trước đây mỗi phím gõ điều hướng một lần, render lại cả khung app.
+  - Đo bằng Playwright (layout shift + long task): gõ tìm ở Sản phẩm từ 4 tác vụ dài 60–130 ms còn 0, ở Kho layout shift khi gõ 0,173 → 0,031; layout shift không do thao tác ở cả 3 trang = 0.
 
 Hook chung `bo/src/lib/use-server-page.ts`: `useServerPage(key, fetcher, local, deps)` — key = đường dẫn API + bộ lọc + trang (vd `orders?status=paid&page=1…`), deps = **số lần ghi** của kho liên quan (`useStoreWrites` trong `lib/local-store.ts`: tăng khi một thao tác ghi tới BE xong hoặc tải lại các kho lúc quay lại tab; kho tải lần đầu **không** tính).
 - Mở trang chỉ gọi BE **một lần**: cùng key + cùng số lần ghi thì dùng chung lượt gọi đang chạy (StrictMode ở máy dev chạy effect hai lần; hai chỗ cùng hỏi một danh sách); kho tải xong không làm trang gọi lại. Test: `bo/e2e-be/requests.spec.ts`.

@@ -1,5 +1,6 @@
-import { SearchOutlined } from "@ant-design/icons";
-import { Flex, Grid, Input, Segmented, Select } from "antd";
+import { SearchInput } from "@/components/form/search-input";
+
+import { Flex, Grid, Segmented, Select } from "antd";
 import { useState } from "react";
 import { FilterButton, FilterField, FilterSheet } from "@/components/filter-sheet";
 import { defaultInventoryFilters, sortOptions, statusLabels, statusOrder, type InventoryFilters, type InventoryStatus } from "@/lib/inventory/filters";
@@ -23,15 +24,7 @@ export function InventoryToolbar({ status, onStatus, count, filters, onChange, t
   const [sheet, setSheet] = useState(false);
   const active = [filters.category, filters.sort !== defaultInventoryFilters.sort].filter(Boolean).length;
   const search = (
-    <Input
-      allowClear
-      prefix={<SearchOutlined style={{ color: "#6b6b6b" }} />}
-      placeholder="Tên hoặc mã nguyên liệu…"
-      aria-label="Tìm nguyên liệu"
-      value={filters.q}
-      onChange={(e) => onChange({ ...filters, q: e.target.value })}
-      style={{ flex: "1 1 260px", minWidth: 0 }}
-    />
+    <SearchInput placeholder="Tên hoặc mã nguyên liệu…" aria-label="Tìm nguyên liệu" value={filters.q} onSearch={(q) => onChange({ ...filters, q })} style={{ flex: "1 1 260px", minWidth: 0 }} />
   );
   const category = (
     <Select

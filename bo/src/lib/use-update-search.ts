@@ -11,6 +11,8 @@ export function useUpdateSearch() {
       const params = new URLSearchParams(window.location.search);
       fn(params);
       const search = params.toString();
+      // Không đổi gì (vd đang ở trang 1 mà gõ tìm lại về trang 1) thì không điều hướng — tránh render lại cả khung app mỗi phím gõ
+      if (search === new URLSearchParams(window.location.search).toString()) return;
       navigate({ search: search ? `?${search}` : "" }, { replace, preventScrollReset: true });
     },
     [navigate],

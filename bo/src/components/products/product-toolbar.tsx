@@ -1,5 +1,6 @@
-import { AppstoreOutlined, SearchOutlined, UnorderedListOutlined } from "@ant-design/icons";
-import { Button, Flex, Grid, Input, Segmented, Select } from "antd";
+import { SearchInput } from "@/components/form/search-input";
+import { AppstoreOutlined, UnorderedListOutlined } from "@ant-design/icons";
+import { Button, Flex, Grid, Segmented, Select } from "antd";
 import { useState } from "react";
 import { FilterButton, FilterField, FilterSheet } from "@/components/filter-sheet";
 import { defaultFilters, type ProductFilters, type ViewMode } from "@/lib/products/filters";
@@ -54,17 +55,7 @@ export function ProductToolbar({ filters, onChange, counts, view, onViewChange, 
       ]}
     />
   );
-  const search = (
-    <Input
-      allowClear
-      prefix={<SearchOutlined style={{ color: "#6b6b6b" }} />}
-      placeholder="Tìm theo tên hoặc slug…"
-      aria-label="Tìm sản phẩm"
-      value={filters.q}
-      onChange={(e) => set({ q: e.target.value })}
-      style={{ flex: "1 1 240px", minWidth: 0 }}
-    />
-  );
+  const search = <SearchInput placeholder="Tìm theo tên hoặc slug…" aria-label="Tìm sản phẩm" value={filters.q} onSearch={(q) => set({ q })} style={{ flex: "1 1 240px", minWidth: 0 }} />;
   const fields = [
     <Select
       key="category"
