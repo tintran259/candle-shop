@@ -105,6 +105,8 @@ export function OrderCreateDrawer({ open, customerId, order, onClose, onCreated 
   );
 
   const requestClose = () => {
+    // Đang chờ máy chủ nhận đơn: đóng rồi mở lại nháp dễ tạo trùng
+    if (submitting) return void message.info("Đang gửi đơn lên máy chủ, chờ chút…");
     // Tạo đơn: đóng là giữ nháp, mở lại Tạo đơn hàng làm tiếp
     if (!editing) {
       if (dirty && draftHasContent(form.getFieldsValue(true))) message.info("Đã lưu nháp đơn — bấm Tiếp tục đơn nháp để làm tiếp.");
@@ -172,7 +174,8 @@ export function OrderCreateDrawer({ open, customerId, order, onClose, onCreated 
     setCrafting(null);
   };
 
-  const finish = useOrderSubmit({
+  const { submit, submitting } = useOrderSubmit({
+    open,
     form,
     order,
     lockItems,
@@ -211,6 +214,8 @@ export function OrderCreateDrawer({ open, customerId, order, onClose, onCreated 
     />
   );
 
+  const onDiscard = dirty || draft.restored ? draft.discard : onClose;
+
   return (
     <Drawer
       open={open}
@@ -219,16 +224,15 @@ export function OrderCreateDrawer({ open, customerId, order, onClose, onCreated 
       size={wide ? 1120 : screens.sm === false ? "100%" : 760}
       destroyOnHidden
       styles={{ header: { background: "#fff" }, body: { padding: 16 }, footer: { background: "#fff" } }}
-      footer={
-        <OrderFormFooter wide={wide} total={totals.total} editing={editing} onClose={requestClose} onDiscard={dirty || draft.restored ? draft.discard : onClose} onSubmit={() => form.submit()} />
-      }
+      footer={<OrderFormFooter wide={wide} total={totals.total} editing={editing} submitting={submitting} onClose={requestClose} onDiscard={onDiscard} onSubmit={() => form.submit()} />}
     >
       {ready ? (
         <Form
           form={form}
           layout="vertical"
           initialValues={initialValues}
-          onFinish={finish}
+          onFinish={submit}
+          disabled={submitting}
           onValuesChange={() => setDirty(true)}
           scrollToFirstError={{ behavior: "smooth", block: "center", focus: true }}
         >

@@ -8,7 +8,17 @@ import { words } from "@/lib/address/text";
 import { readClipboard } from "@/lib/orders/paste";
 
 type Admins = Partial<Record<AddressKind, Admin>>;
-type Props = { id?: string; value?: string; onChange?: (v: string) => void; area?: AddressArea; onArea: (a?: AddressArea) => void; placeholder?: string; maxLength?: number; label: string };
+type Props = {
+  id?: string;
+  value?: string;
+  onChange?: (v: string) => void;
+  area?: AddressArea;
+  areaNow: () => AddressArea | undefined;
+  onArea: (a?: AddressArea) => void;
+  placeholder?: string;
+  maxLength?: number;
+  label: string;
+};
 
 const KINDS: AddressKind[] = ["new", "old"];
 const unitOptions = (units: Unit[] = []) => units.map((u) => ({ value: u.code, label: u.name, search: `${u.norm} ${u.flat}` }));
@@ -21,7 +31,7 @@ const filter = (input: string, o?: { search?: string }) => {
 // Ô chữ chỉ giữ số nhà, tên đường: tên phường / quận / tỉnh nhận ra được cắt khỏi ô khi dán hoặc khi rời ô (gõ tay); chuỗi lưu luôn ghép từ phần đã cắt.
 // Lựa chọn giữ nguyên khi chữ không còn tên (xóa "Hồ Chí Minh" không mất tỉnh); chỉ đổi khi chữ nhận ra tỉnh / phường khác, hoặc xóa trắng ô.
 // Chuỗi lưu = chữ + tên phường / quận / tỉnh còn thiếu (compose). Mã hành chính đủ thì báo lên qua onArea
-export function AddressInput({ id, value = "", onChange, area, onArea, placeholder, maxLength = 200, label }: Props) {
+export function AddressInput({ id, value = "", onChange, area, areaNow, onArea, placeholder, maxLength = 200, label }: Props) {
   const { message } = App.useApp();
   const [admins, setAdmins] = useState<Admins>({});
   const [failed, setFailed] = useState(false);
@@ -40,22 +50,26 @@ export function AddressInput({ id, value = "", onChange, area, onArea, placehold
   // Chữ từ ngoài: lấy mã đã lưu hoặc tự nhận, ô chữ chỉ còn số nhà / tên đường; không tự sửa chuỗi của đơn (chỉ đổi khi người dùng sửa)
   const load = (v: string) => {
     const d = detect(admins, v);
-    // Mã truyền vào (useWatch) có thể còn là mã cũ một nhịp → chỉ dùng khi khớp chữ
-    const saved = area && (!d?.province || covers(area, areaOf(d))) ? area : undefined;
+    // Đọc mã thẳng từ form (areaNow): area (useWatch) còn là mã cũ một nhịp → đơn mới / khách khác sẽ dính tỉnh, phường của khách trước
+    const now = v.trim() ? areaNow() : undefined;
+    const saved = now && (!d?.province || covers(now, areaOf(d))) ? now : undefined;
+    // Mã vừa được điền từ ngoài (khác mã đang theo dõi) là tự điền, không phải chọn tay → không khóa bộ địa chỉ cho lần gõ / dán sau
+    const chosen = !!saved && area?.kind === saved.kind && area.ward === saved.ward;
     const s = saved ?? (d?.province ? areaOf(d) : { kind: "new" as const });
     setSel(s);
-    setPicked(!!saved);
-    setForced(saved?.kind);
+    setPicked(chosen);
+    setForced(chosen ? saved.kind : undefined);
     setText(stripUnits(admins[s.kind ?? "new"], v, s));
   };
   if (value !== synced) {
     setSynced(value);
     if (ready) load(value);
     else {
+      const now = value.trim() ? areaNow() : undefined;
       setText(value);
-      setSel(area ?? { kind: "new" });
-      setPicked(!!area);
-      setForced(area?.kind);
+      setSel(now ?? { kind: "new" });
+      setPicked(!!now);
+      setForced(now?.kind);
       setPending(true);
     }
   } else if (pending && ready) {
@@ -272,7 +286,7 @@ export function AddressField({
   return (
     <>
       <Form.Item name={name} label={label} rules={required ? [{ required: true, whitespace: true, message: required }] : []} style={style}>
-        <AddressInput label={label} area={area} onArea={(a) => form.setFieldValue(areaName, a)} />
+        <AddressInput label={label} area={area} areaNow={() => form.getFieldValue(areaName)} onArea={(a) => form.setFieldValue(areaName, a)} />
       </Form.Item>
       <Form.Item name={areaName} hidden noStyle>
         <Holder />

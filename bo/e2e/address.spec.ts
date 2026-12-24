@@ -151,7 +151,7 @@ test("Địa chỉ không dấu phẩy: dán / gõ → ô chữ còn số nhà, 
   await address.fill("");
   await page.evaluate(() => navigator.clipboard.writeText("45 Tân Lập Đông Hòa Hồ Chí Minh"));
   await address.focus();
-  await page.keyboard.press("Control+V");
+  await page.keyboard.press("ControlOrMeta+V");
   await expect(address).toHaveValue("45 Tân Lập");
   await picked();
 

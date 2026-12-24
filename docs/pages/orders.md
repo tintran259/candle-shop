@@ -103,14 +103,21 @@ Thay popup Tự phối nến (bỏ trang Thủ công 22/12/2026). Nút **Nến t
 - Đổi được cùng sản phẩm (trước khi Bắt đầu làm), lịch sử ghi "Vật dụng kèm đơn: …". Sau đó khối chỉ đọc.
 - Đơn lưu `supplies` (`{ materialId, name, quantity, price? }[]`, tên chụp lúc tạo; `price` có = tính tiền khách, giá 1 đơn vị). Chi tiết đơn hiện dòng **Vật dụng kèm đơn** dưới sản phẩm.
 
+### Gửi đơn
+
+- Bấm **Tạo đơn**: form khóa, nút quay vòng, **chờ BE nhận** rồi mới báo "Đã tạo đơn …", xóa nháp và mở chi tiết đơn (mã đơn do BE cấp).
+- BE từ chối / lỗi: báo "Chưa tạo được đơn: …", form và nháp giữ nguyên để sửa rồi bấm lại.
+- Bấm nhiều lần chỉ gửi một đơn. Đang gửi thì chưa đóng form được.
+- Mất mạng: form vẫn chờ, tự gửi lại khi có mạng (cùng `Idempotency-Key`, không ghi trùng).
+
 ### Đơn nháp
 
 Form tạo đơn tự lưu nháp mỗi khi nhập (khách, sản phẩm, nến theo yêu cầu, giao hàng, thanh toán, ghi chú), để admin đóng ra làm việc khác rồi quay lại làm tiếp.
 
 - **Đóng form** (nút **Lưu nháp**, dấu ×, phím Esc, bấm ra ngoài) không hỏi nữa, giữ nguyên nháp và báo "Đã lưu nháp đơn". Nút ở trang Đơn hàng đổi thành **Tiếp tục đơn nháp**.
-- **Mở lại:** form điền lại đủ, có dòng "Đang tiếp tục đơn nháp lưu lúc …" kèm nút **Bắt đầu đơn mới** (xóa nháp, form trống). Nến có sẵn lấy lại tên, ảnh, giá hiện tại; nến theo yêu cầu giữ công thức, mô tả và giá lúc chọn. Ngày làm xong đã qua thì lấy ngày gợi ý mới.
+- **Mở lại:** form điền lại đủ, có dòng "Đang tiếp tục đơn nháp lưu lúc …" kèm nút **Bắt đầu đơn mới** (xóa nháp, form trống, gồm cả tỉnh / phường đã chọn). Nến có sẵn lấy lại tên, ảnh, giá hiện tại; nến theo yêu cầu giữ công thức, mô tả và giá lúc chọn. Ngày làm xong đã qua thì lấy ngày gợi ý mới.
 - **Bỏ đơn** (chân form): hỏi lại rồi xóa nháp.
-- **Tạo đơn xong** thì xóa nháp.
+- **Tạo đơn xong** (BE đã nhận) thì xóa nháp.
 - **Mở từ hồ sơ khách** ("Tạo đơn cho khách này") khi đang có nháp: form điền khách đó, báo "Đang có đơn nháp của …" kèm nút **Mở đơn nháp**. Nhập đơn mới sẽ thay nháp cũ.
 - Một nháp cho cả BO, lưu trên trình duyệt đang dùng (chưa có BE). Nháp không giữ nguyên liệu và không tính lượt mã giảm giá; kiểm tra Kho và mã chạy lại lúc tạo đơn.
 - Sửa đơn có sẵn không lưu nháp, đóng khi có thay đổi vẫn hỏi "Bỏ các thay đổi?".
@@ -326,7 +333,7 @@ Cách chạy và độ phủ chung ở [testing.md](../testing.md).
 - `logic/order-changes`: quy tắc sửa đơn, tính lại tiền, thu dư, mã giảm giá, đơn gửi bù, ghi khiếu nại, khoản hoàn một phần.
 - `payment-plans`: % cọc điền sẵn theo Cài đặt, sửa 30% thì tiền cọc và đơn lưu đúng; Trả sau không thu lúc đặt, Chờ xác nhận → Xác nhận đơn → Đã xác nhận, danh sách ghi Trả khi nhận hàng.
 - `orders-create`: tạo đơn cho khách có sẵn, khách mới, khách bị chặn; mã giảm giá; cọc; đã nhận tiền; mã đơn theo ngày; lịch sử; đóng khi đang nhập thì lưu nháp.
-- `order-draft`: đóng giữ nháp, nút Tiếp tục đơn nháp, tải lại trang vẫn còn, giá sản phẩm lấy lại giá hiện tại; Bắt đầu đơn mới; Bỏ đơn; tạo đơn xong xóa nháp; mở từ hồ sơ khách khi đang có nháp.
+- `order-draft`: đóng giữ nháp, nút Tiếp tục đơn nháp, tải lại trang vẫn còn, giá sản phẩm lấy lại giá hiện tại; Bắt đầu đơn mới (xóa cả tỉnh / phường); Bỏ đơn; tạo đơn xong xóa nháp; bấm đúp Tạo đơn chỉ một đơn; mở từ hồ sơ khách khi đang có nháp.
 - `price-guards` (Nến theo yêu cầu): vốn theo công thức, giá dưới vốn báo đỏ, Gợi ý giá, mô tả tự điền, thêm vào đơn rồi Sửa công thức mở lại đúng hũ / gram / giá. Hàm dùng chung `e2e/support/custom-candle.mjs`.
 - `orders-cancel`: tạo đơn Nến theo yêu cầu qua popup, Bắt đầu làm trừ Kho, hủy đơn đang làm hỏi đã làm chưa, hoàn Kho, Kho thiếu thì chặn.
 - `orders-decisions`: công thức, giữ nguyên liệu, thu đủ khi hoàn tất, trả lượt mã, hoàn tiền kèm ảnh, giao hàng lỗi, gửi lại đơn (nhập mã vận đơn mới, sang thẳng Đang giao).

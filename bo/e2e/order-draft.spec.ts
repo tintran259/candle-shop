@@ -80,10 +80,44 @@ test("Bắt đầu đơn mới xóa nháp; Bỏ đơn hỏi rồi xóa nháp", a
   await expect(page.getByRole("button", { name: "Tạo đơn hàng" })).toBeVisible();
 });
 
+test("Bắt đầu đơn mới xóa cả tỉnh / phường của khách cũ", async ({ page }) => {
+  const first = await startDraft(page);
+  await first.locator("#address").fill("12 Lê Lợi, P. Bến Thành, TP.HCM");
+  await expect(first.locator(".address-input")).toContainText("Phường Bến Thành");
+  await expect.poll(async () => (await draft(page))?.values?.area?.ward).toBeTruthy();
+  await first.getByRole("button", { name: "Lưu nháp" }).click();
+  await page.getByRole("button", { name: "Tiếp tục đơn nháp" }).click();
+  const d = drawer(page);
+  await expect(d.locator(".address-input")).toContainText("Phường Bến Thành");
+  await d.getByRole("button", { name: "Bắt đầu đơn mới" }).click();
+  await expect(d.locator("#address")).toHaveValue("");
+  await expect(d.locator(".address-input")).not.toContainText("Hồ Chí Minh");
+  await expect(d.locator(".address-input")).not.toContainText("Bến Thành");
+  // Gõ địa chỉ không có tỉnh: không tự ghép tỉnh / phường cũ
+  await d.locator("#address").fill("99 Đường Mới");
+  await expect.poll(async () => (await draft(page))?.values?.address).toBe("99 Đường Mới");
+  expect((await draft(page)).values.area).toBeUndefined();
+});
+
+test("Bấm đúp Tạo đơn chỉ ra một đơn", async ({ page }) => {
+  const d = await startDraft(page);
+  await d.locator("#address").fill("12 Lý Thường Kiệt, Hà Nội");
+  await d
+    .locator(".ant-drawer-footer")
+    .getByRole("button", { name: /^Tạo đơn/ })
+    .dblclick();
+  await expect(page.getByText(/Đã tạo đơn SC/)).toBeVisible();
+  const count = await page.evaluate(() => JSON.parse(localStorage.getItem("bo-orders-v4") ?? "[]").filter((o) => o.customer.name === "Khách Nháp").length);
+  expect(count).toBe(1);
+});
+
 test("Tạo đơn từ nháp thì xóa nháp", async ({ page }) => {
   const d = await startDraft(page);
   await d.locator("#address").fill("12 Lý Thường Kiệt, Hà Nội");
-  await d.locator(".ant-drawer-footer").getByRole("button", { name: /^Tạo đơn/ }).click();
+  await d
+    .locator(".ant-drawer-footer")
+    .getByRole("button", { name: /^Tạo đơn/ })
+    .click();
   await expect(page.getByText(/Đã tạo đơn SC/)).toBeVisible();
   expect(await draft(page)).toBeNull();
   await page.goto("/orders");

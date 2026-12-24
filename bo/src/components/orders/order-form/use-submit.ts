@@ -1,5 +1,6 @@
 import type { FormInstance } from "antd";
 import { App } from "antd";
+import { useEffect, useRef, useState } from "react";
 import { guestProfile, type OrderFormValues } from "@/components/orders/order-form/model";
 import { staffName } from "@/lib/auth";
 import type { CustomersApi } from "@/hooks/use-customers";
@@ -8,6 +9,7 @@ import { saveOrderDraft } from "@/hooks/use-order-draft";
 import type { OrdersApi } from "@/hooks/use-orders";
 import type { Customer } from "@/lib/customers/types";
 import type { Discount } from "@/lib/discounts/types";
+import { ApiError } from "@/lib/api";
 import { REMOTE } from "@/lib/data-mode";
 import { buildOrder, type DiscountResult } from "@/lib/orders/create";
 import type { shortages } from "@/lib/orders/materials";
@@ -17,6 +19,7 @@ import type { MaterialMap } from "@/lib/inventory/stock";
 import type { Carrier, ShippingOption } from "@/lib/settings/types";
 
 type Args = {
+  open: boolean;
   form: FormInstance<OrderFormValues>;
   order?: Order;
   lockItems: boolean;
@@ -41,9 +44,34 @@ export function useOrderSubmit(a: Args) {
   const { message, modal } = App.useApp();
   const { form, order, lockItems, discount, profile } = a;
   const editing = !!order;
+  // Khóa ngay khi bấm (state đổi chậm một nhịp nên bấm đúp vẫn lọt): đang gửi hoặc đã tạo xong thì bỏ qua lần bấm sau. Chỉ mở lại khi tạo lỗi
+  const locked = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
+  // Đang gửi mà người dùng rời form (nút Back) thì tạo xong chỉ báo, không mở chi tiết đơn đè lên trang khác
+  const visible = useRef(a.open);
+  useEffect(() => {
+    visible.current = a.open;
+    return () => {
+      visible.current = false;
+    };
+  }, [a.open]);
 
-  const create = (values: OrderFormValues) => {
-    const created = buildOrder(
+  const create = async (values: OrderFormValues) => {
+    locked.current = true;
+    setSubmitting(true);
+    try {
+      await send(values);
+    } catch (e) {
+      locked.current = false;
+      setSubmitting(false);
+      // 401: đã về trang đăng nhập, nháp vẫn còn
+      if (!(e instanceof ApiError && e.status === 401)) message.error(`Chưa tạo được đơn: ${e instanceof Error ? e.message : "có lỗi, thử lại."} Thông tin đã nhập vẫn còn.`, 6);
+    }
+  };
+
+  // Gửi đơn, chờ BE nhận rồi mới xóa nháp và báo đã tạo
+  const send = async (values: OrderFormValues) => {
+    const draft = buildOrder(
       {
         customer: { name: values.name, phone: values.phone, email: values.email ?? "" },
         shippingAddress: values.address,
@@ -67,7 +95,7 @@ export function useOrderSubmit(a: Args) {
       },
       a.orders.orders,
     );
-    a.orders.create(created);
+    const created = await a.orders.create(draft);
     // Khách chưa có hồ sơ (gộp theo SĐT) thì tạo hồ sơ khách vãng lai
     if (!profile && !REMOTE)
       a.customers.add({
@@ -84,7 +112,7 @@ export function useOrderSubmit(a: Args) {
     if (discount.discount && !REMOTE) a.patchDiscount(discount.discount.id, { used: discount.discount.used + 1 });
     saveOrderDraft(null);
     message.success(`Đã tạo đơn ${created.code}${profile ? "" : " · thêm khách mới"}`);
-    a.onCreated?.(created.id);
+    if (visible.current) a.onCreated?.(created.id);
   };
 
   // Lưu sửa đơn: mã giảm giá đổi thì trả lượt mã cũ, tính lượt mã mới
@@ -117,7 +145,8 @@ export function useOrderSubmit(a: Args) {
     a.onClose();
   };
 
-  return (validated: OrderFormValues) => {
+  const submit = (validated: OrderFormValues) => {
+    if (locked.current) return;
     // onFinish chỉ trả trường có ô nhập — lấy đủ cả loại dòng, tên / ảnh / giá / cấu hình
     const all = form.getFieldsValue(true) as OrderFormValues;
     const values = { ...all, ...validated, lines: all.lines ?? [], supplies: all.supplies };
@@ -125,14 +154,19 @@ export function useOrderSubmit(a: Args) {
     if (discount.error) return message.error(`Mã giảm giá: ${discount.error}`);
     if (a.shortage.length) return message.error(`Kho không đủ ${a.shortage.map(({ m }) => m.name).join(", ")} — giảm số lượng hoặc đổi cấu hình.`);
     if (editing) return saveEdit(values);
-    if (!profile?.blocked) return create(values);
+    if (!profile?.blocked) return void create(values);
+    locked.current = true;
     modal.confirm({
       title: `${profile.name} đang bị chặn đặt hàng`,
       content: profile.blockReason ? `Lý do: ${profile.blockReason}` : "Vẫn tạo đơn cho khách này?",
       okText: "Vẫn tạo đơn",
       okButtonProps: { danger: true },
       cancelText: "Xem lại",
-      onOk: () => create(values),
+      onOk: () => void create(values),
+      onCancel: () => {
+        locked.current = false;
+      },
     });
   };
+  return { submit, submitting };
 }

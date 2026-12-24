@@ -257,15 +257,15 @@ const setInternalNote = (id: string, internalNote: string) =>
     () => orderAction(id, "PATCH", "internal-note", { internalNote }),
   );
 
-// Đơn tạo tại BO — thêm lên đầu danh sách
-const create = (order: Order) =>
-  store.sync([order, ...store.get()], async () => {
-    await createOrder(order);
-    void reloadCustomers();
-    void reloadDiscounts();
-    // Mã đơn do BE cấp — tải lại để khớp
-    return "reload";
-  });
+// Đơn tạo tại BO: chờ BE nhận mới vào danh sách, trả đơn của BE (mã do BE cấp); BE từ chối thì ném lỗi, form giữ dữ liệu đã nhập
+const prepend = (o: Order) => upsert(o, true);
+const create = async (order: Order) => {
+  try {
+    return await store.send(order, () => createOrder(order).then((r) => r.order), prepend);
+  } finally {
+    void Promise.all([reloadInventory(), reloadCustomers(), reloadDiscounts()]);
+  }
+};
 
 const reset = () => store.set(null);
 

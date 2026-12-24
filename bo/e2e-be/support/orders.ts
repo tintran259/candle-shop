@@ -10,8 +10,8 @@ export const stocks = async (api: Api) => Object.fromEntries(await Promise.all(O
 const digits = (s: string) => s.replace(/\D/g, "");
 export const findOrder = async (api: Api, phone: string) => (await api.get<Order[]>("/admin/orders")).find((o) => digits(o.customer.phone) === digits(phone));
 
-// Tạo đơn 1 Moon Morning trên giao diện, cọc 50% đã nhận tiền → đơn Đã thanh toán trên BE
-export async function createOrder(page: Page, api: Api, phone: string) {
+// Điền form Tạo đơn: 1 Moon Morning, cọc 50% đã nhận tiền. Trả nút Tạo đơn, chưa bấm
+export async function fillOrder(page: Page, phone: string) {
   await page.goto("/orders");
   await page.getByRole("button", { name: /Tạo đơn hàng|Tiếp tục đơn nháp/ }).click();
   const o = drawer(page);
@@ -28,10 +28,12 @@ export async function createOrder(page: Page, api: Api, phone: string) {
     await expect(o.locator("aside.order-summary")).toContainText("Moon Morning", { timeout: 2000 });
   }).toPass({ timeout: 20_000 });
   await o.getByLabel("Đã nhận tiền").click();
-  await o
-    .locator(".ant-drawer-footer")
-    .getByRole("button", { name: /^Tạo đơn/ })
-    .click();
+  return o.locator(".ant-drawer-footer").getByRole("button", { name: /Tạo đơn/ });
+}
+
+// Tạo đơn trên giao diện → đơn Đã thanh toán trên BE
+export async function createOrder(page: Page, api: Api, phone: string) {
+  await (await fillOrder(page, phone)).click();
   await expect.poll(async () => (await findOrder(api, phone))?.status, { timeout: 20_000 }).toBe("paid");
   return (await findOrder(api, phone))!;
 }

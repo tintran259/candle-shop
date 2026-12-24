@@ -7,6 +7,8 @@ type Props = {
   wide: boolean;
   total: number;
   editing: boolean;
+  // Đang chờ máy chủ nhận đơn: khóa các nút
+  submitting: boolean;
   // Hủy (sửa đơn) / Lưu nháp (tạo đơn): đóng drawer
   onClose: () => void;
   // Bỏ đơn đang tạo
@@ -15,7 +17,7 @@ type Props = {
 };
 
 // Chân drawer Tạo / Sửa đơn: tổng đơn (màn hẹp), Hủy hoặc Bỏ đơn + Lưu nháp, nút Tạo đơn / Lưu thay đổi
-export function OrderFormFooter({ wide, total, editing, onClose, onDiscard, onSubmit }: Props) {
+export function OrderFormFooter({ wide, total, editing, submitting, onClose, onDiscard, onSubmit }: Props) {
   // Điện thoại: nút chính chiếm trọn một hàng (dễ bấm, không lệch trái)
   const phone = Grid.useBreakpoint().sm === false;
   return (
@@ -36,13 +38,15 @@ export function OrderFormFooter({ wide, total, editing, onClose, onDiscard, onSu
         </Button>
       ) : (
         <>
-          <Button type="text" danger onClick={onDiscard} style={wide ? { marginLeft: "auto" } : undefined}>
+          <Button type="text" danger disabled={submitting} onClick={onDiscard} style={wide ? { marginLeft: "auto" } : undefined}>
             Bỏ đơn
           </Button>
-          <Button onClick={onClose}>Lưu nháp</Button>
+          <Button disabled={submitting} onClick={onClose}>
+            Lưu nháp
+          </Button>
         </>
       )}
-      <Button type="primary" onClick={onSubmit} block={phone} style={phone ? { flexBasis: "100%" } : undefined}>
+      <Button type="primary" loading={submitting} onClick={onSubmit} block={phone} style={phone ? { flexBasis: "100%" } : undefined}>
         {editing ? "Lưu thay đổi" : "Tạo đơn"} · {formatMoney(total)}
       </Button>
     </Flex>

@@ -141,6 +141,23 @@ export function createLocalStore<T>(key: string, fallback: T, migrate?: (saved: 
     return ok;
   };
 
+  // Ghi mà giao diện phải chờ kết quả (vd tạo đơn): KHÔNG đổi trước, BE nhận rồi mới đưa bản của BE vào kho và trả về; BE từ chối thì ném lỗi cho nơi gọi xử lý.
+  // Vẫn đi qua hàng đợi chung: sau các thao tác đang chờ, mất mạng thì tự gửi lại cùng khóa. local: bản ghi khi lưu trên trình duyệt
+  const send = <R>(local: R, request: () => Promise<R>, apply: (saved: R) => (current: T) => T) =>
+    new Promise<R>((resolve, reject) => {
+      if (!online) return set(apply(local)(get())) ? resolve(local) : reject(new Error("Trình duyệt hết chỗ lưu."));
+      void enqueue(
+        async () => {
+          const saved = await request();
+          // Kho chưa tải xong thì để lượt tải lấy về, không ghi đè bằng danh sách thiếu
+          if (state !== undefined) set(apply(saved)(state));
+          bumpWrites();
+          resolve(saved);
+        },
+        async (e) => reject(e),
+      );
+    });
+
   const subscribe = (listener: () => void) => {
     listeners.add(listener);
     ensureLoaded();
@@ -153,7 +170,7 @@ export function createLocalStore<T>(key: string, fallback: T, migrate?: (saved: 
     writeListeners.add(l);
     return () => void writeListeners.delete(l);
   };
-  return { get, set, sync, subscribe, snapshot, fallback, online, reload, writes: () => writes, subscribeWrites };
+  return { get, set, sync, send, subscribe, snapshot, fallback, online, reload, writes: () => writes, subscribeWrites };
 }
 
 export type LocalStore<T> = ReturnType<typeof createLocalStore<T>>;
