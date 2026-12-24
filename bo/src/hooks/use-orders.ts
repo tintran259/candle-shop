@@ -1,15 +1,14 @@
 import { useMemo } from "react";
 import { reloadCancelled } from "@/hooks/use-cancelled-products";
-import { reloadCustomers } from "@/hooks/use-customers";
 import { reloadDiscounts } from "@/hooks/use-discounts";
 import { reloadInventory } from "@/hooks/use-inventory";
 import { api } from "@/lib/api";
+import { create, edit } from "@/hooks/order-write";
 import { ordersStore } from "@/hooks/orders-store";
 import { upsert, useLocalStore } from "@/lib/local-store";
-import { createOrder, editOrder, orderAction, shipBody } from "@/lib/orders/remote";
+import { orderAction, shipBody } from "@/lib/orders/remote";
 import { cancelOutcomeLabels, faultLabels, nextStatus, refundFor, remaining, returnConditionLabels } from "@/lib/orders/labels";
 import { recordComplaint } from "@/lib/orders/complaint";
-import { applyEdit, type EditOrderInput } from "@/lib/orders/edit";
 import { shipmentNote, shipmentText } from "@/lib/orders/shipping";
 import type { CancelFault, CancelOutcome, ComplaintResolution, Order, OrderEvent, OrderStatus, Refund, ReturnCondition, Shipment } from "@/lib/orders/types";
 import { staffName } from "@/lib/auth";
@@ -85,24 +84,6 @@ const updateShipment = (id: string, shipment: Shipment) =>
     }),
     () => orderAction(id, "PUT", "shipment", shipBody(shipment)),
   );
-
-// Sửa đơn sau khi tạo. Trả về danh sách thay đổi (rỗng = không đổi gì)
-const edit = (id: string, input: EditOrderInput) => {
-  const order = store.get().find((o) => o.id === id);
-  if (!order) return [];
-  const result = applyEdit(order, input, staffName());
-  if (result.changes.length)
-    store.sync(
-      store.get().map((o) => (o.id === id ? result.order : o)),
-      async () => {
-        const saved = await editOrder(id, input);
-        void reloadDiscounts();
-        void reloadCustomers();
-        return upsert(saved.order);
-      },
-    );
-  return result.changes;
-};
 
 // Hoàn một phần (thu dư sau khi sửa đơn): khoản âm kèm ảnh chứng từ
 const refundPart = (id: string, refund: { amount: number; images: string[]; note?: string }) =>
@@ -256,16 +237,6 @@ const setInternalNote = (id: string, internalNote: string) =>
     (o) => ({ ...o, internalNote: internalNote.trim() || undefined }),
     () => orderAction(id, "PATCH", "internal-note", { internalNote }),
   );
-
-// Đơn tạo tại BO: chờ BE nhận mới vào danh sách, trả đơn của BE (mã do BE cấp); BE từ chối thì ném lỗi, form giữ dữ liệu đã nhập
-const prepend = (o: Order) => upsert(o, true);
-const create = async (order: Order) => {
-  try {
-    return await store.send(order, () => createOrder(order).then((r) => r.order), prepend);
-  } finally {
-    void Promise.all([reloadInventory(), reloadCustomers(), reloadDiscounts()]);
-  }
-};
 
 const reset = () => store.set(null);
 

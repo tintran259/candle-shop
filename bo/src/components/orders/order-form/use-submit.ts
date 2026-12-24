@@ -56,21 +56,22 @@ export function useOrderSubmit(a: Args) {
     };
   }, [a.open]);
 
-  const create = async (values: OrderFormValues) => {
+  // Khóa form, chờ gửi xong; lỗi thì báo và mở lại form với dữ liệu đã nhập
+  const run = async (task: () => Promise<void>, failed: string) => {
     locked.current = true;
     setSubmitting(true);
     try {
-      await send(values);
+      await task();
     } catch (e) {
       locked.current = false;
       setSubmitting(false);
-      // 401: đã về trang đăng nhập, nháp vẫn còn
-      if (!(e instanceof ApiError && e.status === 401)) message.error(`Chưa tạo được đơn: ${e instanceof Error ? e.message : "có lỗi, thử lại."} Thông tin đã nhập vẫn còn.`, 6);
+      // 401: đã về trang đăng nhập, đơn nháp vẫn còn
+      if (!(e instanceof ApiError && e.status === 401)) message.error(`${failed}: ${e instanceof Error ? e.message : "có lỗi, thử lại."} Thông tin đã nhập vẫn còn.`, 6);
     }
   };
 
   // Gửi đơn, chờ BE nhận rồi mới xóa nháp và báo đã tạo
-  const send = async (values: OrderFormValues) => {
+  const create = async (values: OrderFormValues) => {
     const draft = buildOrder(
       {
         customer: { name: values.name, phone: values.phone, email: values.email ?? "" },
@@ -115,10 +116,10 @@ export function useOrderSubmit(a: Args) {
     if (visible.current) a.onCreated?.(created.id);
   };
 
-  // Lưu sửa đơn: mã giảm giá đổi thì trả lượt mã cũ, tính lượt mã mới
-  const saveEdit = (values: OrderFormValues) => {
+  // Lưu sửa đơn, chờ BE nhận rồi mới báo đã lưu và đóng form: mã giảm giá đổi thì trả lượt mã cũ, tính lượt mã mới
+  const saveEdit = async (values: OrderFormValues) => {
     if (!order) return;
-    const changes = a.orders.edit(order.id, {
+    const changes = await a.orders.edit(order.id, {
       customer: { name: values.name, phone: values.phone, email: values.email ?? "" },
       shippingAddress: values.address,
       shippingArea: values.area,
@@ -142,9 +143,10 @@ export function useOrderSubmit(a: Args) {
     if (changes.length && !profile && !REMOTE) a.customers.add(guestProfile(values));
     if (changes.length) message.success(`Đã lưu ${changes.length} thay đổi của đơn ${order.code}`);
     else message.info("Không có thay đổi nào.");
-    a.onClose();
+    if (visible.current) a.onClose();
   };
 
+  const send = (values: OrderFormValues) => run(() => create(values), "Chưa tạo được đơn");
   const submit = (validated: OrderFormValues) => {
     if (locked.current) return;
     // onFinish chỉ trả trường có ô nhập — lấy đủ cả loại dòng, tên / ảnh / giá / cấu hình
@@ -153,8 +155,8 @@ export function useOrderSubmit(a: Args) {
     if (!lockItems && !values.lines.length) return message.error("Thêm ít nhất một sản phẩm.");
     if (discount.error) return message.error(`Mã giảm giá: ${discount.error}`);
     if (a.shortage.length) return message.error(`Kho không đủ ${a.shortage.map(({ m }) => m.name).join(", ")} — giảm số lượng hoặc đổi cấu hình.`);
-    if (editing) return saveEdit(values);
-    if (!profile?.blocked) return void create(values);
+    if (editing) return void run(() => saveEdit(values), "Chưa lưu được thay đổi");
+    if (!profile?.blocked) return void send(values);
     locked.current = true;
     modal.confirm({
       title: `${profile.name} đang bị chặn đặt hàng`,
@@ -162,7 +164,7 @@ export function useOrderSubmit(a: Args) {
       okText: "Vẫn tạo đơn",
       okButtonProps: { danger: true },
       cancelText: "Xem lại",
-      onOk: () => void create(values),
+      onOk: () => void send(values),
       onCancel: () => {
         locked.current = false;
       },

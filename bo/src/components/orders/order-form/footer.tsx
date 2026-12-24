@@ -33,7 +33,7 @@ export function OrderFormFooter({ wide, total, editing, submitting, onClose, onD
         </Flex>
       )}
       {editing ? (
-        <Button onClick={onClose} style={wide ? { marginLeft: "auto" } : undefined}>
+        <Button disabled={submitting} onClick={onClose} style={wide ? { marginLeft: "auto" } : undefined}>
           Hủy
         </Button>
       ) : (

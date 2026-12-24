@@ -105,7 +105,7 @@ export function OrderCreateDrawer({ open, customerId, order, onClose, onCreated 
   );
 
   const requestClose = () => {
-    // Đang chờ máy chủ nhận đơn: đóng rồi mở lại nháp dễ tạo trùng
+    // Đang chờ máy chủ nhận đơn: đóng rồi mở lại dễ gửi trùng
     if (submitting) return void message.info("Đang gửi đơn lên máy chủ, chờ chút…");
     // Tạo đơn: đóng là giữ nháp, mở lại Tạo đơn hàng làm tiếp
     if (!editing) {

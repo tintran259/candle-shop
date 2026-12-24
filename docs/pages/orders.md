@@ -107,7 +107,8 @@ Thay popup Tự phối nến (bỏ trang Thủ công 22/12/2026). Nút **Nến t
 
 - Bấm **Tạo đơn**: form khóa, nút quay vòng, **chờ BE nhận** rồi mới báo "Đã tạo đơn …", xóa nháp và mở chi tiết đơn (mã đơn do BE cấp).
 - BE từ chối / lỗi: báo "Chưa tạo được đơn: …", form và nháp giữ nguyên để sửa rồi bấm lại.
-- Bấm nhiều lần chỉ gửi một đơn. Đang gửi thì chưa đóng form được.
+- **Sửa đơn** (nút Lưu thay đổi) cũng vậy: chờ BE nhận rồi mới báo đã lưu và đóng form; lỗi thì báo "Chưa lưu được thay đổi: …", giữ nguyên phần vừa sửa.
+- Bấm nhiều lần chỉ gửi một lần. Đang gửi thì chưa đóng form được.
 - Mất mạng: form vẫn chờ, tự gửi lại khi có mạng (cùng `Idempotency-Key`, không ghi trùng).
 
 ### Đơn nháp
