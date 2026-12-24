@@ -972,7 +972,7 @@ Luồng đơn và quy tắc ở [pages/orders.md](./pages/orders.md) và [workfl
 pending → paid → producing → ready → shipping → completed
                                        ↓
                               delivery_failed → returning → returned → (gửi lại) shipping
-cancelled: hủy từ pending, paid, producing, ready, returned
+cancelled: hủy từ pending, paid, producing, ready, returned; từ completed chỉ khi nhập trùng (cancel-duplicate)
 ```
 
 | `status` | Nhãn |
@@ -1306,6 +1306,14 @@ Tự xử lý:
 - `"Không hoàn quá số đã thu (…)."`
 - `"Đơn có nến theo yêu cầu: chọn hoàn nguyên liệu hoặc chuyển sang Sản phẩm hủy đơn."`
 - `"Chỉ hủy được trước khi giao, hoặc sau khi hàng đã hoàn về shop."`
+
+### `POST /admin/orders/:id/cancel-duplicate`
+
+Hủy đơn `completed` ghi trùng với đơn khác ([quy tắc](pages/orders.md#đơn-nhập-trùng)): đơn thành `cancelled` (`cancelOutcome: "returned"`), mọi khoản thu thành `failed`, bỏ `shippingCost`, hoàn Kho theo phiếu của đơn, trả lượt mã giảm giá.
+
+**Gửi lên:** `{ "originalId": "<id đơn đúng>" }`, cùng số điện thoại khách, chưa hủy.
+
+**Trả về 200:** `{ "order": Order, "restored": 4 }` (số nguyên liệu được hoàn). **Lỗi 404:** `"Không tìm thấy đơn đúng."` **Lỗi 400:** đơn chưa Hoàn tất, có khiếu nại / khoản hoàn tiền, là đơn gửi bù, trùng chính nó, đơn đúng đã hủy, khác số điện thoại.
 
 ### `POST /admin/orders/:id/refund`
 

@@ -2,12 +2,13 @@
 // BE từ chối thì ném lỗi để form giữ dữ liệu đã nhập
 import { ordersStore as store, rememberOrders } from "@/hooks/orders-store";
 import { reloadCustomers } from "@/hooks/use-customers";
-import { reloadDiscounts } from "@/hooks/use-discounts";
-import { reloadInventory } from "@/hooks/use-inventory";
+import { releaseDiscount, reloadDiscounts } from "@/hooks/use-discounts";
+import { reloadInventory, restoreOrder } from "@/hooks/use-inventory";
 import { api } from "@/lib/api";
 import { staffName } from "@/lib/auth";
 import { upsert } from "@/lib/local-store";
 import { applyEdit, type EditOrderInput } from "@/lib/orders/edit";
+import { cancelledDuplicate } from "@/lib/orders/duplicates";
 import { createOrder, editOrder } from "@/lib/orders/remote";
 import type { Order } from "@/lib/orders/types";
 
@@ -19,6 +20,10 @@ export const create = async (order: Order) => {
       () => createOrder(order).then((r) => r.order),
       (o) => upsert(o, true),
     );
+  } catch (e) {
+    // Lỗi máy chủ có thể xảy ra sau khi đơn đã ghi: tải lại đơn để bấm lại thì cảnh báo trùng (recentDuplicate) thấy đơn đó
+    void store.reload();
+    throw e;
   } finally {
     void Promise.all([reloadInventory(), reloadCustomers(), reloadDiscounts()]);
   }
@@ -40,6 +45,29 @@ export const edit = async (id: string, input: EditOrderInput) => {
         .then((o) => rememberOrders([o]))
         .catch(() => undefined);
     throw e;
+  } finally {
+    void Promise.all([reloadInventory(), reloadCustomers(), reloadDiscounts()]);
+  }
+};
+
+// Hủy đơn Hoàn tất do nhập trùng với original. Trả số nguyên liệu được hoàn về Kho (BE tự hoàn Kho, trả lượt mã)
+export const cancelDuplicate = async (order: Order, original: Order) => {
+  let restored = 0;
+  try {
+    await store.send(
+      cancelledDuplicate(order, original, staffName()),
+      async () => {
+        const r = await api<{ order: Order; restored: number }>("POST", `/admin/orders/${order.id}/cancel-duplicate`, { originalId: original.id });
+        restored = r.restored;
+        return r.order;
+      },
+      upsert,
+    );
+    if (!store.online) {
+      restored = restoreOrder(order.code);
+      if (order.discountCode) releaseDiscount(order.discountCode);
+    }
+    return restored;
   } finally {
     void Promise.all([reloadInventory(), reloadCustomers(), reloadDiscounts()]);
   }

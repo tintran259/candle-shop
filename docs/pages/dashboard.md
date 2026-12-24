@@ -43,6 +43,7 @@ Doanh thu chỉ ghi nhận khi **đơn đã chốt**, vào ngày chốt. Chỉ t
 
 - **Đơn Hoàn tất:** tiền hàng đã thu, tính vào ngày hoàn tất (kể cả tiền cọc thu từ trước).
 - **Đơn đã hủy:** tiền hàng shop giữ lại (vd tiền cọc khi lỗi do khách), tính vào ngày hủy. Đã trừ số hoàn, hoặc số đang chờ hoàn.
+- **Đơn hủy do nhập trùng:** 0 ₫, kể cả ngày đã hoàn tất trước đó ([Đơn nhập trùng](./orders.md#đơn-nhập-trùng)).
 - **Đơn chưa xong** (đã thanh toán, đang làm, chờ giao, đang giao, giao không thành, đang hoàn về, **đã hoàn về Kho**): **chưa tính**, kể cả tiền cọc đã thu. Thẻ Doanh thu ghi riêng "Chưa tính … đã thu của N đơn chưa hoàn tất".
 - Mỗi khoản thu chia: tiền hàng trước, rồi phí vận chuyển, phần dư là thu dư (sau khi sửa đơn bớt hàng). Hoàn thu dư không làm giảm doanh thu.
 - Tiền hoàn khi hủy trừ vào thu dư, rồi phí vận chuyển, rồi tiền hàng.

@@ -109,6 +109,11 @@ export class CancelDto extends ReasonDto {
   @IsOptional() @IsInt() @Min(0) refund?: number;
 }
 
+// Hủy do nhập trùng: id đơn đúng (cùng số điện thoại khách)
+export class DuplicateDto {
+  @IsString() @MaxLength(100) originalId: string;
+}
+
 // Đổi số tiền cần hoàn của đơn đã hủy chưa ghi hoàn (0 = không hoàn)
 export class RefundDueDto {
   @IsInt() @Min(0) amount: number;

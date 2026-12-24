@@ -18,7 +18,7 @@
 | Giao không thành | Giao lỗi, chờ quyết định | Giao lại, Hoàn về | Không |
 | Đang hoàn về | Hàng đang về shop | Đã nhận lại hàng | Không |
 | Đã hoàn về | Hàng đã về shop | Gửi lại đơn | Có |
-| Hoàn tất | Khách đã nhận, đã thu đủ tiền | | Không |
+| Hoàn tất | Khách đã nhận, đã thu đủ tiền | | Chỉ khi [nhập trùng](#đơn-nhập-trùng) |
 | Đã hủy | Đơn đã hủy | | |
 
 ## Trang danh sách
@@ -271,6 +271,20 @@ Chế độ BE: một lệnh `POST /api/admin/orders/import` ([API](../api.md#nh
 
 Luôn phải nhập lý do, hủy xong thì trả lại lượt mã giảm giá. Đơn Đang làm có nến thủ công hoặc đã trừ Kho phải trả lời đã làm hay chưa. Đơn đã thu tiền phải chọn lỗi do khách hay do shop; ô **Số tiền hoàn cho khách** tự điền gợi ý (lỗi shop hoàn hết, lỗi khách giữ cọc) và sửa được, 0 = không hoàn. Đơn đã hủy chưa ghi hoàn có nút **Đổi số tiền hoàn** ở khối Thanh toán (`components/orders/refund-due-modal.tsx`). Chi tiết ở [Workflow mục 4](../workflow.md#4-hủy-đơn) và [mục 5](../workflow.md#5-hoàn-tiền).
 
+## Đơn nhập trùng
+
+Không có xóa đơn (mất khoản thu, phiếu kho, lịch sử). Đơn ghi trùng xử lý như sau:
+
+- **Lúc tạo đơn:** cùng số điện thoại vừa có đơn **giống hệt sản phẩm và số lượng** trong 24 giờ (không kể đơn hủy, đơn gửi bù; không kể giá) thì hỏi "Có thể trùng với đơn …" → **Xem lại** / **Vẫn tạo đơn**. Chỉ hỏi, không chặn. Nhập Excel không hỏi.
+- **Đã Hoàn tất cả hai đơn** mà thực tế chỉ làm và giao một lần: mở đơn thừa, bấm **Hủy do nhập trùng**, chọn đơn đúng (cùng khách, đơn giống sản phẩm được chọn sẵn; khác sản phẩm thì cảnh báo). Đơn thừa:
+  - thành **Đã hủy**, lý do "Nhập trùng với đơn …"; không khôi phục lại được;
+  - mọi khoản thu chuyển Thất bại (không tính), bỏ phí trả vận chuyển → không vào doanh thu, lãi, số đơn, số đã bán; số liệu của ngày đã hoàn tất cũng giảm theo;
+  - hoàn về Kho đúng lượng đã trừ theo phiếu của đơn, trả lại lượt mã giảm giá.
+- Không có nút khi đơn đã có khiếu nại, đã hoàn tiền, hoặc là đơn gửi bù. Đơn chưa hoàn tất thì dùng **Hủy đơn**.
+- Đã làm và giao thật cả hai thì là hai đơn thật, không dùng nút này.
+
+Code: `bo/src/lib/orders/duplicates.ts`, `components/orders/duplicate-modal.tsx`, `be/src/orders/order-duplicate.service.ts`.
+
 ## Hoàn tất đơn
 
 Bấm **Khách đã nhận** đồng nghĩa đã thu đủ. Đơn còn phần chưa thu thì hỏi xác nhận rồi tự ghi khoản thu.
@@ -331,6 +345,7 @@ Cách chạy và độ phủ chung ở [testing.md](../testing.md).
 
 - `order-changes`: sửa đơn Đã thanh toán bớt hàng rồi ghi nhận hoàn phần dư, sửa đơn đã Bắt đầu làm (khóa sản phẩm), không đổi gì thì không ghi lịch sử, đơn Hoàn tất không có nút Sửa đơn, khiếu nại gửi bù (đơn 0 ₫, link hai chiều, nhãn trên bảng), khiếu nại hoàn một phần (bắt buộc chứng từ).
 - `workshop-cost`: ngày làm xong gợi ý theo công suất, cảnh báo vượt và nút dùng ngày còn chỗ, đổi ngày sang ngày đầy, giá vốn ước tính rồi chốt khi Bắt đầu làm.
+- `logic/duplicates`, `order-changes`, `e2e-be/order-duplicate`, `be/test/order-duplicate`: cảnh báo đơn giống trong 24 giờ, hủy do nhập trùng (tiền, Kho, lượt mã, các trường hợp chặn).
 - `logic/order-changes`: quy tắc sửa đơn, tính lại tiền, thu dư, mã giảm giá, đơn gửi bù, ghi khiếu nại, khoản hoàn một phần.
 - `payment-plans`: % cọc điền sẵn theo Cài đặt, sửa 30% thì tiền cọc và đơn lưu đúng; Trả sau không thu lúc đặt, Chờ xác nhận → Xác nhận đơn → Đã xác nhận, danh sách ghi Trả khi nhận hàng.
 - `orders-create`: tạo đơn cho khách có sẵn, khách mới, khách bị chặn; mã giảm giá; cọc; đã nhận tiền; mã đơn theo ngày; lịch sử; đóng khi đang nhập thì lưu nháp.

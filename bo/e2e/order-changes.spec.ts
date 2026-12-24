@@ -37,11 +37,14 @@ const modal = (page) => page.locator(".ant-modal-wrap:not([style*='none']) .ant-
 test.beforeEach(async ({ page, t }) => {
   void t;
   await page.goto("/");
-  await page.evaluate((list) => localStorage.setItem("bo-orders-v4", JSON.stringify(list)), [
-    seed("paid-full", {}),
-    seed("making", { status: "producing", history: [{ at: now, status: "producing", by: "x" }] }),
-    seed("done", { status: "completed", readyDate: inDays(-5), history: [{ at: now, status: "completed", by: "x" }] }),
-  ]);
+  await page.evaluate(
+    (list) => localStorage.setItem("bo-orders-v4", JSON.stringify(list)),
+    [
+      seed("paid-full", {}),
+      seed("making", { status: "producing", history: [{ at: now, status: "producing", by: "x" }] }),
+      seed("done", { status: "completed", readyDate: inDays(-5), history: [{ at: now, status: "completed", by: "x" }] }),
+    ],
+  );
 });
 
 test("Sửa đơn Đã thanh toán: bớt hàng thì báo thu dư, ghi nhận hoàn phần dư kèm chứng từ", async ({ page, t }) => {
@@ -96,12 +99,34 @@ test("Sửa đơn đã Bắt đầu làm: khóa sản phẩm, vẫn sửa đư�
 
 test("Không đổi gì thì không ghi lịch sử; đơn Hoàn tất không có nút Sửa đơn", async ({ page }) => {
   await page.goto("/orders?order=paid-full&edit=paid-full");
-  await drawer(page).getByRole("button", { name: /^Lưu thay đổi/ }).click();
+  await drawer(page)
+    .getByRole("button", { name: /^Lưu thay đổi/ })
+    .click();
   await expect(page.getByText("Không có thay đổi nào.")).toBeVisible();
   expect((await find(page, "paid-full")).history).toHaveLength(1);
   await page.goto("/orders?order=done");
   await expect(page.locator(".ant-drawer-open")).toContainText("Hoàn tất");
   await expect(page.getByRole("button", { name: "Sửa đơn" })).toHaveCount(0);
+});
+
+test("Hủy do nhập trùng: chọn sẵn đơn giống sản phẩm, đơn thành Đã hủy, khoản thu không tính, hết nút", async ({ page, t }) => {
+  await page.goto("/orders?order=done");
+  await page.getByRole("button", { name: "Hủy do nhập trùng" }).click();
+  const m = modal(page);
+  await expect(m).toContainText("Chỉ dùng khi thực tế chỉ làm và giao một lần");
+  await expect(m.getByRole("radio", { checked: true })).toHaveCount(1);
+  await expect(m.locator(".ant-radio-wrapper-checked")).toContainText("Giống sản phẩm");
+  await m.locator(".ant-radio-wrapper").filter({ hasText: "TPAIDFULL" }).click();
+  await t.shot("cancel-duplicate");
+  await m.getByRole("button", { name: "Hủy do nhập trùng" }).click();
+  await expect(page.getByText(/Đã hủy đơn TDONE do nhập trùng/)).toBeVisible();
+  const view = page.locator(".ant-drawer-open");
+  await expect(view).toContainText("Nhập trùng với đơn TPAIDFULL");
+  await expect(view.getByRole("button", { name: "Hủy do nhập trùng" })).toHaveCount(0);
+  const o = await find(page, "done");
+  expect(o).toMatchObject({ status: "cancelled", cancelOutcome: "returned" });
+  expect(o.payments.map((p) => p.status)).toEqual(["failed"]);
+  expect((await find(page, "paid-full")).status).toBe("paid");
 });
 
 test("Khiếu nại gửi bù: tạo đơn 0 ₫ liên kết đơn gốc, đi qua các bước làm", async ({ page, t }) => {

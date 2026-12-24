@@ -1,6 +1,7 @@
 // E2E 16 — 6 quyết định: công thức, giữ nguyên liệu, thu đủ khi hoàn tất, trả lượt mã, hoàn tiền kèm ảnh, giao hàng lỗi
 import { test } from "./support/harness.mjs";
 import fs from "node:fs";
+import path from "node:path";
 
 test("E2E 16 — 6 quyết định: công thức, giữ nguyên liệu, thu đủ khi hoàn tất, trả lượt mã, hoàn tiền kèm ảnh, giao hàng lỗi", async ({ t }) => {
   const base = t.base;
@@ -136,11 +137,12 @@ test("E2E 16 — 6 quyết định: công thức, giữ nguyên liệu, thu đ�
   await sleep(700);
   await modalBtn("Ghi nhận");
   ok("Refund: bắt buộc ảnh chứng từ", (await text(`${M} .ant-form-item-explain-error`)).join().includes("ảnh chứng từ"));
-  const png = "D:/candle-shop/bo/public/products/product-moon.jpg";
+  // Đường dẫn theo máy đang chạy (Windows / macOS / CI)
+  const png = path.resolve(import.meta.dirname, "../public/products/product-moon.jpg");
   await send("DOM.enable");
   const { root } = await send("DOM.getDocument", { depth: -1, pierce: true });
   const { nodeId } = await send("DOM.querySelector", { nodeId: root.nodeId, selector: ".ant-modal input[type=file]" });
-  await send("DOM.setFileInputFiles", { nodeId, files: [png.replace(/\//g, "\\")] });
+  await send("DOM.setFileInputFiles", { nodeId, files: [png] });
   await sleep(1500);
   await shot("d16-refund.png");
   await modalBtn("Ghi nhận");

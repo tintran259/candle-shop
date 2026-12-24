@@ -6,8 +6,24 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { AuthedRequest } from '../auth/auth.guard.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SettingsModule } from '../settings/settings.module.js';
-import { CancelDto, ComplaintDto, CreateOrderDto, EditOrderDto, NoteDto, OrderQuery, ReasonDto, RefundDto, RefundDueDto, ResendDto, ReturnDto, ScheduleDto, ShipDto } from './orders.dto.js';
+import {
+  CancelDto,
+  ComplaintDto,
+  CreateOrderDto,
+  DuplicateDto,
+  EditOrderDto,
+  NoteDto,
+  OrderQuery,
+  ReasonDto,
+  RefundDto,
+  RefundDueDto,
+  ResendDto,
+  ReturnDto,
+  ScheduleDto,
+  ShipDto,
+} from './orders.dto.js';
 import { OrderAfterService } from './order-after.service.js';
+import { OrderDuplicateService } from './order-duplicate.service.js';
 import { OrderEditService } from './order-edit.service.js';
 import { OrderFlowService } from './order-flow.service.js';
 import { ImportOrdersDto, OrderImportService } from './order-import.service.js';
@@ -26,6 +42,7 @@ export class OrdersController {
     private readonly flow: OrderFlowService,
     private readonly after: OrderAfterService,
     private readonly importer: OrderImportService,
+    private readonly duplicate: OrderDuplicateService,
     private readonly prisma: PrismaService,
   ) {}
 
@@ -143,6 +160,13 @@ export class OrdersController {
     return this.after.cancel(id, body, by(req));
   }
 
+  // Đơn Hoàn tất nhập trùng với đơn khác: hủy, không tính tiền, hoàn Kho
+  @Post(':id/cancel-duplicate')
+  @HttpCode(200)
+  cancelDuplicate(@Param('id') id: string, @Body() body: DuplicateDto, @Req() req: AuthedRequest) {
+    return this.duplicate.cancel(id, body.originalId, by(req));
+  }
+
   @Post(':id/refund')
   @HttpCode(200)
   recordRefund(@Param('id') id: string, @Body() body: RefundDto, @Req() req: AuthedRequest) {
@@ -183,6 +207,6 @@ export class StockHoldsController {
 @Module({
   imports: [SettingsModule],
   controllers: [OrdersController, StockHoldsController],
-  providers: [OrdersService, OrderEditService, OrderFlowService, OrderAfterService, OrderImportService],
+  providers: [OrdersService, OrderEditService, OrderFlowService, OrderAfterService, OrderImportService, OrderDuplicateService],
 })
 export class OrdersModule {}

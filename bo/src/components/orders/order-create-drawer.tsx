@@ -182,6 +182,7 @@ export function OrderCreateDrawer({ open, customerId, order, onClose, onCreated 
     discount,
     shortage,
     profile,
+    previous,
     shippingOptions,
     carriers,
     shippingFee,

@@ -1,8 +1,9 @@
-import { ArrowRightOutlined, CloseCircleOutlined, EditOutlined, InboxOutlined, MessageOutlined, RollbackOutlined, SendOutlined, WarningOutlined } from "@ant-design/icons";
+import { ArrowRightOutlined, CloseCircleOutlined, CopyOutlined, EditOutlined, InboxOutlined, MessageOutlined, RollbackOutlined, SendOutlined, WarningOutlined } from "@ant-design/icons";
 import { Alert, App, Button, Divider, Flex, Grid, Steps, Tag, Typography } from "antd";
 import dayjs from "dayjs";
 import { useState } from "react";
 import { Link } from "react-router";
+import { DuplicateModal } from "@/components/orders/duplicate-modal";
 import { ComplaintModal } from "@/components/orders/order-complaint";
 import { DeliveryFailModal, ReceiveBackModal, ResendModal, ShipModal } from "@/components/orders/order-delivery";
 import { consumeOrder } from "@/hooks/use-inventory";
@@ -13,6 +14,7 @@ import { useStockHold } from "@/hooks/use-stock-hold";
 import { unitLabel } from "@/lib/units";
 import { formatMoney, formatNumber } from "@/lib/format";
 import { needsCost } from "@/lib/costs";
+import { canCancelDuplicate } from "@/lib/orders/duplicates";
 import { orderEditable } from "@/lib/orders/edit";
 import { orderNeeds, shortages } from "@/lib/orders/materials";
 import { cancelOutcomeLabels, canCancel, deadline, isDeliveryIssue, nextActionOf, nextStatus, remaining, returnConditionLabels, statusMeta, statusOf, stepLabels } from "@/lib/orders/labels";
@@ -32,7 +34,7 @@ export function OrderProcess({ order, api, onCancel, onEdit }: Props) {
   const mobile = Grid.useBreakpoint().sm === false;
   const { settings } = useSettings();
   const { map, available, source } = useStockHold();
-  const [dialog, setDialog] = useState<"fail" | "back" | "resend" | "complaint" | "ship" | null>(null);
+  const [dialog, setDialog] = useState<"fail" | "back" | "resend" | "complaint" | "ship" | "duplicate" | null>(null);
   const meta = statusOf(order.status, order);
   const to = nextStatus(order.status);
   const action = nextActionOf(order);
@@ -134,6 +136,11 @@ export function OrderProcess({ order, api, onCancel, onEdit }: Props) {
             {order.status === "completed" && (
               <Button icon={<MessageOutlined />} onClick={() => setDialog("complaint")}>
                 Khiếu nại
+              </Button>
+            )}
+            {canCancelDuplicate(order) && (
+              <Button danger icon={<CopyOutlined />} onClick={() => setDialog("duplicate")}>
+                Hủy do nhập trùng
               </Button>
             )}
             {order.status === "shipping" && (
@@ -257,6 +264,7 @@ export function OrderProcess({ order, api, onCancel, onEdit }: Props) {
         }}
       />
       {dialog === "complaint" && <ComplaintModal open order={order} api={api} onClose={close} />}
+      {dialog === "duplicate" && <DuplicateModal order={order} onClose={close} />}
       <ShipModal
         open={dialog === "ship"}
         order={order}

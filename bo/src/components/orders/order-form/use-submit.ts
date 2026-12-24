@@ -1,5 +1,6 @@
 import type { FormInstance } from "antd";
 import { App } from "antd";
+import dayjs from "dayjs";
 import { useEffect, useRef, useState } from "react";
 import { guestProfile, type OrderFormValues } from "@/components/orders/order-form/model";
 import { staffName } from "@/lib/auth";
@@ -12,6 +13,7 @@ import type { Discount } from "@/lib/discounts/types";
 import { ApiError } from "@/lib/api";
 import { REMOTE } from "@/lib/data-mode";
 import { buildOrder, type DiscountResult } from "@/lib/orders/create";
+import { recentDuplicate } from "@/lib/orders/duplicates";
 import type { shortages } from "@/lib/orders/materials";
 import type { Order } from "@/lib/orders/types";
 import { toSupplies } from "@/lib/orders/supplies";
@@ -26,6 +28,8 @@ type Args = {
   discount: DiscountResult;
   shortage: ReturnType<typeof shortages>;
   profile?: Customer;
+  // Đơn trước của số điện thoại này — báo khi có thể nhập trùng
+  previous: Order[];
   shippingOptions: ShippingOption[];
   carriers: Carrier[];
   shippingFee: number;
@@ -156,11 +160,20 @@ export function useOrderSubmit(a: Args) {
     if (discount.error) return message.error(`Mã giảm giá: ${discount.error}`);
     if (a.shortage.length) return message.error(`Kho không đủ ${a.shortage.map(({ m }) => m.name).join(", ")} — giảm số lượng hoặc đổi cấu hình.`);
     if (editing) return void run(() => saveEdit(values), "Chưa lưu được thay đổi");
-    if (!profile?.blocked) return void send(values);
+    // Cần xác nhận: khách bị chặn, hoặc vừa có đơn y hệt (chỉ hỏi, không chặn — khách có thể đặt thêm thật)
+    const twin = recentDuplicate(a.previous, values.lines);
+    const warnings = [
+      profile?.blocked && { title: `${profile.name} đang bị chặn đặt hàng`, content: profile.blockReason ? `Lý do: ${profile.blockReason}` : "Vẫn tạo đơn cho khách này?" },
+      twin && {
+        title: `Có thể trùng với đơn ${twin.code}`,
+        content: `Khách này vừa có đơn giống hệt sản phẩm, đặt lúc ${dayjs(twin.createdAt).format("HH:mm DD/MM")}. Chỉ tạo tiếp nếu khách đặt thêm thật.`,
+      },
+    ].filter((w) => !!w);
+    if (!warnings.length) return void send(values);
     locked.current = true;
     modal.confirm({
-      title: `${profile.name} đang bị chặn đặt hàng`,
-      content: profile.blockReason ? `Lý do: ${profile.blockReason}` : "Vẫn tạo đơn cho khách này?",
+      title: warnings[0].title,
+      content: warnings.map((w, i) => (i ? `${w.title}. ${w.content}` : w.content)).join(" "),
       okText: "Vẫn tạo đơn",
       okButtonProps: { danger: true },
       cancelText: "Xem lại",
