@@ -36,6 +36,7 @@ export function ProductToolbar({ filters, onChange, counts, view, onViewChange, 
       onChange={(status) => set({ status })}
       aria-label="Trạng thái"
       block={mobile}
+      className="seg-tight"
       options={[
         { value: "all", label: `Tất cả · ${counts.all}` },
         { value: "active", label: `Đang bán · ${counts.active}` },

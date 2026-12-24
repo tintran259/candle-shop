@@ -35,5 +35,16 @@ export async function fillOrder(page: Page, phone: string) {
 export async function createOrder(page: Page, api: Api, phone: string) {
   await (await fillOrder(page, phone)).click();
   await expect.poll(async () => (await findOrder(api, phone))?.status, { timeout: 20_000 }).toBe("paid");
+  // Nháp của đơn vừa tạo được xóa ngay trên BE (trước khi test tải lại trang)
+  await expect
+    .poll(
+      () =>
+        api.get<{ values?: object }>("/admin/order-draft").then(
+          (d) => !!d?.values,
+          () => false,
+        ),
+      { timeout: 5000 },
+    )
+    .toBe(false);
   return (await findOrder(api, phone))!;
 }

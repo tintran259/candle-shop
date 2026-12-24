@@ -1,10 +1,11 @@
 // Giao diện web cấu hình ở BO (docs/pages/site-theme.md): danh sách giao diện, "Mặc định" luôn có (id `default`, không xóa được).
 // Mỗi giao diện có bản nháp (sửa thoải mái) + bản đã đăng (web dùng) riêng, như Thủ công. Mọi thao tác trả về cả danh sách
-import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Injectable, Module, NotFoundException, Param, Patch, Post, Put } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Delete, Get, HttpCode, Injectable, Module, NotFoundException, Param, Patch, Post, Put } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsNotEmpty, IsOptional, IsString, Matches, MaxLength, ValidateNested } from 'class-validator';
 import { randomUUID } from 'node:crypto';
+import { slugify } from '../common/text.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { WebRevalidate } from '../common/web-revalidate.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -105,15 +106,23 @@ export class SiteThemeService {
     return row;
   }
 
+  // Trùng tên (không phân biệt hoa thường, dấu): hai giao diện cùng tên dễ sửa / đăng nhầm
+  private async checkName(name: string, except?: string) {
+    const same = (await this.list()).find((t) => t.id !== except && slugify(t.name) === slugify(name));
+    if (same && slugify(name)) throw new ConflictException(`Đã có giao diện tên “${same.name}”.`);
+  }
+
   async create(dto: CreateThemeDto) {
     const id = dto.id ?? `theme-${randomUUID().slice(0, 8)}`;
     if (id === DEFAULT_THEME || (await this.prisma.siteTheme.findUnique({ where: { id } }))) throw new BadRequestException('Mã giao diện đã có.');
+    await this.checkName(dto.name);
     await this.prisma.siteTheme.create({ data: { id, name: dto.name.trim() } });
     return this.list();
   }
 
   async rename(id: string, dto: RenameThemeDto) {
     await this.find(id);
+    await this.checkName(dto.name, id);
     await this.prisma.siteTheme.update({ where: { id }, data: { name: dto.name.trim() } });
     return this.list();
   }

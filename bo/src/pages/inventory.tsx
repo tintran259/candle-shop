@@ -1,5 +1,5 @@
 import { PlusOutlined, ReloadOutlined, SwapOutlined } from "@ant-design/icons";
-import { App, Button, Card, Empty, Flex, Grid, Popconfirm, Typography } from "antd";
+import { Button, Card, Empty, Flex, Grid, Popconfirm, Typography } from "antd";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { InventoryToolbar } from "@/components/inventory/inventory-toolbar";
@@ -12,19 +12,21 @@ import { StatStrip, type PageStat } from "@/components/stat-strip";
 import { useInventory } from "@/hooks/use-inventory";
 import { useProducts } from "@/hooks/use-products";
 import { useStockHold } from "@/hooks/use-stock-hold";
+import { useSaving } from "@/hooks/use-saving";
 import { applyInventoryFilters, defaultInventoryFilters, matchStatus, statusOrder, type InventoryFilters, type InventoryStatus } from "@/lib/inventory/filters";
 import { lotTotal } from "@/lib/costs";
 import { formatMoneyShort } from "@/lib/format";
 import { materialLevel, materialUsage, movementLabels } from "@/lib/inventory/stock";
 import { useDrawerTarget, useOpenParam } from "@/lib/use-open-param";
 import { usePageQuery } from "@/lib/use-page-query";
+import { REMOTE } from "@/lib/data-mode";
 import { useTitle } from "@/lib/use-title";
 import { PriceListButton } from "@/components/price-list/price-list-button";
 
 // Kho nguyên liệu của xưởng: số tồn, ngưỡng cảnh báo, phiếu nhập/xuất/kiểm kê. Công thức sản phẩm / đơn chọn nguyên liệu ở đây.
 export function InventoryPage() {
   useTitle("Kho nguyên liệu");
-  const { message } = App.useApp();
+  const { saving, run } = useSaving();
   const api = useInventory();
   const { held } = useStockHold();
   const products = useProducts();
@@ -82,9 +84,11 @@ export function InventoryPage() {
           {!phone && <Typography.Text type="secondary">Tồn kho của xưởng — đơn hàng giữ và trừ Kho theo công thức của sản phẩm và nến theo yêu cầu.</Typography.Text>}
         </div>
         <Flex gap={8} wrap className="page-actions">
-          <Popconfirm title="Khôi phục dữ liệu mẫu?" description="Số tồn và lịch sử kho trên trình duyệt này sẽ mất." okText="Khôi phục" cancelText="Hủy" onConfirm={api.reset}>
-            <Button icon={<ReloadOutlined />}>Dữ liệu mẫu</Button>
-          </Popconfirm>
+          {!REMOTE && (
+            <Popconfirm title="Khôi phục dữ liệu mẫu?" description="Số tồn và lịch sử kho trên trình duyệt này sẽ mất." okText="Khôi phục" cancelText="Hủy" onConfirm={api.reset}>
+              <Button icon={<ReloadOutlined />}>Dữ liệu mẫu</Button>
+            </Popconfirm>
+          )}
           <PriceListButton />
           <div className="mobile-dock">
             <Button icon={<SwapOutlined />} onClick={() => setMoving({})}>
@@ -144,10 +148,10 @@ export function InventoryPage() {
         materials={materials}
         preset={moving ?? undefined}
         onCancel={() => setMoving(null)}
-        onSubmit={(v) => {
-          api.move(v.materialId, v.type, v.amount, v.note, v.type === "in" ? lotTotal(v.lot) : undefined);
-          message.success(`${movementLabels[v.type]}: ${materials.find((m) => m.id === v.materialId)?.name}`);
-          setMoving(null);
+        saving={saving}
+        onSubmit={async (v) => {
+          const name = materials.find((m) => m.id === v.materialId)?.name;
+          if (await run(() => api.move(v.materialId, v.type, v.amount, v.note, v.type === "in" ? lotTotal(v.lot) : undefined), `${movementLabels[v.type]}: ${name}`)) setMoving(null);
         }}
       />
     </Flex>

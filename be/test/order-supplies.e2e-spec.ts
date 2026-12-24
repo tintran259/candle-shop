@@ -205,4 +205,27 @@ describe('Vật dụng kèm đơn', () => {
       .expect(200);
     expect(await stock()).toBe(5);
   });
+
+  it('Bắt đầu làm không lấy phần đang giữ cho đơn xác nhận trước', async () => {
+    const create = async (quantity: number) =>
+      (
+        await t
+          .post('/api/admin/orders', order([{ materialId: 'box', quantity }]))
+          .expect(201)
+      ).body.order.id as string;
+    const first = await create(3);
+    const second = await create(2);
+    // Hộp hỏng 1 cái: còn 4, đơn trước giữ 3
+    await t.prisma.material.update({
+      where: { id: 'box' },
+      data: { stock: 4 },
+    });
+    const res = await t
+      .post(`/api/admin/orders/${second}/advance`)
+      .expect(409);
+    expect(res.body.message).toContain('đơn xác nhận trước');
+    expect(await stock()).toBe(4);
+    await t.post(`/api/admin/orders/${first}/advance`).expect(200);
+    expect(await stock()).toBe(1);
+  });
 });

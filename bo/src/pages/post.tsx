@@ -80,17 +80,22 @@ function PostEditor({ saved, posts }: { saved?: Post; posts: ReturnType<typeof u
       message.success(done);
       if (!saved) navigate(`/posts/${next.id}`, { replace: true });
     } catch (e) {
-      message.error(uploadError(e));
+      message.error(`Chưa lưu được: ${uploadError(e)}`);
     } finally {
       setBusy(false);
     }
   };
 
-  const remove = () => {
+  const remove = async () => {
     setBusy(true);
-    posts.remove(post.id);
-    message.success("Đã xóa bài viết.");
-    navigate("/posts");
+    try {
+      await posts.remove(post.id);
+      message.success("Đã xóa bài viết.");
+      navigate("/posts");
+    } catch (e) {
+      message.error(`Chưa xóa được: ${uploadError(e)}`);
+      setBusy(false);
+    }
   };
 
   return (

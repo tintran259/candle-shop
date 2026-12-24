@@ -1,7 +1,7 @@
 import { Alert, App, Flex, Form, Input, InputNumber, Modal, Radio, Typography } from "antd";
 import dayjs, { type Dayjs } from "dayjs";
-import { useState } from "react";
 import { ImageUpload } from "@/components/form/image-upload";
+import { useSaving } from "@/hooks/use-saving";
 import { FREE_FIRST } from "@/lib/crop";
 import { MoneyInput } from "@/components/money-input";
 import { ItemThumb } from "@/components/orders/order-view";
@@ -10,7 +10,7 @@ import type { OrdersApi } from "@/hooks/use-orders";
 import { useStockHold } from "@/hooks/use-stock-hold";
 import { useWorkshop } from "@/hooks/use-workshop";
 import { unitLabel } from "@/lib/units";
-import { uploadError, uploadImages } from "@/lib/image";
+import { uploadImages } from "@/lib/image";
 import { formatMoney, formatNumber } from "@/lib/format";
 import { buildReplacement, maxComplaintRefund, resolutionLabels } from "@/lib/orders/complaint";
 import { linesNeeds, shortages } from "@/lib/orders/materials";
@@ -52,46 +52,39 @@ export function ComplaintModal({ open, order, api, onClose }: Props) {
   );
   const maxRefund = maxComplaintRefund(order);
 
-  const [saving, setSaving] = useState(false);
+  const { saving, run } = useSaving();
 
   const finish = async (v: Values) => {
-    if (saving) return;
     if (v.resolution === "resend" && !candles) return message.error("Chọn ít nhất một cây để gửi bù.");
     if (v.resolution === "resend" && short.length) return message.error(`Kho không đủ ${short.map(({ m }) => m.name).join(", ")} để làm nến gửi bù.`);
-    // Ảnh mới chọn tải lên kho ảnh lúc bấm Ghi nhận
-    setSaving(true);
-    let images: string[], refundImages: string[];
-    try {
-      [images, refundImages] = await Promise.all([
+    const replacement = v.resolution === "resend" ? buildReplacement(order, picks, { readyDate: v.readyDate.format("YYYY-MM-DD"), reason: v.reason.trim(), by: staffName() }, api.orders) : undefined;
+    const work = async () => {
+      // Ảnh mới chọn tải lên kho ảnh lúc bấm Ghi nhận
+      const [images, refundImages] = await Promise.all([
         uploadImages(v.images, "orders", `Khiếu nại ${order.code}`),
         v.resolution === "refund" ? uploadImages(v.refundImages, "orders", `Hoàn tiền ${order.code}`) : Promise.resolve(v.refundImages ?? []),
       ]);
-    } catch (e) {
-      return message.error(uploadError(e));
-    } finally {
-      setSaving(false);
-    }
-    const replacement = v.resolution === "resend" ? buildReplacement(order, picks, { readyDate: v.readyDate.format("YYYY-MM-DD"), reason: v.reason.trim(), by: staffName() }, api.orders) : undefined;
-    const saved = api.complain(order.id, {
-      reason: v.reason,
-      images,
-      resolution: v.resolution,
-      refundAmount: v.resolution === "refund" ? Math.round(v.refundAmount ?? 0) : undefined,
-      refundImages,
-      refundNote: v.refundNote,
-      replacement,
-      picks,
-      readyDate: v.readyDate?.format("YYYY-MM-DD"),
-    });
-    if (!saved) return message.error("Bộ nhớ trình duyệt đã đầy — bớt ảnh rồi lưu lại.");
-    message.success(
+      await api.complain(order.id, {
+        reason: v.reason,
+        images,
+        resolution: v.resolution,
+        refundAmount: v.resolution === "refund" ? Math.round(v.refundAmount ?? 0) : undefined,
+        refundImages,
+        refundNote: v.refundNote,
+        replacement,
+        picks,
+        readyDate: v.readyDate?.format("YYYY-MM-DD"),
+      });
+    };
+    const saved = await run(
+      work,
       replacement
         ? `Đã ghi nhận khiếu nại, tạo đơn gửi bù ${replacement.code}`
         : v.resolution === "refund"
           ? `Đã ghi nhận khiếu nại, hoàn ${formatMoney(v.refundAmount ?? 0)}`
           : "Đã ghi nhận khiếu nại",
     );
-    onClose();
+    if (saved) onClose();
   };
 
   return (
@@ -100,7 +93,7 @@ export function ComplaintModal({ open, order, api, onClose }: Props) {
       title={`Khiếu nại đơn ${order.code}`}
       okText="Ghi nhận"
       cancelText="Quay lại"
-      onCancel={onClose}
+      onCancel={() => !saving && onClose()}
       onOk={() => form.submit()}
       okButtonProps={{ loading: saving }}
       destroyOnHidden
@@ -108,6 +101,7 @@ export function ComplaintModal({ open, order, api, onClose }: Props) {
     >
       <Form
         form={form}
+        disabled={saving}
         layout="vertical"
         initialValues={{
           resolution: "resend",

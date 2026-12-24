@@ -1,6 +1,7 @@
 import { Col, DatePicker, Flex, Form, Input, Modal, Row, Select, Tag } from "antd";
 import dayjs, { type Dayjs } from "dayjs";
 import type { TaxonomyApi } from "@/hooks/use-taxonomy";
+import { useSaving } from "@/hooks/use-saving";
 import { slugify } from "@/lib/slug";
 import { taxonomyColors, type Taxonomy, type TaxonomyKind } from "@/lib/products/taxonomy";
 
@@ -12,19 +13,20 @@ type Props = { open: boolean; item?: Taxonomy; api: TaxonomyApi; kind: TaxonomyK
 
 // Thêm/sửa danh mục hoặc concept. Id tạo từ tên lúc thêm và giữ nguyên khi đổi tên.
 export function TaxonomyModal({ open, item, api, kind, onClose }: Props) {
+  const { saving, run } = useSaving();
   const [form] = Form.useForm<Values>();
   const color = Form.useWatch("color", form) ?? "default";
   const vi = Form.useWatch("vi", form);
   // Mục đang có con thì không làm con của mục khác được (hai cấp)
   const hasChildren = !!item && api.items.some((c) => c.parentId === item.id);
 
-  const finish = (v: Values) => {
+  const finish = async (v: Values) => {
     let id = item?.id ?? (slugify(v.vi) || kind.fallbackId);
     if (!item) for (let i = 2; api.byId.has(id); i++) id = `${slugify(v.vi) || kind.fallbackId}-${i}`;
     const dates = kind.dates ? { startsOn: ymd(v.range?.[0]), endsOn: ymd(v.range?.[1]) } : {};
     const parent = kind.nested ? { parentId: v.parentId || null } : {};
-    api.save({ id, name: { vi: v.vi.trim(), en: v.en?.trim() || v.vi.trim() }, color: v.color, hidden: item?.hidden ?? false, ...dates, ...parent });
-    onClose();
+    const next = { id, name: { vi: v.vi.trim(), en: v.en?.trim() || v.vi.trim() }, color: v.color, hidden: item?.hidden ?? false, ...dates, ...parent };
+    if (await run(() => api.save(next), item ? `Đã lưu ${next.name.vi}` : `Đã thêm ${kind.noun} ${next.name.vi}`)) onClose();
   };
 
   return (
@@ -33,12 +35,14 @@ export function TaxonomyModal({ open, item, api, kind, onClose }: Props) {
       title={item ? `Sửa ${kind.noun}` : `Thêm ${kind.noun}`}
       okText={item ? "Lưu" : `Thêm ${kind.noun}`}
       cancelText="Hủy"
-      onCancel={onClose}
+      onCancel={() => !saving && onClose()}
       onOk={() => form.submit()}
+      confirmLoading={saving}
       destroyOnHidden
     >
       <Form
         form={form}
+        disabled={saving}
         layout="vertical"
         initialValues={{
           vi: item?.name.vi ?? "",

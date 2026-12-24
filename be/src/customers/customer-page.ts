@@ -12,6 +12,7 @@ import {
 } from 'class-validator';
 import { fold, phoneKey } from '../common/text.js';
 import type { Customer } from '../generated/prisma/client.js';
+import { vnDay } from '../orders/money.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 
 const SEGMENTS = ['vip', 'at-risk', 'returning', 'new', 'none'] as const;
@@ -114,8 +115,8 @@ export async function customerPage<D>(
   const buyers = rows.filter((r) => r.s.orderCount > 0);
   const summary = {
     customers: rows.length,
-    newIn30: rows.filter((r) => now - r.c.createdAt.getTime() <= 30 * DAY)
-      .length,
+    // Khách mới = đơn hợp lệ đầu tiên trong 30 ngày (giờ VN, gồm hôm nay) — cùng cách đếm với Tổng quan
+    newIn30: rows.filter((r) => r.s.firstOrderAt && vnDay(new Date(r.s.firstOrderAt)) >= vnDay(new Date(now - 29 * DAY))).length,
     buyers: buyers.length,
     returning: buyers.filter((r) => r.s.orderCount > 1).length,
     spentTotal: buyers.reduce((s, r) => s + r.s.spent, 0),

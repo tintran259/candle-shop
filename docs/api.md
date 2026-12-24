@@ -278,7 +278,7 @@ Trang Khách hàng: số liệu mua hàng tính từ đơn (gộp theo số đi�
 }
 ```
 
-Nhóm: VIP (đã chi từ 3 triệu hoặc từ 4 đơn) → Lâu chưa mua (hơn 60 ngày) → Khách quen (từ 2 đơn) → Khách mới; chưa có đơn hợp lệ = Chưa mua. `counts`, `summary`, `tags` tính trên mọi khách (không theo bộ lọc).
+Nhóm: VIP (đã chi từ 3 triệu hoặc từ 4 đơn) → Lâu chưa mua (hơn 60 ngày) → Khách quen (từ 2 đơn) → Khách mới; chưa có đơn hợp lệ = Chưa mua. `counts`, `summary`, `tags` tính trên mọi khách (không theo bộ lọc). `summary.newIn30`: khách có đơn hợp lệ đầu tiên trong 30 ngày gần đây (giờ VN).
 
 ### `GET /admin/customers/:id`
 
@@ -828,7 +828,7 @@ Mẫu nến hiện trên web. Không có số tồn thành phẩm: khách đặt
 | `build` | object? | Chỉ còn ở sản phẩm cũ (lựa chọn Thủ công). BO không gửi nữa — lưu lại sản phẩm thì bị bỏ; form dựng lại từ `recipe` |
 | `status` | `"active"` \| `"hidden"` | Đang bán / Tạm ẩn |
 | `isNew`, `isFeatured` | boolean | Nhãn Mới, Nổi bật |
-| `rating`, `reviewCount`, `sold` | number | Chỉ đọc |
+| `rating`, `reviewCount`, `sold` | number | Chỉ đọc. `sold` đếm từ đơn chưa hủy (không tính đơn gửi bù, nến theo yêu cầu) |
 | `createdAt`, `updatedAt` | string | ISO |
 
 ### `GET /admin/products`
@@ -1048,7 +1048,7 @@ Trang Đơn hàng: lọc / tìm / sắp xếp / phân trang ở BE, chỉ trả 
 | `status` | `all` (mặc định) hoặc một trạng thái đơn |
 | `payment` | `unpaid`, `later`, `deposit`, `paid`, `refunding`, `refunded` (cùng cách tính với BO: đã hoàn → chờ hoàn → tiền đã thu so với tổng) |
 | `from`, `to` | Ngày đặt `YYYY-MM-DD` theo giờ Việt Nam, gồm cả hai đầu |
-| `sort` | `newest` (mặc định), `ready-soon`, `total-desc` |
+| `sort` | `newest` (mặc định), `ready-soon` (chỉ đơn chưa làm xong, trừ khi có `status`), `total-desc` |
 | `page`, `limit` | Từ 1; `limit` mặc định 10, tối đa 5000 (Xuất Excel) |
 | `phone` | Đơn của một khách (so số điện thoại, bỏ ký tự không phải số) — hồ sơ khách, Tạo đơn, chi tiết đơn |
 | `discount` | Đơn dùng một mã giảm giá — Hiệu quả của mã |
@@ -1515,11 +1515,11 @@ Một giao diện:
 
 ### `POST /admin/site-themes`
 
-Body `{ "id"?: "theme-…", "name": "Giáng sinh 2026" }` (`id`: chữ thường, số, `-`; không gửi thì BE tạo). Giao diện mới chưa có nội dung. Lỗi 400: thiếu tên, mã đã có. **Trả về 201.**
+Body `{ "id"?: "theme-…", "name": "Giáng sinh 2026" }` (`id`: chữ thường, số, `-`; không gửi thì BE tạo). Giao diện mới chưa có nội dung. Lỗi 400: thiếu tên, mã đã có; 409: trùng tên giao diện khác. **Trả về 201.**
 
 ### `PATCH /admin/site-themes/:id`
 
-Body `{ "name": "…" }` — đổi tên (cả Mặc định). 404 nếu không có.
+Body `{ "name": "…" }` — đổi tên (cả Mặc định). 404 nếu không có; 409 nếu trùng tên giao diện khác.
 
 ### `DELETE /admin/site-themes/:id`
 

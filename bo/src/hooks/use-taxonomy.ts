@@ -10,7 +10,7 @@ export function createTaxonomy(key: string, path: string, fallback: Taxonomy[], 
 
   const save = (item: Taxonomy) => {
     const exists = store.get().some((c) => c.id === item.id);
-    return store.sync(upsert(item)(store.get()), async () => {
+    return store.commit(upsert(item), async () => {
       const { id, ...body } = item;
       const saved = await (exists ? api<Taxonomy>("PATCH", `${path}/${id}`, body) : api<Taxonomy>("POST", path, { id, ...body }));
       return upsert(saved);
@@ -37,12 +37,12 @@ export function createTaxonomy(key: string, path: string, fallback: Taxonomy[], 
     });
   };
 
-  const remove = (id: string) => {
-    onRemove?.(id);
-    return store.sync(
-      store.get().filter((c) => c.id !== id),
+  const remove = async (id: string) => {
+    await store.commit(
+      (list) => list.filter((c) => c.id !== id),
       () => api("DELETE", `${path}/${id}`),
     );
+    onRemove?.(id);
   };
   const reset = () => store.set(null);
 

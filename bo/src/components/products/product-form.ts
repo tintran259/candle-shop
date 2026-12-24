@@ -78,6 +78,8 @@ export function fromCancelled(item: CancelledProduct, products: Product[], recip
     price: item.price,
     images: item.images,
     formula: formulaOf(recipe, map),
+    // Chỉ có vài cây còn lại: để Tạm ẩn, xem lại rồi mới bật bán
+    active: false,
   };
 }
 

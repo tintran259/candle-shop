@@ -65,12 +65,17 @@ test("Sản phẩm: Tự do kéo cạnh đổi tỉ lệ; chỉnh lại trong c�
   await page.goto("/products?edit=moon-morning");
   const d = drawer(page);
   await d.locator("input[type=file]").setInputFiles({ name: "anh-ngang.jpg", mimeType: "image/jpeg", buffer: PHOTO });
+  await expect(d.locator(".image-tile img").nth(1)).toBeVisible();
+  const before = await d.locator(".image-tile img").nth(1).getAttribute("src");
   await d.getByRole("button", { name: "Chỉnh ảnh 2" }).click();
   const modal = page.getByRole("dialog", { name: "Chỉnh ảnh" });
   await modal.getByText("Tự do", { exact: true }).click();
   // Kéo cạnh phải vào trong: ảnh hẹp lại, cao giữ nguyên
   await drag(page, "Kéo cạnh phải", -120, 0);
   await modal.getByRole("button", { name: "Áp dụng" }).click();
+  // Ảnh thay sau khi popup đóng: đợi rồi mới đọc
+  await expect(modal).toBeHidden();
+  await expect(d.locator(".image-tile img").nth(1)).not.toHaveAttribute("src", before!);
   const first = await d.locator(".image-tile img").nth(1).getAttribute("src");
 
   // Mở lại: nhớ tỉ lệ đã chọn; Hủy thì ảnh không đổi

@@ -70,9 +70,32 @@ test.describe("Bước tiếp theo, hủy được, hạn làm xong", () => {
 
 test.describe("Bộ lọc danh sách đơn", () => {
   const list = [
-    order({ code: "SC261101001", status: "pending", createdAt: today.subtract(2, "day").toISOString(), customer: { name: "Nguyễn Ánh", phone: "0912 345 678" }, total: 500_000, readyDate: "2026-11-09" } as never),
-    order({ code: "SC261102002", status: "paid", createdAt: today.subtract(1, "day").toISOString(), customer: { name: "Trần Bình", phone: "0987 654 321" }, payments: [pay(400_000)], total: 800_000, readyDate: "2026-11-05" } as never),
-    order({ code: "SC261103003", status: "completed", createdAt: today.toISOString(), customer: { name: "Lê Cường", phone: "0903 112 233" }, payments: [pay(2_000_000)], total: 2_000_000, readyDate: "2026-11-04" } as never),
+    order({
+      code: "SC261101001",
+      status: "pending",
+      createdAt: today.subtract(2, "day").toISOString(),
+      customer: { name: "Nguyễn Ánh", phone: "0912 345 678" },
+      total: 500_000,
+      readyDate: "2026-11-09",
+    } as never),
+    order({
+      code: "SC261102002",
+      status: "paid",
+      createdAt: today.subtract(1, "day").toISOString(),
+      customer: { name: "Trần Bình", phone: "0987 654 321" },
+      payments: [pay(400_000)],
+      total: 800_000,
+      readyDate: "2026-11-05",
+    } as never),
+    order({
+      code: "SC261103003",
+      status: "completed",
+      createdAt: today.toISOString(),
+      customer: { name: "Lê Cường", phone: "0903 112 233" },
+      payments: [pay(2_000_000)],
+      total: 2_000_000,
+      readyDate: "2026-11-04",
+    } as never),
   ];
   const run = (over: Partial<OrderFilters>) => applyOrderFilters(list, { ...defaultOrderFilters, ...over }).map((o) => o.code);
 
@@ -93,7 +116,7 @@ test.describe("Bộ lọc danh sách đơn", () => {
   });
   test("3 cách sắp xếp", () => {
     expect(run({ sort: "newest" })).toEqual(["SC261103003", "SC261102002", "SC261101001"]);
-    expect(run({ sort: "ready-soon" })).toEqual(["SC261103003", "SC261102002", "SC261101001"]);
+    expect(run({ sort: "ready-soon" })).toEqual(["SC261102002", "SC261101001"]);
     expect(run({ sort: "total-desc" })).toEqual(["SC261103003", "SC261102002", "SC261101001"]);
     // Tổng cao nhất không phụ thuộc ngày đặt
     expect(applyOrderFilters([...list].reverse(), { ...defaultOrderFilters, sort: "total-desc" }).map((o) => o.total)).toEqual([2_000_000, 800_000, 500_000]);

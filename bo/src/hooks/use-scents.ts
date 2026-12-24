@@ -10,21 +10,24 @@ const store = createLocalStore<Scent[]>("bo-scents-v1", REMOTE ? [] : mockScents
 
 const sorted = (list: Scent[]) => [...list].sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "vi"));
 
-// Ảnh mới chọn tải lên Cloudinary trước (lỗi thì ném ra, drawer giữ nguyên). Trùng đường dẫn / tinh dầu đã xóa: BE từ chối, BO báo lỗi và tải lại
+// Ảnh mới chọn tải lên Cloudinary trước (lỗi thì ném ra, drawer giữ nguyên). Trùng đường dẫn / tinh dầu đã xóa: BE từ chối, drawer giữ nguyên
 const save = async (scent: Scent) => {
   const [image] = scent.image ? await uploadImages([scent.image], "site", `Mùi hương ${scent.name}`) : [undefined];
   const next: Scent = { ...scent, image, slug: scentSlug(scent), updatedAt: new Date().toISOString() };
   const exists = store.get().some((x) => x.id === scent.id);
-  store.sync(sorted(upsert(next, true)(store.get())), async () => {
-    const saved = await api<Scent>(exists ? "PUT" : "POST", exists ? `/admin/scents/${scent.id}` : "/admin/scents", next);
-    return (list: Scent[]) => sorted(upsert(saved, true)(list));
-  });
+  await store.commit(
+    (list) => sorted(upsert(next, true)(list)),
+    async () => {
+      const saved = await api<Scent>(exists ? "PUT" : "POST", exists ? `/admin/scents/${scent.id}` : "/admin/scents", next);
+      return (list: Scent[]) => sorted(upsert(saved, true)(list));
+    },
+  );
   return next;
 };
 
 const remove = (id: string) =>
-  store.sync(
-    store.get().filter((x) => x.id !== id),
+  store.commit(
+    (list) => list.filter((x) => x.id !== id),
     () => api("DELETE", `/admin/scents/${id}`),
   );
 

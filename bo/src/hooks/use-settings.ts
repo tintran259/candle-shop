@@ -16,10 +16,13 @@ const store = createLocalStore<ShopSettings>(
 export const getSettings = () => store.get();
 
 const save = (settings: ShopSettings) =>
-  store.sync(settings, async () => {
-    const saved = await api<ShopSettings>("PUT", "/admin/settings", settings);
-    return () => ({ ...defaultSettings, ...saved });
-  });
+  store.commit(
+    () => settings,
+    async () => {
+      const saved = await api<ShopSettings>("PUT", "/admin/settings", settings);
+      return () => ({ ...defaultSettings, ...saved });
+    },
+  );
 
 export function useSettings() {
   const { data: settings, loading } = useLocalStore(store);

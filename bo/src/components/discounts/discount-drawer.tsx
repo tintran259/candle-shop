@@ -4,10 +4,12 @@ import { DrawerFooter, DrawerStatus } from "@/components/drawer-footer";
 import dayjs from "dayjs";
 import { useDeferredValue, useState } from "react";
 import { fromFormValues, toFormValues, type DiscountFormValues } from "@/components/discounts/discount-form";
+import { RiskAlert } from "@/components/discounts/risk-alert";
 import { DiscountTicket } from "@/components/discounts/discount-ticket";
 import { FormSection, SwitchField } from "@/components/form/form-section";
 import { MoneyInput } from "@/components/money-input";
 import { DrawerFormSkeleton } from "@/components/skeletons";
+import { useSaving } from "@/hooks/use-saving";
 import { useCustomers } from "@/hooks/use-customers";
 import type { DiscountsApi } from "@/hooks/use-discounts";
 import { normalizeCode, randomCode, scopeLabels, typeLabels } from "@/lib/discounts/labels";
@@ -26,7 +28,8 @@ const options = <K extends string>(labels: Record<K, string>) => (Object.keys(la
 // Drawer tạo/sửa mã: phiếu xem trước cập nhật theo form, các khối Mã → Ưu đãi → Điều kiện → Thời gian & giới hạn
 export function DiscountDrawer({ open, discount, api, presetCustomerId, onClose }: Props) {
   const { customers } = useCustomers();
-  const { message, modal } = App.useApp();
+  const { modal } = App.useApp();
+  const { saving, run } = useSaving();
   const screens = Grid.useBreakpoint();
   // Drawer trượt ra ngay với khung xương; form (nặng) mount ngay sau ở chế độ ưu tiên thấp để không chặn hiệu ứng
   const ready = useDeferredValue(true, false);
@@ -38,6 +41,7 @@ export function DiscountDrawer({ open, discount, api, presetCustomerId, onClose 
   const preview = values?.type ? fromFormValues(values, discount) : undefined;
 
   const requestClose = () => {
+    if (saving) return;
     if (!dirty) return onClose();
     modal.confirm({
       title: "Bỏ các thay đổi chưa lưu?",
@@ -48,14 +52,12 @@ export function DiscountDrawer({ open, discount, api, presetCustomerId, onClose 
     });
   };
 
-  const finish = (v: DiscountFormValues) => {
+  const finish = async (v: DiscountFormValues) => {
     const next = fromFormValues(v, discount);
     if (api.discounts.some((x) => x.code === next.code && x.id !== discount?.id)) {
       return form.setFields([{ name: "code", errors: ["Mã này đã tồn tại."] }]);
     }
-    api.save(next);
-    message.success(discount ? `Đã lưu mã ${next.code}` : `Đã tạo mã ${next.code}`);
-    onClose();
+    if (await run(() => api.save(next), discount ? `Đã lưu mã ${next.code}` : `Đã tạo mã ${next.code}`)) onClose();
   };
 
   return (
@@ -78,10 +80,8 @@ export function DiscountDrawer({ open, discount, api, presetCustomerId, onClose 
                   okText="Xóa"
                   okButtonProps={{ danger: true }}
                   cancelText="Hủy"
-                  onConfirm={() => {
-                    api.remove(discount.id);
-                    message.success(`Đã xóa mã ${discount.code}`);
-                    onClose();
+                  onConfirm={async () => {
+                    if (await run(() => api.remove(discount.id), `Đã xóa mã ${discount.code}`)) onClose();
                   }}
                 >
                   <Button danger type="text" icon={<DeleteOutlined />}>
@@ -93,7 +93,7 @@ export function DiscountDrawer({ open, discount, api, presetCustomerId, onClose 
           }
           secondary={<Button onClick={requestClose}>Hủy</Button>}
           primary={
-            <Button type="primary" onClick={() => form.submit()}>
+            <Button type="primary" loading={saving} onClick={() => form.submit()}>
               {discount ? "Lưu thay đổi" : "Tạo mã"}
             </Button>
           }
@@ -103,6 +103,7 @@ export function DiscountDrawer({ open, discount, api, presetCustomerId, onClose 
       {ready ? (
         <Form
           form={form}
+          disabled={saving}
           layout="vertical"
           initialValues={toFormValues(discount, presetCustomerId)}
           onFinish={finish}
@@ -111,6 +112,7 @@ export function DiscountDrawer({ open, discount, api, presetCustomerId, onClose 
         >
           <Flex vertical gap={16}>
             {preview && <DiscountTicket discount={preview} />}
+            {preview && <RiskAlert discount={preview} />}
 
             <FormSection title="Mã & mô tả" description="Khách gõ mã ở bước thanh toán — không phân biệt chữ hoa, thường.">
               <Form.Item

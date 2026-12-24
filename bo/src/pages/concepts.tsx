@@ -6,6 +6,7 @@ import { TaxonomyTable } from "@/components/products/taxonomy-table";
 import { CategoriesSkeleton } from "@/components/skeletons";
 import { useConcepts } from "@/hooks/use-concepts";
 import { useProducts } from "@/hooks/use-products";
+import { useSaving } from "@/hooks/use-saving";
 import { REMOTE } from "@/lib/data-mode";
 import { missingPresets } from "@/lib/products/concept-presets";
 import { conceptKind, rangeText } from "@/lib/products/concepts";
@@ -17,6 +18,7 @@ import { PageHeader } from "@/components/page-header";
 export function ConceptsPage() {
   useTitle("Concept");
   const api = useConcepts();
+  const { run } = useSaving();
   const { products, loading } = useProducts();
   // null = đóng, "new" = thêm, còn lại là id đang sửa
   const [editing, setEditing] = useState<string | null>(null);
@@ -54,7 +56,7 @@ export function ConceptsPage() {
                 }
                 okText="Thêm"
                 cancelText="Hủy"
-                onConfirm={() => presets.forEach((c) => api.save(c))}
+                onConfirm={() => run(() => Promise.all(presets.map((c) => api.save(c))), `Đã thêm ${presets.length} concept`)}
               >
                 <Button icon={<GiftOutlined />}>Tạo nhanh concept lễ</Button>
               </Popconfirm>

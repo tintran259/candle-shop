@@ -191,6 +191,33 @@
   color: rgba(0, 0, 0, 0.55);
 }
 
+/* Thanh chọn nhiều mục trên điện thoại hẹp: bớt lề + chữ nhỏ hơn để không cắt mất chữ / số lượng */
+@media (max-width: 575px) {
+  .seg-tight.ant-segmented.ant-segmented-block .ant-segmented-item {
+    /* Chia bề ngang theo độ dài chữ, không chia đều */
+    flex: 1 1 auto;
+  }
+  .seg-tight .ant-segmented-item-label {
+    padding-inline: 4px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 380px) {
+  .seg-tight .ant-segmented-item-label {
+    padding-inline: 2px;
+    font-size: 12px;
+  }
+}
+
+/* Thẻ số liệu: số tiền dài thu nhỏ theo bề ngang thẻ, không tràn ra ngoài */
+.stat-fit {
+  container-type: inline-size;
+}
+.stat-fit .ant-statistic-content-value {
+  font-size: clamp(16px, 17cqi, 1em);
+  white-space: nowrap;
+}
+
 /* Đơn hàng gần đây trên điện thoại: mỗi đơn hai dòng, bấm cả dòng */
 .recent-order {
   display: grid;
@@ -201,6 +228,11 @@
   padding: 10px 4px;
   border-bottom: 1px solid #f0f0f0;
   color: inherit;
+}
+/* Cột phải (tổng tiền, trạng thái) thẳng mép phải — nhãn trạng thái dài hay ngắn thì số tiền vẫn thẳng hàng */
+.recent-order > :nth-child(even) {
+  justify-self: end;
+  margin-inline-end: 0;
 }
 .recent-order:last-child {
   border-bottom: 0;

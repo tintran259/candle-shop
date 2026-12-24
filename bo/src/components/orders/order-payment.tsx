@@ -52,11 +52,11 @@ function Figure({ label, value, note, tone, icon }: { label: string; value: numb
     neutral: { bg: "#f6f6f3", fg: "#454545" },
   }[tone];
   return (
-    <Flex vertical gap={4} style={{ flex: 1, minWidth: 0, background: palette.bg, borderRadius: 14, padding: "12px 14px" }}>
+    <Flex vertical gap={4} style={{ flex: 1, minWidth: 0, containerType: "inline-size", background: palette.bg, borderRadius: 14, padding: "12px 14px" }}>
       <Typography.Text style={{ fontSize: 13, color: palette.fg, fontWeight: 500 }}>
         {icon} {label}
       </Typography.Text>
-      <span className="big-number" style={{ fontSize: 22, lineHeight: 1.2 }}>
+      <span className="big-number" style={{ fontSize: "clamp(14px, 15cqi, 22px)", lineHeight: 1.2, whiteSpace: "nowrap" }}>
         {formatMoney(value)}
       </span>
       <Typography.Text type="secondary" style={{ fontSize: 12 }}>
@@ -193,7 +193,7 @@ export function PaymentSection({ order, api }: { order: Order; api: OrdersApi })
                 </Flex>
               )}
             </Flex>
-            <Flex vertical align="flex-end" gap={2}>
+            <Flex vertical align="flex-end" gap={2} style={{ flexShrink: 0 }}>
               <Typography.Text strong className="tabular">
                 {formatMoney(p.amount)}
               </Typography.Text>

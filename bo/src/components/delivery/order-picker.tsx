@@ -1,6 +1,7 @@
 import { AimOutlined, CheckCircleFilled, EnvironmentOutlined, ExclamationCircleOutlined, LoadingOutlined } from "@ant-design/icons";
 import { Button, Checkbox, Empty, Flex, Select, Tag, Typography } from "antd";
 import { Link } from "react-router";
+import { ManualGeo } from "@/components/delivery/manual-geo";
 import { ItemStack } from "@/components/orders/order-view";
 import { formatDate, formatMoney } from "@/lib/format";
 import { geoFresh } from "@/lib/delivery/types";
@@ -20,17 +21,22 @@ type Props = {
   locating: Set<string>;
   // Không tìm thấy trên bản đồ
   missing: Set<string>;
+  // Không gọi được dịch vụ bản đồ (mạng / máy chủ)
+  failed: Set<string>;
   // Số lần giao tối đa (Cài đặt) — đơn giao lại hiện "đã giao hỏng n/max"
   maxAttempts: number;
   onLocate: (o: Order) => void;
 };
 
-function GeoState({ o, locating, missing, onLocate }: { o: Order } & Pick<Props, "locating" | "missing" | "onLocate">) {
+function GeoState({ o, locating, missing, failed, onLocate }: { o: Order } & Pick<Props, "locating" | "missing" | "failed" | "onLocate">) {
   if (geoFresh(o.shippingGeo, o.shippingAddress) && o.shippingGeo.approx && o.shippingGeo.source === "auto")
     return (
-      <Typography.Text type="warning" style={{ fontSize: 13 }}>
-        <ExclamationCircleOutlined /> Vị trí gần đúng (chưa đúng số nhà) — thứ tự giao có thể lệch một chút
-      </Typography.Text>
+      <Flex gap={8} align="center" wrap>
+        <Typography.Text type="warning" style={{ fontSize: 13 }}>
+          <ExclamationCircleOutlined /> Vị trí gần đúng (chưa đúng số nhà) — thứ tự giao có thể lệch một chút
+        </Typography.Text>
+        <ManualGeo order={o} />
+      </Flex>
     );
   if (geoFresh(o.shippingGeo, o.shippingAddress))
     return (
@@ -46,17 +52,25 @@ function GeoState({ o, locating, missing, onLocate }: { o: Order } & Pick<Props,
     );
   return (
     <Flex gap={8} align="center" wrap>
-      <Typography.Text type={missing.has(o.id) ? "danger" : "warning"} style={{ fontSize: 13 }}>
-        <ExclamationCircleOutlined /> {missing.has(o.id) ? "Không tìm thấy trên bản đồ — sửa địa chỉ đơn" : o.shippingGeo ? "Địa chỉ đã sửa, cần tìm lại vị trí" : "Chưa có vị trí"}
+      <Typography.Text type={missing.has(o.id) || failed.has(o.id) ? "danger" : "warning"} style={{ fontSize: 13 }}>
+        <ExclamationCircleOutlined />{" "}
+        {failed.has(o.id)
+          ? "Không gọi được bản đồ — thử lại hoặc nhập vị trí"
+          : missing.has(o.id)
+            ? "Không tìm thấy trên bản đồ — sửa địa chỉ đơn hoặc nhập vị trí"
+            : o.shippingGeo
+              ? "Địa chỉ đã sửa, cần tìm lại vị trí"
+              : "Chưa có vị trí"}
       </Typography.Text>
       <Button size="small" icon={<AimOutlined />} loading={locating.has(o.id)} onClick={() => onLocate(o)}>
         Tìm vị trí
       </Button>
+      <ManualGeo order={o} />
     </Flex>
   );
 }
 
-export function OrderPicker({ orders, day, onDay, selected, onSelect, planned, locating, missing, maxAttempts, onLocate }: Props) {
+export function OrderPicker({ orders, day, onDay, selected, onSelect, planned, locating, missing, failed, maxAttempts, onLocate }: Props) {
   const days = [...new Set(orders.map((o) => o.readyDate))].sort();
   const shown = day ? orders.filter((o) => o.readyDate === day) : orders;
   const picked = shown.filter((o) => selected.has(o.id)).length;
@@ -133,7 +147,7 @@ export function OrderPicker({ orders, day, onDay, selected, onSelect, planned, l
             <Typography.Text type="secondary" style={{ fontSize: 13 }}>
               <EnvironmentOutlined /> {o.shippingAddress || "Chưa có địa chỉ"} · làm xong {formatDate(o.readyDate)}
             </Typography.Text>
-            {o.shippingAddress && <GeoState o={o} locating={locating} missing={missing} onLocate={onLocate} />}
+            {o.shippingAddress && <GeoState o={o} locating={locating} missing={missing} failed={failed} onLocate={onLocate} />}
           </Flex>
         </Flex>
       ))}

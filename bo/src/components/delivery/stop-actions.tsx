@@ -7,6 +7,7 @@ import { telLink } from "@/lib/delivery/links";
 import { formatMoney } from "@/lib/format";
 import { remaining, statusOf } from "@/lib/orders/labels";
 import type { Order } from "@/lib/orders/types";
+import { afterSave } from "@/lib/local-store";
 
 // Thông tin + nút của một đơn trong danh sách giao (lộ trình vừa lập và chuyến đang giao — docs/pages/delivery.md#đi-giao):
 // trạng thái đơn, Đã trả đủ / Cần thu …, số lần đã giao hỏng, ghi chú của khách; Google Maps, Gọi khách, Đã giao,
@@ -25,7 +26,7 @@ export function StopActions({ order: o, carrier, onFail }: { order: Order; carri
     if (o.status === "ready") ship(o.id, { carrierId: "self", carrier, at: new Date().toISOString() });
     if (o.status === "delivery_failed") redeliver(o.id);
     advance(o.id);
-    message.success(`Đơn ${o.code}: Hoàn tất${due ? ` · đã thu ${formatMoney(due)}` : ""}`);
+    afterSave(() => message.success(`Đơn ${o.code}: Hoàn tất${due ? ` · đã thu ${formatMoney(due)}` : ""}`));
   };
   // Hộp xác nhận giữa màn hình (Popconfirm bị lệch / tràn mép trên điện thoại)
   const confirm = () =>
@@ -39,7 +40,7 @@ export function StopActions({ order: o, carrier, onFail }: { order: Order; carri
     });
   const again = () => {
     redeliver(o.id);
-    message.info(`Đơn ${o.code}: giao lại lần ${attempts + 1} — Đang giao.`);
+    afterSave(() => message.info(`Đơn ${o.code}: giao lại lần ${attempts + 1} — Đang giao.`));
   };
 
   // Đã giao chỉ là nút chính khi đang đi giao (onFail); ở lộ trình vừa lập nút chính là Bắt đầu giao

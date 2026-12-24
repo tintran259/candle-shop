@@ -16,14 +16,22 @@ const store = createLocalStore<ColorMixData>("bo-color-mix-v1", defaultColorMix(
 // Gửi bản mới nhất lúc tới lượt (không phải bản lúc sửa). Còn thay đổi chờ gửi thì gửi ngay khi rời tab / đóng trang
 let timer: ReturnType<typeof setTimeout> | undefined;
 let dirty = false;
+// Người gọi đang đợi bản vừa sửa lưu xong (vd thêm mẫu kiểm chứng)
+let waiting: ((ok: boolean) => void)[] = [];
 const flush = () => {
   clearTimeout(timer);
   timer = undefined;
   if (!dirty) return false;
   dirty = false;
+  const done = waiting;
+  waiting = [];
   void enqueue(
-    () => api("PUT", "/admin/color-mix", { data: store.get() }),
+    async () => {
+      await api("PUT", "/admin/color-mix", { data: store.get() });
+      done.forEach((f) => f(true));
+    },
     (e) => {
+      done.forEach((f) => f(false));
       if (!(e instanceof ApiError && e.status === 401)) notifyError(`Chưa lưu được dữ liệu pha màu: ${e instanceof Error ? e.message : "thử lại"}`);
       return store.reload();
     },
@@ -46,7 +54,17 @@ const save = (data: ColorMixData) => {
   const ok = store.set(data);
   if (!ok) notifyError("Trình duyệt hết chỗ lưu, chưa lưu được dữ liệu pha màu.");
   if (store.online) push();
+  return ok;
 };
+
+// Gửi ngay bản vừa sửa, trả true khi BE đã nhận (lỗi thì đã báo và tải lại)
+const saveNow = (ok: boolean) =>
+  !ok || !store.online
+    ? Promise.resolve(ok)
+    : new Promise<boolean>((resolve) => {
+        waiting.push(resolve);
+        flush();
+      });
 
 // Bộ Kết hợp chỉ ghép lại khi hai bộ hoặc mẫu kiểm chứng kết hợp đổi (lưu thông số Pha màu thì không) — dùng chung một đối tượng cho mọi nơi
 // nên giữ được kết quả đã tính (solveMixCached nhớ theo đối tượng bộ)
@@ -71,7 +89,7 @@ export function useColorMix(view: MixView) {
       const current = store.get();
       if (view === "combo") return save({ ...current, comboChecks: fn(comboSet(current)).checks });
       const next = fn(current.sets[view]);
-      save({ ...current, sets: { ...current.sets, [view]: touch ? { ...next, demo: false } : next } });
+      return save({ ...current, sets: { ...current.sets, [view]: touch ? { ...next, demo: false } : next } });
     };
     // Thông số tab Pha màu (nước, độ chính xác cân, tổng màu tối đa) — nhớ riêng từng loại; undefined = bỏ (vd nước quay về theo mẫu)
     const savePrefs = (patch: MixPrefs) => {
@@ -80,6 +98,8 @@ export function useColorMix(view: MixView) {
       for (const k of Object.keys(next) as (keyof MixPrefs)[]) if (next[k] === undefined) delete next[k];
       save({ ...current, prefs: { ...current.prefs, [view]: next } });
     };
-    return { set, sets, data, loading, update, prefs: data.prefs?.[view] ?? {}, savePrefs };
+    // Thêm mẫu kiểm chứng: chờ lưu xong mới báo
+    const addCheck = (c: MixCheck) => saveNow(update((s) => ({ ...s, checks: [...s.checks, c] }), false));
+    return { set, sets, data, loading, update, addCheck, prefs: data.prefs?.[view] ?? {}, savePrefs };
   }, [set, sets, data, loading, view]);
 }

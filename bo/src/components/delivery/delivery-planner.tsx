@@ -1,10 +1,11 @@
 import { CarOutlined, NodeIndexOutlined, SaveOutlined } from "@ant-design/icons";
 import { Alert, App, Button, Card, Col, Flex, Grid, Radio, Row, Statistic, Switch, theme, Typography } from "antd";
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { OrderPicker } from "@/components/delivery/order-picker";
 import { StopActions } from "@/components/delivery/stop-actions";
 import { StopList } from "@/components/delivery/stop-list";
-import { locateOrder, startTrip, useDeliveryTrips } from "@/hooks/use-delivery";
+import { startTrip, useDeliveryTrips } from "@/hooks/use-delivery";
+import { useLocate } from "@/hooks/use-locate";
 import { useOrders } from "@/hooks/use-orders";
 import { useSettings } from "@/hooks/use-settings";
 import { formatDistance, formatDuration } from "@/lib/delivery/distance";
@@ -12,6 +13,7 @@ import { loadDraft, saveDraft } from "@/lib/delivery/draft";
 import { currentPosition, geocode } from "@/lib/delivery/geo";
 import { newTripId, planTrip, type Plan } from "@/lib/delivery/plan";
 import { geoFresh, isSelfDelivery, MAX_STOPS, type Point, type Trip, type TripStart } from "@/lib/delivery/types";
+import { afterSave } from "@/lib/local-store";
 
 // Lập chuyến mới (docs/pages/delivery.md): chọn đơn → điểm xuất phát → quay về hay không → Lập lộ trình (thứ tự ngắn nhất) → Lưu / Bắt đầu giao.
 // Lựa chọn + lộ trình vừa lập giữ trong bản nháp trên máy (lib/delivery/draft.ts) tới khi Bắt đầu giao / Lưu chuyến.
@@ -39,8 +41,7 @@ export function DeliveryPlanner({ carrier }: { carrier: string }) {
   const [draft] = useState(() => loadDraft((id) => byId.has(id)));
   const [day, setDay] = useState<string | undefined>(draft.day);
   const [selected, setSelected] = useState<Set<string>>(() => new Set(draft.selected));
-  const [locating, setLocating] = useState<Set<string>>(new Set());
-  const [missing, setMissing] = useState<Set<string>>(new Set());
+  const { locating, missing, failed, locate, tryLocate } = useLocate(candidates);
   const [mode, setMode] = useState(draft.mode);
   const [here, setHere] = useState<Point | undefined>(draft.here);
   const [roundTrip, setRoundTrip] = useState(draft.roundTrip);
@@ -55,50 +56,6 @@ export function DeliveryPlanner({ carrier }: { carrier: string }) {
   const senderGeo = geoFresh(sender.geo, sender.address) ? sender.geo : undefined;
   const chosen = candidates.filter((o) => selected.has(o.id) && (!day || o.readyDate === day));
   const start: TripStart | undefined = mode === "sender" ? senderGeo && { lat: senderGeo.lat, lng: senderGeo.lng, label: "Địa chỉ lấy hàng" } : here && { ...here, label: "Vị trí hiện tại" };
-
-  const locate = async (o: (typeof orders)[number]) => {
-    setLocating((s) => new Set(s).add(o.id));
-    try {
-      const geo = await locateOrder(o);
-      setMissing((s) => {
-        const next = new Set(s);
-        if (geo) next.delete(o.id);
-        else next.add(o.id);
-        return next;
-      });
-      return geo;
-    } finally {
-      setLocating((s) => new Set([...s].filter((x) => x !== o.id)));
-    }
-  };
-
-  // Tự tìm vị trí ở nền khi mở trang cho đơn chưa có / địa chỉ đã sửa — lần lượt (BE xếp hàng 1 lượt / giây), mỗi đơn một lần mỗi lần mở trang.
-  // Lỗi mạng / máy chủ bản đồ quá tải thì dừng, còn nút Tìm vị trí để bấm tay
-  const tried = useRef(new Set<string>());
-  const needsGeo = (o: (typeof orders)[number]) => !!o.shippingAddress.trim() && !geoFresh(o.shippingGeo, o.shippingAddress);
-  const needKey = candidates
-    .filter(needsGeo)
-    .map((o) => `${o.id}:${o.shippingAddress}`)
-    .join("|");
-  const autoLocate = useEffectEvent(async (cancelled: () => boolean) => {
-    for (const o of candidates.filter((x) => needsGeo(x) && !tried.current.has(x.id))) {
-      if (cancelled()) return;
-      tried.current.add(o.id);
-      try {
-        await locate(o);
-      } catch {
-        return;
-      }
-    }
-  });
-  useEffect(() => {
-    if (!needKey) return;
-    let stop = false;
-    void autoLocate(() => stop);
-    return () => {
-      stop = true;
-    };
-  }, [needKey]);
 
   const resolveStart = async (): Promise<TripStart> => {
     if (start && mode === "sender") return start;
@@ -125,7 +82,7 @@ export function DeliveryPlanner({ carrier }: { carrier: string }) {
         const geo = geoFresh(o.shippingGeo, o.shippingAddress) ? o.shippingGeo : await locate(o);
         if (geo) located.push({ orderId: o.id, lat: geo.lat, lng: geo.lng });
       }
-      if (!located.length) return void message.warning("Chưa đơn nào tìm được vị trí — kiểm tra lại địa chỉ đơn.");
+      if (!located.length) return void message.warning("Chưa đơn nào tìm được vị trí — kiểm tra lại địa chỉ đơn hoặc bấm Nhập vị trí.");
       if (located.length < chosen.length) message.warning(`${chosen.length - located.length} đơn chưa có vị trí nên chưa xếp vào chuyến.`);
       setPlan(await planTrip(from, located, roundTrip));
       if (stacked) requestAnimationFrame(() => result.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
@@ -150,10 +107,12 @@ export function DeliveryPlanner({ carrier }: { carrier: string }) {
       createdAt: at,
       updatedAt: at,
     };
-    if (status === "active") message.success(`Bắt đầu giao ${startTrip(trip, orders, { ship, redeliver }, carrier)} đơn — các đơn chuyển sang Đang giao.`);
-    else {
+    if (status === "active") {
+      const n = startTrip(trip, orders, { ship, redeliver }, carrier);
+      afterSave(() => message.success(`Bắt đầu giao ${n} đơn — các đơn chuyển sang Đang giao.`));
+    } else {
       void save(trip);
-      message.success("Đã lưu chuyến giao.");
+      afterSave(() => message.success("Đã lưu chuyến giao."));
     }
     setPlan(undefined);
     setSelected(new Set());
@@ -191,7 +150,8 @@ export function DeliveryPlanner({ carrier }: { carrier: string }) {
         locating={locating}
         missing={missing}
         maxAttempts={settings.maxDeliveryAttempts}
-        onLocate={(o) => void locate(o)}
+        failed={failed}
+        onLocate={(o) => void tryLocate(o)}
       />
     </Card>
   );

@@ -29,8 +29,21 @@ export async function linesNeeds(tx: Tx, lines: NeedLine[]) {
 }
 
 // Đang giữ cho các đơn Đã thanh toán (trừ đơn đang sửa)
-export async function heldNeeds(tx: Tx, excludeId?: string) {
-  const where: Prisma.OrderWhereInput = { status: 'paid', ...(excludeId && { id: { not: excludeId } }) };
+export const heldNeeds = (tx: Tx, excludeId?: string) => needsOf(tx, { status: 'paid', ...(excludeId && { id: { not: excludeId } }) });
+
+// Phần giữ cho các đơn xác nhận TRƯỚC đơn này: đơn xác nhận sau không được lấy hàng của họ lúc Bắt đầu làm
+async function heldBefore(tx: Tx, orderId: string) {
+  const rows = await tx.order.findMany({
+    where: { OR: [{ status: 'paid' }, { id: orderId }] },
+    select: { id: true, createdAt: true, events: { where: { status: 'paid', OR: [{ kind: 'status' }, { kind: null }] }, orderBy: { at: 'asc' }, take: 1, select: { at: true } } },
+  });
+  const time = (o: (typeof rows)[number]) => (o.events[0]?.at ?? o.createdAt).getTime();
+  const me = rows.find((o) => o.id === orderId)!;
+  const before = rows.filter((o) => o.id !== orderId && (time(o) < time(me) || (time(o) === time(me) && o.id < orderId)));
+  return needsOf(tx, { id: { in: before.map((o) => o.id) } });
+}
+
+async function needsOf(tx: Tx, where: Prisma.OrderWhereInput) {
   const items = await tx.orderItem.findMany({ where: { order: where }, select: { productId: true, recipe: true, quantity: true } });
   const orders = await tx.order.findMany({ where, select: { supplies: true } });
   return (await linesNeeds(tx, [...items, ...orders.flatMap((o) => supplyNeeds(suppliesFromDb(o.supplies)))])).needs;
@@ -54,13 +67,13 @@ export async function assertAvailable(tx: Tx, lines: NeedLine[], excludeId?: str
   if (short.length) throw new ConflictException({ message: `Kho không đủ ${shortText(short, materials)} — giảm số lượng hoặc đổi cấu hình.`, shortages: short });
 }
 
-// Bắt đầu làm: đủ tồn thực tế thì trừ, mỗi nguyên liệu một phiếu. Trả giá vốn nguyên liệu chốt theo giá nhập lúc này
+// Bắt đầu làm: đủ tồn (không kể phần giữ cho đơn xác nhận trước) thì trừ, mỗi nguyên liệu một phiếu. Trả giá vốn nguyên liệu chốt theo giá nhập lúc này
 export async function consumeOrder(tx: Tx, order: { id: string; code: string }, by: string) {
   const items = await tx.orderItem.findMany({ where: { orderId: order.id }, select: { productId: true, recipe: true, quantity: true } });
   const row = await tx.order.findUnique({ where: { id: order.id }, select: { supplies: true } });
   const { needs, materials } = await linesNeeds(tx, [...items, ...supplyNeeds(suppliesFromDb(row?.supplies))]);
-  const short = shortages(needs, materials);
-  if (short.length) throw new ConflictException({ message: `Kho không đủ để bắt đầu làm: ${shortText(short, materials)}.`, shortages: short });
+  const short = needs.size ? shortages(needs, materials, await heldBefore(tx, order.id)) : [];
+  if (short.length) throw new ConflictException({ message: `Kho không đủ để bắt đầu làm: ${shortText(short, materials)} (đã trừ phần giữ cho đơn xác nhận trước).`, shortages: short });
   const at = new Date();
   for (const m of materials) {
     const need = needs.get(m.id)!;

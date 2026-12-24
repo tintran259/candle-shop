@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { api } from "@/lib/api";
 import { uploadImages } from "@/lib/image";
+import { slugify } from "@/lib/slug";
 import { uploadVideo } from "@/lib/site-theme/video";
 import { createLocalStore, useLocalStore } from "@/lib/local-store";
 import { compact, DEFAULT_THEME, defaultTheme, type SiteTheme, type ThemeContent } from "@/lib/site-theme/types";
@@ -9,7 +10,7 @@ import { compact, DEFAULT_THEME, defaultTheme, type SiteTheme, type ThemeContent
 const PATH = "/admin/site-themes";
 const store = createLocalStore<SiteTheme[]>("bo-site-themes-v1", [defaultTheme()], undefined, () => api<SiteTheme[]>("GET", PATH));
 const replaceAll = (saved: SiteTheme[]) => () => saved;
-const update = (id: string, change: (t: SiteTheme) => Partial<SiteTheme>) => store.get().map((t) => (t.id === id ? { ...t, ...change(t), updatedAt: new Date().toISOString() } : t));
+const update = (id: string, change: (t: SiteTheme) => Partial<SiteTheme>) => (list: SiteTheme[]) => list.map((t) => (t.id === id ? { ...t, ...change(t), updatedAt: new Date().toISOString() } : t));
 
 // Tải ảnh mới chọn (data URL) + video nền mới chọn lên kho ảnh trước khi lưu; trả nội dung đã thay đường dẫn ảnh
 // Tên ảnh trên Cloudinary: "giao-dien-tet-hero-…", "giao-dien-tet-logo-sang-…"
@@ -44,30 +45,32 @@ const clean = (id: string, c: ThemeContent): ThemeContent => {
 
 const newId = () => `theme-${Math.random().toString(36).slice(2, 10)}`;
 
-const create = (name: string) => {
+// Trả id sau khi BE đã tạo — trang chi tiết mở ngay là có
+const create = async (name: string) => {
   const id = newId();
   const now = new Date().toISOString();
-  store.sync([...store.get(), { id, name: name.trim(), isDefault: false, published: null, draft: null, publishedAt: null, updatedAt: now }], async () =>
-    replaceAll(await api<SiteTheme[]>("POST", PATH, { id, name: name.trim() })),
+  await store.commit(
+    (list) => [...list, { id, name: name.trim(), isDefault: false, published: null, draft: null, publishedAt: null, updatedAt: now }],
+    async () => replaceAll(await api<SiteTheme[]>("POST", PATH, { id, name: name.trim() })),
   );
   return id;
 };
 
 const rename = (id: string, name: string) =>
-  store.sync(
+  store.commit(
     update(id, () => ({ name: name.trim() })),
     async () => replaceAll(await api<SiteTheme[]>("PATCH", `${PATH}/${id}`, { name: name.trim() })),
   );
 
 const remove = (id: string) =>
-  store.sync(
-    store.get().filter((t) => t.id !== id),
+  store.commit(
+    (list) => list.filter((t) => t.id !== id),
     async () => replaceAll(await api<SiteTheme[]>("DELETE", `${PATH}/${id}`)),
   );
 
 const saveDraft = async (id: string, content: ThemeContent) => {
   const draft = clean(id, await withUploadedImages(id, content));
-  store.sync(
+  await store.commit(
     update(id, () => ({ draft })),
     async () => replaceAll(await api<SiteTheme[]>("PUT", `${PATH}/${id}/draft`, draft)),
   );
@@ -75,21 +78,21 @@ const saveDraft = async (id: string, content: ThemeContent) => {
 
 const publish = async (id: string, content: ThemeContent) => {
   const published = clean(id, await withUploadedImages(id, content));
-  store.sync(
+  await store.commit(
     update(id, () => ({ published, draft: null, publishedAt: new Date().toISOString() })),
     async () => replaceAll(await api<SiteTheme[]>("POST", `${PATH}/${id}/publish`, published)),
   );
 };
 
 const discardDraft = (id: string) =>
-  store.sync(
+  store.commit(
     update(id, () => ({ draft: null })),
     async () => replaceAll(await api<SiteTheme[]>("DELETE", `${PATH}/${id}/draft`)),
   );
 
 // Gỡ khỏi web: bản đã đăng thành bản nháp (nếu chưa có nháp)
 const unpublish = (id: string) =>
-  store.sync(
+  store.commit(
     update(id, (t) => ({ published: null, draft: t.draft ?? t.published, publishedAt: null })),
     async () => replaceAll(await api<SiteTheme[]>("POST", `${PATH}/${id}/unpublish`)),
   );
@@ -100,6 +103,8 @@ export function useSiteThemes() {
     // Luôn có Mặc định ở đầu (kho cũ / vừa xóa dữ liệu)
     const items = data.some((t) => t.isDefault) ? data : [defaultTheme(), ...data];
     const byId = new Map(items.map((t) => [t.id, t]));
-    return { items, byId, base: byId.get(DEFAULT_THEME)!, loading, create, rename, remove, saveDraft, publish, discardDraft, unpublish };
+    // Trùng tên (không phân biệt hoa thường, dấu): hai giao diện cùng tên trong danh sách dễ sửa nhầm
+    const nameTaken = (name: string, except?: string) => !!slugify(name) && items.some((t) => t.id !== except && slugify(t.name) === slugify(name));
+    return { nameTaken, items, byId, base: byId.get(DEFAULT_THEME)!, loading, create, rename, remove, saveDraft, publish, discardDraft, unpublish };
   }, [data, loading]);
 }

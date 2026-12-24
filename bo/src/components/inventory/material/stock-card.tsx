@@ -1,9 +1,10 @@
 import { EditOutlined } from "@ant-design/icons";
-import { App, Button, Flex, Input, InputNumber, Segmented, Tag, Typography } from "antd";
+import { Button, Flex, Input, InputNumber, Segmented, Tag, Typography } from "antd";
 import { useState } from "react";
 import { BatchNeeds, BatchPriceInput } from "@/components/inventory/batch-inputs";
 import { LotPriceInput, PurchaseInput } from "@/components/inventory/price-inputs";
 import type { InventoryApi } from "@/hooks/use-inventory";
+import { useSaving } from "@/hooks/use-saving";
 import { qtyPrecision, unitLabel } from "@/lib/units";
 import { averageCost, lotPreview, lotTotal, purchaseCost, purchaseFrom, unitPrice, type LotPrice, type Purchase } from "@/lib/costs";
 import { formatCostChange, formatMoney, formatNumber, formatUnitCost } from "@/lib/format";
@@ -17,7 +18,7 @@ const actionLabel = (t: StockAction) => (t === "make" ? "Sản xuất" : movemen
 
 // Thẻ đầu drawer: số tồn, giá nhập hiện tại + phiếu nhanh (nhập / sản xuất / xuất / kiểm kê). Nơi duy nhất đổi số tồn và giá
 export function StockCard({ material, api, onPending }: { material: Material; api: InventoryApi; onPending: (pending: boolean) => void }) {
-  const { message } = App.useApp();
+  const { saving, run } = useSaving();
   const [type, setTypeState] = useState<StockAction>("in");
   const [amount, setAmountState] = useState<number | null>(null);
   const [note, setNote] = useState("");
@@ -40,7 +41,8 @@ export function StockCard({ material, api, onPending }: { material: Material; ap
   const overdraw = type === "out" && amount !== null && amount > material.stock;
   const missingLot = type === "in" && lotTotal(lot) === undefined;
   const lotError = tried && missingLot;
-  const makeError = tried && !!makeErr;
+  // Thiếu nguyên liệu / thiếu giá thì khóa nút, lý do hiện ngay dưới
+  const makeError = !!makeErr;
 
   const setType = (t: StockAction) => {
     setTypeState(t);
@@ -53,16 +55,13 @@ export function StockCard({ material, api, onPending }: { material: Material; ap
     onPending(v !== null);
   };
 
-  const submit = () => {
+  const submit = async () => {
     if (amount === null || after === null) return;
     if (type === "make") {
       if (makeErr) return setTried(true);
-      api.produce(material.id, amount, makeTotal ?? 0, note);
-    } else {
-      if (missingLot) return setTried(true);
-      api.move(material.id, type, amount, note, type === "in" ? lotTotal(lot) : undefined);
-    }
-    message.success(`${movementLabels[type]}: ${material.name}`);
+    } else if (missingLot) return setTried(true);
+    const work = () => (type === "make" ? api.produce(material.id, amount, makeTotal ?? 0, note) : api.move(material.id, type, amount, note, type === "in" ? lotTotal(lot) : undefined));
+    if (!(await run(work, `${movementLabels[type]}: ${material.name}`))) return;
     setAmount(null);
     setNote("");
     setLot({});
@@ -107,7 +106,7 @@ export function StockCard({ material, api, onPending }: { material: Material; ap
           {editingCost && <CostEditor material={material} api={api} onDone={() => setEditingCost(false)} />}
 
           <Flex vertical gap={8} role="group" aria-label="Ghi phiếu kho" className="sub-panel" style={{ marginTop: 16, background: "#f6f6f3", borderRadius: radius.inner, padding: 12 }}>
-            <Segmented<StockAction> block value={type} onChange={setType} options={actions.map((t) => ({ value: t, label: actionLabel(t) }))} />
+            <Segmented<StockAction> block className="seg-tight" value={type} onChange={setType} options={actions.map((t) => ({ value: t, label: actionLabel(t) }))} />
             <Flex gap={8} wrap>
               <InputNumber
                 aria-label={type === "adjust" ? "Số đếm thực tế" : type === "make" ? "Số lượng sản xuất" : "Số lượng"}
@@ -129,7 +128,7 @@ export function StockCard({ material, api, onPending }: { material: Material; ap
             )}
             <Flex gap={8} wrap>
               <Input aria-label="Ghi chú phiếu" placeholder="Ghi chú (không bắt buộc)" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} style={{ flex: "1 1 200px" }} />
-              <Button type="primary" onClick={submit} disabled={after === null}>
+              <Button type="primary" onClick={submit} loading={saving} disabled={after === null || makeError}>
                 Ghi nhận
               </Button>
             </Flex>
@@ -169,16 +168,14 @@ export function StockCard({ material, api, onPending }: { material: Material; ap
 
 // Sửa tay giá nhập bình quân: nhập nhầm tiền lô, hoặc nguyên liệu chưa có giá. Có ghi lịch sử (Sửa giá nhập)
 function CostEditor({ material, api, onDone }: { material: Material; api: InventoryApi; onDone: () => void }) {
-  const { message } = App.useApp();
+  const { saving, run } = useSaving();
   const [buy, setBuy] = useState<Purchase>(() => purchaseFrom(material.unit, material.unitCost));
   const cost = purchaseCost(material.unit, buy);
   const unit = unitLabel[material.unit];
 
-  const save = () => {
+  const save = async () => {
     if (cost === undefined) return;
-    api.setCost(material.id, cost);
-    message.success(`Đã đổi giá nhập ${material.name}: ${formatUnitCost(cost)}/${unit}`);
-    onDone();
+    if (await run(() => api.setCost(material.id, cost), `Đã đổi giá nhập ${material.name}: ${formatUnitCost(cost)}/${unit}`)) onDone();
   };
 
   return (
@@ -195,7 +192,7 @@ function CostEditor({ material, api, onDone }: { material: Material; api: Invent
           <Button size="small" onClick={onDone}>
             Hủy
           </Button>
-          <Button size="small" type="primary" onClick={save} disabled={cost === undefined}>
+          <Button size="small" type="primary" loading={saving} onClick={save} disabled={cost === undefined}>
             Lưu giá
           </Button>
         </Flex>

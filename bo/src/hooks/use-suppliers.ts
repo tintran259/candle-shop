@@ -9,14 +9,12 @@ const store = createLocalStore<Supplier[]>("bo-suppliers-v1", REMOTE ? [] : mock
 
 const save = (supplier: Supplier) => {
   const exists = store.get().some((x) => x.id === supplier.id);
-  return store.sync(upsert(supplier, true)(store.get()), async () =>
-    upsert(await api<Supplier>(exists ? "PUT" : "POST", exists ? `/admin/suppliers/${supplier.id}` : "/admin/suppliers", supplier), true),
-  );
+  return store.commit(upsert(supplier, true), async () => upsert(await api<Supplier>(exists ? "PUT" : "POST", exists ? `/admin/suppliers/${supplier.id}` : "/admin/suppliers", supplier), true));
 };
 
 const remove = (id: string) =>
-  store.sync(
-    store.get().filter((x) => x.id !== id),
+  store.commit(
+    (list) => list.filter((x) => x.id !== id),
     () => api("DELETE", `/admin/suppliers/${id}`),
   );
 

@@ -29,6 +29,18 @@ export function heldNeeds(orders: Order[], source: Source) {
   return linesNeeds(orders.filter((o) => o.status === "paid").flatMap(orderLines), source);
 }
 
+// Lúc xác nhận đơn (nhận cọc / đủ tiền / xác nhận đơn trả sau) — bắt đầu giữ nguyên liệu từ đây
+const confirmedAt = (o: Order) => o.history.find((e) => e.status === "paid" && (e.kind ?? "status") === "status")?.at ?? o.createdAt;
+
+// Phần giữ cho các đơn xác nhận trước đơn này: lúc Bắt đầu làm không được lấy (giống heldBefore ở be/src/orders/order-stock.ts)
+export function heldBefore(order: Order, orders: Order[], source: Source) {
+  const me = confirmedAt(order);
+  return heldNeeds(
+    orders.filter((o) => o.id !== order.id && (confirmedAt(o) < me || (confirmedAt(o) === me && o.id < order.id))),
+    source,
+  );
+}
+
 // Tồn còn dùng được sau khi trừ phần đang giữ
 export function availableMap(map: MaterialMap, held: Map<string, number>): MaterialMap {
   return new Map([...map].map(([id, m]) => [id, { ...m, stock: m.stock - (held.get(id) ?? 0) }]));

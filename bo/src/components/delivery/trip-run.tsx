@@ -10,6 +10,7 @@ import { useSettings } from "@/hooks/use-settings";
 import { formatDistance, formatDuration } from "@/lib/delivery/distance";
 import type { Trip } from "@/lib/delivery/types";
 import type { Order } from "@/lib/orders/types";
+import { afterSave } from "@/lib/local-store";
 
 // Chuyến đang giao (docs/pages/delivery.md#đi-giao): từng đơn theo thứ tự kèm trạng thái, Đã trả đủ / Cần thu, nút Google Maps, Gọi khách, Đã giao, Giao không được (stop-actions.tsx).
 // Giao không được → Giao không thành (còn lượt: nút Giao lại ngay trong chuyến, và đơn trở lại danh sách Lập chuyến mới cho chuyến sau; hết lượt: Đang hoàn về).
@@ -33,7 +34,7 @@ export function TripRun({ trip, carrier }: { trip: Trip; carrier: string }) {
     shipping.forEach((s) => void unship(s.orderId));
     void save({ ...trip, status: "done" });
     const later = left + retry;
-    message.success(`Đã kết thúc chuyến giao.${later ? ` ${later} đơn chưa giao xong nằm ở Lập chuyến mới để giao lần sau.` : ""}`);
+    afterSave(() => message.success(`Đã kết thúc chuyến giao.${later ? ` ${later} đơn chưa giao xong nằm ở Lập chuyến mới để giao lần sau.` : ""}`));
   };
   const askFinish = () =>
     left
@@ -83,8 +84,8 @@ export function TripRun({ trip, carrier }: { trip: Trip; carrier: string }) {
             const max = settings.maxDeliveryAttempts;
             const n = (failing.deliveryAttempts ?? 0) + 1;
             failDelivery(failing.id, reason, max);
-            if (n < max) message.info(`Đơn ${failing.code}: giao không thành lần ${n}/${max} — bấm Giao lại hoặc để chuyến sau (đơn trở lại danh sách Lập chuyến mới).`);
-            else message.warning(`Đơn ${failing.code}: hết ${max} lần giao — chuyển Đang hoàn về.`);
+            if (n < max) afterSave(() => message.info(`Đơn ${failing.code}: giao không thành lần ${n}/${max} — bấm Giao lại hoặc để chuyến sau (đơn trở lại danh sách Lập chuyến mới).`));
+            else afterSave(() => message.warning(`Đơn ${failing.code}: hết ${max} lần giao — chuyển Đang hoàn về.`));
             setFailing(undefined);
           }}
         />

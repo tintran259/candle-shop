@@ -19,6 +19,7 @@ const CARRIERS: Carrier[] = [
 const EXISTING = { id: "o1", code: "SC261201001", status: "producing", paymentPlan: "full", customer: { name: "Cũ", phone: "0900000000", email: "" } } as unknown as Order;
 const ctx: ImportContext = { products: PRODUCTS, carriers: CARRIERS, orders: [EXISTING], depositPercent: 50, today: "2026-12-22" };
 
+// Sổ đơn cũ (chưa có cột PHÍ SHIP, ĐÃ THU) vẫn nhập được
 const HEAD = [
   "STT",
   "TÊN KHÁCH HÀNG",
@@ -86,7 +87,7 @@ test.describe("Nhập Excel đơn hàng", () => {
     const [main, list] = await readXlsx(await xlsxBlob(ordersSheets([], new Map(), lists)).arrayBuffer());
     expect(main).toMatchObject({ name: "Thông tin", hidden: false });
     // File mẫu: tiêu đề + 50 dòng kẻ sẵn (ô trống có viền / màu, không có giá trị)
-    expect(main.rows[0]).toEqual(HEAD);
+    expect(main.rows[0]).toEqual([...HEAD.slice(0, 9), "PHÍ SHIP", "HÌNH THỨC THANH TOÁN", ...HEAD.slice(10, 13), "ĐÃ THU", "MÃ ĐƠN"]);
     expect(main.rows).toHaveLength(51);
     expect(main.rows.slice(1).every((r) => !r.length)).toBe(true);
     expect(list).toMatchObject({ name: "Danh sách", hidden: true });
@@ -115,6 +116,7 @@ test.describe("Nhập Excel đơn hàng", () => {
     expect(planOf("Cọc 30%")).toEqual({ plan: "deposit", percent: 30 });
     expect(planOf("Trả full")).toEqual({ plan: "full" });
     expect(planOf("Chưa thanh toán")).toEqual({ plan: "later" });
+    expect(planOf("Trả khi nhận hàng")).toEqual({ plan: "later" });
     expect(planOf("???")).toEqual({});
     expect(statusOfText("Đã nhận đơn", false)).toBe("pending");
     expect(statusOfText("Đã nhận đơn", true)).toBe("paid");
@@ -182,6 +184,22 @@ test.describe("Nhập Excel đơn hàng", () => {
     expect(e.errors.join()).toContain("Không có đơn mã SC000");
 
     expect(() => parseOrderSheet({ name: "x", hidden: false, rows: [["a", "b"]] }, ctx)).toThrow("Tải file mẫu");
+  });
+
+  test("phí ship trong Tổng bill không đội đơn giá: có cột PHÍ SHIP thì trừ trước, trống thì phần cao hơn giá bán là ship", () => {
+    const line = [{ productId: "tree", name: "Christmas Tree", quantity: 2 }];
+    expect(priceLines(line, [170_000], 370_000, 30_000)).toMatchObject({ lines: [{ price: 170_000 }], shippingFee: 30_000 });
+    expect(priceLines(line, [170_000], 370_000)).toMatchObject({ lines: [{ price: 170_000 }], shippingFee: 30_000 });
+    // Ghi rõ không thu ship: chênh lệch là giá bán
+    expect(priceLines(line, [170_000], 370_000, 0)).toMatchObject({ lines: [{ price: 185_000 }], shippingFee: 0 });
+
+    const head = [...HEAD.slice(0, 9), "PHÍ SHIP", ...HEAD.slice(9)];
+    const row = (bill: number, ship?: number) => [1, "Lan", "0912345678", "12 Lê Lợi", "Christmas Tree", undefined, 2, "24/12", bill, ship, "Trả full", "Đã nhận đơn", "Shop tự giao", "ĐÃ CHUYỂN"];
+    const [ok, guess, bad] = parseOrderSheet({ name: "Thông tin", hidden: false, rows: [head, row(370_000, 30_000), row(370_000), row(20_000, 30_000)] }, ctx);
+    expect(ok).toMatchObject({ shippingFee: 30_000, warnings: [], errors: [] });
+    expect(guess.shippingFee).toBe(30_000);
+    expect(guess.warnings.join()).toContain("tính là phí ship");
+    expect(bad.errors.join()).toContain("lớn hơn Tổng bill");
   });
 
   test("bước chuyển: chỉ tiến, Chờ giao → Đang giao là bàn giao vận chuyển", () => {

@@ -1,15 +1,16 @@
 import type { ReactNode } from "react";
 import { DeleteOutlined, EditOutlined } from "@ant-design/icons";
-import { App, Button, Flex, Popconfirm, Switch, Table, Tag, Typography, type TableProps } from "antd";
+import { Button, Flex, Grid, Popconfirm, Switch, Table, Tag, Typography, type TableProps } from "antd";
 import { Tooltip } from "@/components/tooltip";
 import type { HTMLAttributes } from "react";
 import { Link } from "react-router";
 import { DragHandle, SortableHandle, SortableList } from "@/components/sortable";
 import type { TaxonomyApi } from "@/hooks/use-taxonomy";
+import { useSaving } from "@/hooks/use-saving";
 import { useSortableItem } from "@/hooks/use-sortable-item";
 import type { Taxonomy, TaxonomyKind } from "@/lib/products/taxonomy";
 import { rangeText, seasonLabels, seasonOf } from "@/lib/products/concepts";
-import { compactColumns, useCompactTable } from "@/components/compact-columns";
+import { compactColumns } from "@/components/compact-columns";
 
 type Props = { api: TaxonomyApi; kind: TaxonomyKind; count: (id: string) => number; onEdit: (id: string) => void };
 
@@ -27,23 +28,21 @@ function SortableRow(props: HTMLAttributes<HTMLTableRowElement> & { "data-row-ke
 
 // Bảng danh mục / concept: kéo thả thứ tự (thứ tự trong bộ lọc của web), số sản phẩm, hiện trên web, sửa, xóa
 export function TaxonomyTable({ api, kind, count, onEdit }: Props) {
-  const { message } = App.useApp();
+  const { run } = useSaving();
   // Danh mục: con xếp ngay dưới cha
   const items = kind.nested ? api.tree : api.items;
   const childCount = (id: string) => (kind.nested ? api.items.filter((c) => c.parentId === id).length : 0);
   // Kéo thả chỉ trong cùng cấp (cha với cha, con với con cùng cha) — thả khác cấp thì bỏ qua
   const move = (id: string, to: string) => (!kind.nested || (api.byId.get(id)?.parentId ?? null) === (api.byId.get(to)?.parentId ?? null) ? api.move(id, to) : true);
 
-  const compact = useCompactTable();
+  // Cả máy tính bảng: đủ cột thì công tắc, nút sửa / xóa nằm ngoài khung
+  const compact = Grid.useBreakpoint().lg === false;
   const products = (c: Taxonomy) => {
     const n = count(c.id);
     return n ? <Link to={kind.productsHref(c.id)}>{n} sản phẩm</Link> : <Typography.Text type="secondary">Chưa có</Typography.Text>;
   };
 
-  const remove = (c: Taxonomy) => {
-    api.remove(c.id);
-    message.success(`Đã xóa ${c.name.vi}`);
-  };
+  const remove = (c: Taxonomy) => run(() => api.remove(c.id), `Đã xóa ${c.name.vi}`);
 
   const columns: TableProps<Taxonomy>["columns"] = [
     { key: "sort", width: 56, align: "center", render: (_, c) => <DragHandle name={c.name.vi} /> },

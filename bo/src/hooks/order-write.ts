@@ -4,6 +4,7 @@ import { ordersStore as store, rememberOrders } from "@/hooks/orders-store";
 import { reloadCustomers } from "@/hooks/use-customers";
 import { releaseDiscount, reloadDiscounts } from "@/hooks/use-discounts";
 import { reloadInventory, restoreOrder } from "@/hooks/use-inventory";
+import { reloadProducts } from "@/hooks/use-products";
 import { api } from "@/lib/api";
 import { staffName } from "@/lib/auth";
 import { upsert } from "@/lib/local-store";
@@ -25,7 +26,7 @@ export const create = async (order: Order) => {
     void store.reload();
     throw e;
   } finally {
-    void Promise.all([reloadInventory(), reloadCustomers(), reloadDiscounts()]);
+    void Promise.all([reloadInventory(), reloadCustomers(), reloadDiscounts(), reloadProducts()]);
   }
 };
 
@@ -46,7 +47,7 @@ export const edit = async (id: string, input: EditOrderInput) => {
         .catch(() => undefined);
     throw e;
   } finally {
-    void Promise.all([reloadInventory(), reloadCustomers(), reloadDiscounts()]);
+    void Promise.all([reloadInventory(), reloadCustomers(), reloadDiscounts(), reloadProducts()]);
   }
 };
 
@@ -69,6 +70,6 @@ export const cancelDuplicate = async (order: Order, original: Order) => {
     }
     return restored;
   } finally {
-    void Promise.all([reloadInventory(), reloadCustomers(), reloadDiscounts()]);
+    void Promise.all([reloadInventory(), reloadCustomers(), reloadDiscounts(), reloadProducts()]);
   }
 };

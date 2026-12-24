@@ -15,11 +15,11 @@ const store = createLocalStore<Product[]>("bo-products-v2", [], migrate, () => a
 const today = () => new Date().toISOString().slice(0, 10);
 
 // Thao tác chỉ đụng tới store nên để ngoài hook — giữ nguyên tham chiếu, bảng memo không phải render lại.
-// Thêm mới hoặc thay sản phẩm cùng id; trả false khi bộ nhớ trình duyệt đầy (chế độ lưu trên trình duyệt)
+// Thêm mới hoặc thay sản phẩm cùng id — chờ BE nhận, lỗi thì ném ra để form giữ nguyên
 const save = (product: Product) => {
   const exists = store.get().some((p) => p.id === product.id);
   const next = { ...product, updatedAt: today() };
-  return store.sync(upsert(next, true)(store.get()), async () => upsert(await api<Product>(exists ? "PUT" : "POST", exists ? `/admin/products/${product.id}` : "/admin/products", product), true));
+  return store.commit(upsert(next, true), async () => upsert(await api<Product>(exists ? "PUT" : "POST", exists ? `/admin/products/${product.id}` : "/admin/products", product), true));
 };
 
 // Bật / tắt bán, nổi bật, nhãn Mới cho một hoặc nhiều sản phẩm
@@ -33,11 +33,13 @@ const patch = (ids: string[], changes: Partial<Pick<Product, "status" | "isNew" 
   );
 
 const remove = (ids: string[]) =>
-  store.sync(
-    store.get().filter((p) => !ids.includes(p.id)),
+  store.commit(
+    (list) => list.filter((p) => !ids.includes(p.id)),
     () => api("POST", "/admin/products/delete", { ids }),
   );
 const reset = () => store.set(null);
+// Đơn mới / sửa / hủy làm đổi số Đã bán (BE đếm từ đơn): lấy lại nếu trang nào đó đã tải sản phẩm
+export const reloadProducts = () => (store.snapshot() === undefined ? Promise.resolve() : store.reload());
 
 // Concept bị xóa: gỡ khỏi các sản phẩm (BE tự gỡ — chỉ cập nhật bản đang hiển thị / bản lưu trên trình duyệt)
 export const forgetConcept = (id: string) => store.set(store.get().map((p) => (p.conceptIds?.includes(id) ? { ...p, conceptIds: p.conceptIds.filter((c) => c !== id) } : p)));

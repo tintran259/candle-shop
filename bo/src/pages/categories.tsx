@@ -7,6 +7,7 @@ import { CategoriesSkeleton } from "@/components/skeletons";
 import { useCategories } from "@/hooks/use-categories";
 import { useProducts } from "@/hooks/use-products";
 import { categoryKind } from "@/lib/products/categories";
+import { REMOTE } from "@/lib/data-mode";
 import { useTitle } from "@/lib/use-title";
 import { PageHeader } from "@/components/page-header";
 
@@ -34,9 +35,11 @@ export function CategoriesPage() {
         description={<>Phân loại sản phẩm trưng bày theo loại hương, tối đa hai cấp (danh mục cha › danh mục con). Kéo thả để sắp xếp thứ tự trong bộ lọc của web.</>}
         actions={
           <>
-            <Popconfirm title="Khôi phục danh mục mẫu?" description="Các thay đổi trên trình duyệt này sẽ mất." okText="Khôi phục" cancelText="Hủy" onConfirm={api.reset}>
-              <Button icon={<ReloadOutlined />}>Dữ liệu mẫu</Button>
-            </Popconfirm>
+            {!REMOTE && (
+              <Popconfirm title="Khôi phục danh mục mẫu?" description="Các thay đổi trên trình duyệt này sẽ mất." okText="Khôi phục" cancelText="Hủy" onConfirm={api.reset}>
+                <Button icon={<ReloadOutlined />}>Dữ liệu mẫu</Button>
+              </Popconfirm>
+            )}
             <div className="mobile-dock">
               <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing("new")}>
                 Thêm danh mục

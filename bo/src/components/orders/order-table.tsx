@@ -88,7 +88,8 @@ const compactColumns = (onOpen: (id: string) => void): TableProps<Order>["column
 
 // Bảng đơn hàng — bấm cả dòng để mở chi tiết, ô chọn ở đầu dòng để in nhiều đơn (điện thoại: bỏ ô chọn, mỗi đơn một ô gọn)
 function OrderTableView({ items, onOpen, pagination, selected, onSelect }: Props) {
-  const compact = Grid.useBreakpoint().sm === false;
+  const screens = Grid.useBreakpoint();
+  const compact = screens.sm === false;
   const columns: TableProps<Order>["columns"] = [
     {
       title: "Mã đơn",
@@ -99,6 +100,15 @@ function OrderTableView({ items, onOpen, pagination, selected, onSelect }: Props
           <Typography.Text type="secondary" className="tabular" style={{ fontSize: 12 }}>
             {dayjs(o.createdAt).format("HH:mm DD/MM")}
           </Typography.Text>
+          {/* Hẹp hơn 1600px: ngày làm xong nằm dưới mã đơn, nhường chỗ cho Trạng thái, Tổng tiền */}
+          {!screens.xxl && (
+            <Flex gap={4} align="baseline">
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                Xong
+              </Typography.Text>
+              <ReadyDate order={o} />
+            </Flex>
+          )}
         </Flex>
       ),
     },
@@ -120,7 +130,7 @@ function OrderTableView({ items, onOpen, pagination, selected, onSelect }: Props
       responsive: ["md"],
       render: (_, o) => (
         <Flex align="center" gap={8}>
-          <ItemStack order={o} />
+          {screens.xxl && <ItemStack order={o} />}
           <Flex vertical>
             <Typography.Text style={{ fontSize: 13, whiteSpace: "nowrap" }}>{itemCount(o)} sản phẩm</Typography.Text>
             {o.items.some((i) => i.custom) && (
@@ -132,11 +142,12 @@ function OrderTableView({ items, onOpen, pagination, selected, onSelect }: Props
         </Flex>
       ),
     },
-    { title: "Làm xong", key: "ready", render: (_, o) => <ReadyDate order={o} /> },
+    { title: "Làm xong", key: "ready", responsive: ["xxl"], render: (_, o) => <ReadyDate order={o} /> },
     {
       title: "Thanh toán",
       key: "payment",
-      responsive: ["lg"],
+      // Hẹp hơn 1600px: nhãn thanh toán nằm trong cột Trạng thái để Trạng thái, Tổng tiền không bị đẩy khuất
+      responsive: ["xxl"],
       render: (_, o) => (
         <Flex vertical gap={2} align="flex-start">
           <PaymentTag order={o} />
@@ -152,6 +163,7 @@ function OrderTableView({ items, onOpen, pagination, selected, onSelect }: Props
       render: (_, o) => (
         <Flex vertical gap={2} align="flex-start">
           <StatusTag status={o.status} order={o} />
+          {!screens.xxl && <PaymentTag order={o} />}
           {o.shipment && o.status !== "cancelled" && (
             <Typography.Text type="secondary" className="tabular" style={{ fontSize: 12, whiteSpace: "nowrap" }}>
               {o.shipment.trackingCode ? `${o.shipment.carrier} · ${o.shipment.trackingCode}` : o.shipment.carrier}
@@ -164,6 +176,7 @@ function OrderTableView({ items, onOpen, pagination, selected, onSelect }: Props
       title: "Tổng tiền",
       dataIndex: "total",
       align: "right",
+      fixed: "right",
       render: (v: number) => (
         <Typography.Text strong className="tabular" style={{ whiteSpace: "nowrap" }}>
           {formatMoney(v)}

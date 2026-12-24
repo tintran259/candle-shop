@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { reloadCancelled } from "@/hooks/use-cancelled-products";
 import { reloadDiscounts } from "@/hooks/use-discounts";
 import { reloadInventory } from "@/hooks/use-inventory";
+import { reloadProducts } from "@/hooks/use-products";
 import { api } from "@/lib/api";
 import { create, edit } from "@/hooks/order-write";
 import { ordersStore } from "@/hooks/orders-store";
@@ -33,6 +34,13 @@ export const patch = (id: string, fn: (o: Order) => Order, request?: () => Promi
         void after?.();
         return upsert(saved);
       }),
+  );
+
+// Như patch nhưng chờ BE nhận mới đổi (form có ảnh chứng từ: lỗi thì form giữ nguyên)
+const patchWait = (id: string, fn: (o: Order) => Order, request: () => Promise<Order>) =>
+  store.commit(
+    (list) => list.map((o) => (o.id === id ? { ...fn(o), updatedAt: now() } : o)),
+    async () => upsert(await request()),
   );
 
 const log = (o: Order, status: OrderStatus, note?: string, kind: OrderEvent["kind"] = "status") => [...o.history, { at: now(), kind, status, note, by: staffName() }];
@@ -87,7 +95,7 @@ const updateShipment = (id: string, shipment: Shipment) =>
 
 // Hoàn một phần (thu dư sau khi sửa đơn): khoản âm kèm ảnh chứng từ
 const refundPart = (id: string, refund: { amount: number; images: string[]; note?: string }) =>
-  patch(
+  patchWait(
     id,
     (o) => ({
       ...o,
@@ -114,13 +122,13 @@ export type ComplaintInput = {
 };
 
 // Khiếu nại sau khi giao; gửi bù thì tạo luôn đơn gửi bù
-const complain = (id: string, input: ComplaintInput) => {
-  const list = store.get();
-  const order = list.find((o) => o.id === id);
-  if (!order) return false;
+const complain = async (id: string, input: ComplaintInput) => {
+  const order = store.get().find((o) => o.id === id);
+  if (!order) throw new Error("không tìm thấy đơn.");
   const updated = recordComplaint(order, { ...input, by: staffName() });
   const { reason, images, resolution, refundAmount, refundImages, refundNote, picks, readyDate } = input;
-  return store.sync([...(input.replacement ? [input.replacement] : []), ...list.map((o) => (o.id === id ? updated : o))], async () => {
+  const apply = (list: Order[]) => [...(input.replacement ? [input.replacement] : []), ...list.map((o) => (o.id === id ? updated : o))];
+  return store.commit(apply, async () => {
     await api("POST", `/admin/orders/${id}/complaints`, { reason, images, resolution, refundAmount, refundImages, refundNote, ...(resolution === "resend" && { picks, readyDate }) });
     // Đơn gửi bù do BE tạo (id, mã của BE) — tải lại cả danh sách
     return "reload";
@@ -146,12 +154,11 @@ const cancel = (id: string, { reason, outcome, fault, refund }: CancelInput) =>
       };
     },
     async () => (await api<{ order: Order }>("POST", `/admin/orders/${id}/cancel`, { reason, outcome, fault, refund })).order,
-    () => Promise.all([reloadInventory(), reloadCancelled(), reloadDiscounts()]),
+    () => Promise.all([reloadInventory(), reloadCancelled(), reloadDiscounts(), reloadProducts()]),
   );
 
-// Trả false khi trình duyệt hết chỗ lưu ảnh chứng từ
 const recordRefund = (id: string, refund: Omit<Refund, "at" | "by">) =>
-  patch(
+  patchWait(
     id,
     (o) => ({ ...o, refund: { ...refund, at: now(), by: staffName() }, history: log(o, o.status, `Đã hoàn ${refund.amount.toLocaleString("vi-VN")} ₫ cho khách`, "payment") }),
     () => orderAction(id, "POST", "refund", { amount: Math.round(refund.amount), images: refund.images, note: refund.note }),

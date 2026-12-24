@@ -7,3 +7,6 @@ export const directionsTo = (address: string) => `${BASE}&destination=${encodeUR
 
 // Số điện thoại → link gọi (bỏ dấu cách, chấm)
 export const telLink = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
+
+// Mở địa chỉ trên Google Maps (để xem / chép tọa độ)
+export const searchMap = (address: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address.trim())}`;

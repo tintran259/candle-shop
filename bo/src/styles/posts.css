@@ -17,9 +17,13 @@
   font-size: 13px;
 }
 .post-title-input input {
-  font-family: "Cormorant Garamond", "Times New Roman", serif;
-  font-size: 24px;
+  font-size: 20px;
+  font-weight: 600;
   color: #650f21;
+}
+.post-title-input input::placeholder {
+  font-size: 16px;
+  font-weight: 400;
 }
 .post-toolbar {
   position: sticky;

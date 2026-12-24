@@ -209,12 +209,13 @@ describe('Sản phẩm', () => {
     await t.post('/api/admin/products', product({ name: 'E', images: [] })).expect(400);
   });
 
-  it('sửa giữ id, số đã bán; đổi slug; bỏ công thức. Bật tắt hàng loạt, xóa hàng loạt', async () => {
+  it('sửa giữ id; đổi slug; bỏ công thức. Bật tắt hàng loạt, xóa hàng loạt', async () => {
     await t.post('/api/admin/products', product()).expect(201);
     await t.post('/api/admin/products', product({ name: 'Nến Oải Hương' })).expect(201);
+    // Đã bán đếm từ đơn (chưa có đơn nào = 0), không đọc cột sold cũ
     await t.prisma.product.update({ where: { id: 'nen-cam-que' }, data: { sold: 7 } });
     const e = await t.put('/api/admin/products/nen-cam-que', product({ name: 'Nến Cam', slug: '', salePrice: 199000, recipe: [], build: undefined })).expect(200);
-    expect(e.body).toMatchObject({ id: 'nen-cam-que', slug: 'nen-cam', salePrice: 199000, sold: 7 });
+    expect(e.body).toMatchObject({ id: 'nen-cam-que', slug: 'nen-cam', salePrice: 199000, sold: 0 });
     expect(e.body.recipe).toBeUndefined();
     expect(e.body.build).toBeUndefined();
     const p = await t.patch('/api/admin/products', { ids: ['nen-cam-que', 'nen-oai-huong'], status: 'hidden', isFeatured: true }).expect(200);

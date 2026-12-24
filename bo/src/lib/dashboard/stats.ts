@@ -67,6 +67,7 @@ function period(orders: Order[], from: string, to: string, costOf: (o: Order) =>
   const value = completed.reduce((s, o) => s + goodsValue(o), 0);
   const profits = closed.map((o) => orderProfit(o, costOf(o)));
   const goods = profits.reduce((s, p) => s + p.value, 0);
+  const material = profits.reduce((s, p) => s + p.material, 0);
   const profit = profits.reduce((s, p) => s + p.profit, 0);
   // Phí vận chuyển khách trả − phí trả đơn vị vận chuyển: âm là shop chịu
   const shipping = profits.reduce((s, p) => s + p.shipping, 0);
@@ -79,7 +80,8 @@ function period(orders: Order[], from: string, to: string, costOf: (o: Order) =>
     closed: closed.length,
     profit,
     shipping,
-    profitRate: goods > 0 ? profit / goods : null,
+    // Tỉ lệ lãi chỉ trên tiền hàng — chênh phí vận chuyển ghi riêng, không làm tỉ lệ cao / thấp giả
+    profitRate: goods > 0 ? (goods - material) / goods : null,
   };
 }
 

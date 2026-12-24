@@ -94,6 +94,16 @@ describe('Đơn hàng theo trang', () => {
     expect((await page('q=0903 999')).total).toBe(4);
     const code = later.items[0].code;
     expect((await page(`q=${code.toLowerCase()}`)).items.map((o) => o.code)).toEqual([code]);
+    // Ký tự đặc biệt không khớp đơn nào (không phải "chưa tìm gì")
+    expect((await page('q=%25')).total).toBe(0);
+  });
+
+  it('Đã bán của sản phẩm đếm từ đơn: hủy đơn thì giảm ngay', async () => {
+    const sold = async () => ((await t.get('/api/admin/products').expect(200)).body as { sold: number }[])[0].sold;
+    expect(await sold()).toBe(8);
+    const paid = (await page('q=Lan')).items[0] as unknown as { id: string };
+    await t.post(`/api/admin/orders/${paid.id}/cancel`, { reason: 'Hết hàng', fault: 'shop' }).expect(200);
+    expect(await sold()).toBe(7);
   });
 });
 

@@ -2,7 +2,7 @@ import { LogoutOutlined, MenuFoldOutlined, MenuUnfoldOutlined } from "@ant-desig
 import { Avatar, Badge, Button, Flex, Grid, Layout, Menu, Tag, Typography, type MenuProps } from "antd";
 import { Tooltip } from "@/components/tooltip";
 import { useEffect, useRef, useState } from "react";
-import { Link, Navigate, Outlet, useLocation, useNavigate, useNavigation } from "react-router";
+import { Link, Navigate, Outlet, useLocation, useNavigate, useNavigation, useNavigationType } from "react-router";
 import { GlobalSearch } from "@/components/header/global-search";
 import { NotificationBell } from "@/components/header/notification-bell";
 import { RouteSkeleton } from "@/components/skeletons";
@@ -49,7 +49,14 @@ const buildMenu = (badges: Record<NonNullable<NavItem["badge"]>, number>): MenuP
 
 // Khung bento: sidebar là thẻ nâu mocha bo tròn nổi trên nền kem (giữ logo bản sáng), header trong suốt
 export function AppLayout() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
+  // Sang trang khác thì lên đầu trang. Bấm Back (POP) giữ vị trí trình duyệt nhớ; link có # để trang đích tự cuộn tới mục đó
+  const byBack = useNavigationType() === "POP";
+  useEffect(() => {
+    if (!byBack && !hash) window.scrollTo(0, 0);
+    // Chỉ khi đổi trang — đổi tham số trên URL (mở drawer, lọc, phân trang) giữ nguyên chỗ đang xem
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
   const navigate = useNavigate();
   const screens = Grid.useBreakpoint();
   // Lần render đầu useBreakpoint chưa có số đo — mặc định coi là desktop

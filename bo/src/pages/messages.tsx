@@ -8,6 +8,7 @@ import { useMessages, type ContactMessage } from "@/hooks/use-messages";
 import { formatNumber } from "@/lib/format";
 import { zaloLink } from "@/lib/messages";
 import { useTitle } from "@/lib/use-title";
+import { afterSave } from "@/lib/local-store";
 
 type Filter = "open" | "handled" | "all";
 
@@ -58,10 +59,10 @@ export function MessagesPage() {
             icon={m.handled ? <UndoOutlined /> : <CheckOutlined />}
             type={m.handled ? "default" : "primary"}
             aria-label={m.handled ? `Chuyển về chưa xử lý: ${m.name}` : `Đã xử lý: ${m.name}`}
-            onClick={() => (setHandled(m.id, !m.handled), message.success(m.handled ? "Đã chuyển về chưa xử lý" : "Đã đánh dấu đã xử lý"))}
+            onClick={() => (setHandled(m.id, !m.handled), afterSave(() => message.success(m.handled ? "Đã chuyển về chưa xử lý" : "Đã đánh dấu đã xử lý")))}
           />
         </Tooltip>
-        <Popconfirm title="Xóa lời nhắn này?" okText="Xóa" okButtonProps={{ danger: true }} cancelText="Hủy" onConfirm={() => (remove(m.id), message.success("Đã xóa lời nhắn"))}>
+        <Popconfirm title="Xóa lời nhắn này?" okText="Xóa" okButtonProps={{ danger: true }} cancelText="Hủy" onConfirm={() => (remove(m.id), afterSave(() => message.success("Đã xóa lời nhắn")))}>
           <Button type="text" danger icon={<DeleteOutlined />} aria-label={`Xóa lời nhắn của ${m.name}`} />
         </Popconfirm>
       </Flex>

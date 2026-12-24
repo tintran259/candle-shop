@@ -12,7 +12,7 @@ const withRecipe = { recipe: { orderBy: { sortOrder: 'asc' } }, concepts: { sele
 type Row = Product & { recipe: ProductRecipeLine[]; concepts: { id: string }[] };
 const opt = <T>(v: T | null) => v ?? undefined;
 
-const toDto = (p: Row) => ({
+const toDto = (p: Row, sold = 0) => ({
   id: p.id,
   name: p.name,
   slug: p.slug,
@@ -35,7 +35,7 @@ const toDto = (p: Row) => ({
   isFeatured: p.isFeatured,
   rating: p.rating,
   reviewCount: p.reviewCount,
-  sold: p.sold,
+  sold,
   createdAt: p.createdAt.toISOString(),
   updatedAt: p.updatedAt.toISOString(),
 });
@@ -44,14 +44,30 @@ const toDto = (p: Row) => ({
 export class ProductsService {
   constructor(private readonly prisma: PrismaService) {}
 
+  // Đã bán: số cây trên các đơn chưa hủy, không tính đơn gửi bù — cùng quy tắc Sản phẩm bán chạy ở Tổng quan.
+  // Đếm từ đơn mỗi lần đọc nên hủy / sửa đơn là đúng ngay (cột Product.sold không dùng nữa)
+  private async soldMap(ids?: string[]) {
+    const rows = await this.prisma.orderItem.groupBy({
+      by: ['productId'],
+      where: { productId: ids ? { in: ids } : { not: null }, custom: null, order: { status: { not: 'cancelled' }, replacementForId: null } },
+      _sum: { quantity: true },
+    });
+    return new Map(rows.map((r) => [r.productId!, r._sum.quantity ?? 0]));
+  }
+  private async withSold(rows: Row[], ids?: string[]) {
+    const sold = await this.soldMap(ids);
+    return rows.map((r) => toDto(r, sold.get(r.id)));
+  }
+
   async list() {
-    return (await this.prisma.product.findMany({ include: withRecipe, orderBy: { createdAt: 'desc' } })).map(toDto);
+    const [rows, sold] = await Promise.all([this.prisma.product.findMany({ include: withRecipe, orderBy: { createdAt: 'desc' } }), this.soldMap()]);
+    return rows.map((r) => toDto(r, sold.get(r.id)));
   }
 
   async get(id: string) {
     const row = await this.prisma.product.findUnique({ where: { id }, include: withRecipe });
     if (!row) throw new NotFoundException('Không tìm thấy sản phẩm.');
-    return toDto(row);
+    return (await this.withSold([row], [row.id]))[0];
   }
 
   // Quy tắc giống drawer: slug không trùng, giá giảm thấp hơn giá bán, danh mục có thật, công thức trỏ tới nguyên liệu có thật
@@ -113,7 +129,7 @@ export class ProductsService {
       },
       include: withRecipe,
     });
-    return toDto(row);
+    return (await this.withSold([row], [row.id]))[0];
   }
 
   // Sửa toàn bộ (drawer sửa). Giữ đánh giá, số đã bán, ngày tạo. Không gửi build thì bỏ build cũ
@@ -131,7 +147,7 @@ export class ProductsService {
       },
       include: withRecipe,
     });
-    return toDto(row);
+    return (await this.withSold([row], [row.id]))[0];
   }
 
   // Bật / tắt bán, nhãn Mới, Nổi bật cho một hoặc nhiều sản phẩm
@@ -139,7 +155,7 @@ export class ProductsService {
     const { ids, ...changes } = dto;
     if (!Object.keys(changes).length) throw new BadRequestException('Không có gì để đổi.');
     await this.prisma.product.updateMany({ where: { id: { in: ids } }, data: changes });
-    return (await this.prisma.product.findMany({ where: { id: { in: ids } }, include: withRecipe, orderBy: { createdAt: 'desc' } })).map(toDto);
+    return this.withSold(await this.prisma.product.findMany({ where: { id: { in: ids } }, include: withRecipe, orderBy: { createdAt: 'desc' } }), ids);
   }
 
   // Xóa một hoặc nhiều. Đơn cũ giữ tên, giá, công thức đã chụp nên không ảnh hưởng

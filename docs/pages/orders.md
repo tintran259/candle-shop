@@ -25,9 +25,10 @@
 
 - **Thẻ thống kê:** Chờ thanh toán, Cần làm (kèm số đơn trễ hạn), Chờ giao, Giao lỗi cần xử lý, Còn phải thu.
 - **Tab trạng thái:** có số đếm từng trạng thái, gồm cả 3 trạng thái giao hàng lỗi. Tab không đủ chỗ thì nằm trong nút **…**. Tab của trạng thái chờ shop xử lý (Chờ thanh toán / Chờ xác nhận, Đã thanh toán, Giao không thành, Đã hoàn về) còn đơn thì có **chấm màu nhấn + chữ đậm** — cùng danh sách với số trên menu Đơn hàng (`attentionStatuses` trong `lib/orders/labels.ts`), kể cả tab nằm trong nút **…**.
-- **Bộ lọc:** tìm theo mã đơn, mã vận đơn, tên không dấu, số điện thoại; lọc tình trạng thanh toán (Chưa thanh toán, Đã cọc, Đã thanh toán đủ, Chờ hoàn tiền, Đã hoàn tiền); khoảng ngày đặt.
-- **Sắp xếp:** Mới đặt nhất, Sắp tới hạn làm, Giá trị cao nhất.
-- **Bảng:** mã đơn, khách, sản phẩm, ngày làm xong kèm cảnh báo hạn, thanh toán, trạng thái (kèm đơn vị vận chuyển và mã vận đơn), tổng tiền.
+- **Trên đường dẫn:** tab, tình trạng thanh toán, sắp xếp, trang (`?status=&payment=&sort=&page=`) — tải lại hoặc gửi link vẫn giữ.
+- **Bộ lọc:** tìm theo mã đơn, mã vận đơn, tên không dấu, số điện thoại (chỉ gõ ký tự đặc biệt như `%` thì không ra đơn nào); lọc tình trạng thanh toán (Chưa thanh toán, Đã cọc, Đã thanh toán đủ, Chờ hoàn tiền, Đã hoàn tiền); khoảng ngày đặt.
+- **Sắp xếp:** Mới đặt nhất, Sắp tới hạn làm (chỉ đơn chưa làm xong, trừ khi chọn riêng một tab trạng thái), Giá trị cao nhất.
+- **Bảng:** mã đơn, khách, sản phẩm, ngày làm xong kèm cảnh báo hạn, thanh toán, trạng thái (kèm đơn vị vận chuyển và mã vận đơn), tổng tiền. Màn hẹp: xem [common.md](./common.md#màn-hẹp).
 - **Lọc ở BE** (`GET /admin/orders/page`, `orderPageQuery` / `localOrderPage` trong `lib/orders/filters.ts`): BO chỉ nhận đơn của trang đang xem + tổng, số trên tab và thẻ thống kê từ BE; ô tìm đợi ngừng gõ 0,3 giây; đang tải giữ trang cũ (mờ đi). Đơn của trang lấy bản trong máy nếu có, nên vừa sửa / chuyển bước là bảng đổi ngay rồi tải lại trang ở nền.
 - **Chọn nhiều đơn** bằng ô đầu dòng: hiện thanh "Đã chọn N đơn" với nút **In N đơn** (phiếu đơn hoặc nhãn giao hàng), **Xuất Excel** và **Bỏ chọn**. Bấm ô chọn không mở đơn. Đổi tab hoặc bộ lọc thì bỏ chọn.
 - **Xuất Excel** ở đầu trang: xuất mọi đơn khớp bộ lọc (không chỉ trang đang xem), xem [Xuất Excel](#xuất-excel).
@@ -115,6 +116,7 @@ Thay popup Tự phối nến (bỏ trang Thủ công 22/12/2026). Nút **Nến t
 
 Form tạo đơn tự lưu nháp mỗi khi nhập (khách, sản phẩm, nến theo yêu cầu, giao hàng, thanh toán, ghi chú), để admin đóng ra làm việc khác rồi quay lại làm tiếp.
 
+- Tạo đơn xong hoặc bỏ nháp thì xóa nháp trên BE **ngay** (không đợi 1 giây như lúc gõ) — tải lại trang không mở lại nháp của đơn vừa tạo.
 - **Đóng form** (nút **Lưu nháp**, dấu ×, phím Esc, bấm ra ngoài) không hỏi nữa, giữ nguyên nháp và báo "Đã lưu nháp đơn". Nút ở trang Đơn hàng đổi thành **Tiếp tục đơn nháp**.
 - **Mở lại:** form điền lại đủ, có dòng "Đang tiếp tục đơn nháp lưu lúc …" kèm nút **Bắt đầu đơn mới** (xóa nháp, form trống, gồm cả tỉnh / phường đã chọn). Nến có sẵn lấy lại tên, ảnh, giá hiện tại; nến theo yêu cầu giữ công thức, mô tả và giá lúc chọn. Ngày làm xong đã qua thì lấy ngày gợi ý mới.
 - **Bỏ đơn** (chân form): hỏi lại rồi xóa nháp.
@@ -152,7 +154,7 @@ Nút **Sửa đơn** trên thẻ tiến trình, mở cùng form với Tạo đơ
 | Khách hàng | Liên hệ, phân loại khách, số lần giao lỗi, link hồ sơ, hình thức giao, đơn vị vận chuyển, mã vận đơn | Đổi ngày làm xong (trước khi làm xong), sao chép mã vận đơn, Tra cứu, Sửa vận chuyển |
 | Ghi chú | Ghi chú của khách, ghi chú nội bộ | Sửa ghi chú nội bộ |
 
-**Giá vốn và lãi gộp:** giá vốn = nguyên liệu theo công thức × giá nhập ([Kho › Giá nhập](./inventory.md#giá-nhập)). Trước khi Bắt đầu làm là **ước tính** theo giá hiện tại; bấm Bắt đầu làm thì **chốt** theo giá nhập lúc trừ Kho. Lãi gộp = tạm tính − giảm giá − tiền hoàn do khiếu nại − giá vốn + (phí giao khách trả − phí trả đơn vị vận chuyển); chưa giao thì chưa tính phần vận chuyển. Đơn hủy hiện tiền hàng giữ lại, nguyên liệu đã mất, phí trả đơn vị vận chuyển và **Lãi sau khi hủy**. Cách tính chung ở [Dashboard › Quy tắc lãi gộp](./dashboard.md#quy-tắc-lãi-gộp). Nguyên liệu chưa có giá nhập thì báo thiếu.
+**Giá vốn và lãi gộp:** giá vốn = nguyên liệu theo công thức × giá nhập ([Kho › Giá nhập](./inventory.md#giá-nhập)). Trước khi Bắt đầu làm là **ước tính** theo giá hiện tại; bấm Bắt đầu làm thì **chốt** theo giá nhập lúc trừ Kho. Lãi gộp = tạm tính − giảm giá − tiền hoàn do khiếu nại − giá vốn + (phí giao khách trả − phí trả đơn vị vận chuyển); chưa giao thì chưa tính phần vận chuyển. **Tỉ lệ %** = (tiền hàng − giá vốn) ÷ tiền hàng, như Dashboard; có chênh phí vận chuyển thì tách dòng "Lãi hàng · n%" và "Phí vận chuyển thu dư / shop chịu". Đơn hủy hiện tiền hàng giữ lại, nguyên liệu đã mất, phí trả đơn vị vận chuyển và **Lãi sau khi hủy**. Cách tính chung ở [Dashboard › Quy tắc lãi gộp](./dashboard.md#quy-tắc-lãi-gộp). Nguyên liệu chưa có giá nhập thì báo thiếu.
 
 **Ngày làm xong:** lịch tô vạch theo số cây xưởng đã nhận mỗi ngày (xanh còn chỗ, cam gần đầy, đỏ vượt). Đổi sang ngày vượt công suất vẫn đổi được, có thông báo cảnh báo. Xem [Cài đặt › Xưởng](./settings.md).
 
@@ -203,18 +205,20 @@ Nút **Xuất Excel** xuất danh sách đang lọc (hoặc các đơn đang ch�
 | MÙI HƯƠNG | Nốt hương của sản phẩm; nến theo yêu cầu lấy phần cuối mô tả (vd "Vanilla 70% + Lavender 30%") |
 | SỐ LƯỢNG | Số lượng của dòng sản phẩm |
 | NGÀY GIAO | Đã giao → ngày Hoàn tất; Đang giao → ngày bàn giao; còn lại → ngày làm xong |
-| TỔNG BILL | Tổng tiền đơn |
-| THANH TOÁN | Trả full / Cọc n% / Chưa thanh toán (trả khi nhận hàng) |
+| TỔNG BILL | Tổng tiền đơn, gồm phí ship |
+| PHÍ SHIP | Phí giao khách trả |
+| HÌNH THỨC THANH TOÁN | Cách khách chọn trả: Trả full / Cọc n% / Trả khi nhận hàng (đã thu bao nhiêu xem cột ĐÃ THU) |
 | TRẠNG THÁI ĐƠN | Chờ thanh toán, Đã thanh toán → Đã nhận đơn; Đang làm → Đang thực hiện; Chờ giao → Đã xong chờ giao; Đang giao; Hoàn tất → Đã giao; Giao không thành, Đang hoàn về, Đã hoàn về, Đã hủy |
 | HÌNH THỨC GIAO | Đơn vị vận chuyển của đơn |
 | TRẠNG THÁI CHUYỂN QUỸ | Tiền khách đã trả: đủ → ĐÃ CHUYỂN, một phần → CHUYỂN CỌC, chưa có → CHƯA CHUYỂN |
+| ĐÃ THU | Tiền đã thu thật (trừ hoàn). Chỉ để xem, nhập lại file không đọc cột này |
 | MÃ ĐƠN | Mã đơn (thêm so với sổ gốc) — để đối chiếu khi nhập lại file |
 
-**Ô chọn (dropdown)** ở 6 cột: Mẫu sản phẩm, Mùi hương, Thanh toán, Trạng thái đơn, Hình thức giao, Trạng thái chuyển quỹ — áp tới dòng 1000 nên dòng thêm mới cũng có. Lựa chọn nằm ở **trang ẩn "Danh sách"**:
+**Ô chọn (dropdown)** ở 6 cột: Mẫu sản phẩm, Mùi hương, Hình thức thanh toán, Trạng thái đơn, Hình thức giao, Trạng thái chuyển quỹ — áp tới dòng 1000 nên dòng thêm mới cũng có. Lựa chọn nằm ở **trang ẩn "Danh sách"**:
 
 - Sản phẩm: mọi sản phẩm ở trang Sản phẩm.
 - Mùi hương: tên ở trang Mùi hương + nốt hương của các sản phẩm.
-- Thanh toán: Trả full, Cọc (% mặc định ở Cài đặt), Chưa thanh toán.
+- Hình thức thanh toán: Trả full, Cọc (% mặc định ở Cài đặt), Trả khi nhận hàng.
 - Hình thức giao: đơn vị vận chuyển ở Cài đặt (muốn có "Ship SPX", "Ship grab" thì thêm ở Cài đặt › Đơn vị vận chuyển).
 - Giá trị đang có trong file luôn được thêm vào danh sách. Gõ giá trị ngoài danh sách thì Excel cảnh báo nhưng vẫn cho giữ.
 
@@ -225,7 +229,7 @@ Nút **Xuất Excel** xuất danh sách đang lọc (hoặc các đơn đang ch�
 | Cột | Màu |
 |---|---|
 | Trạng thái đơn | Đã nhận đơn xanh dương · Đang thực hiện vàng · Đã xong chờ giao xanh ngọc · Đang giao cam · Đã giao xanh lá · Giao không thành đỏ · Đang hoàn về tím · Đã hoàn về xám · Đã hủy nền tối chữ trắng |
-| Thanh toán | Trả full xanh lá · Cọc … (mọi %) vàng · Chưa thanh toán đỏ |
+| Hình thức thanh toán | Trả full xanh lá · Cọc … (mọi %) vàng · Trả khi nhận hàng xanh dương |
 | Trạng thái chuyển quỹ | ĐÃ CHUYỂN xanh lá · CHUYỂN CỌC vàng · CHƯA CHUYỂN đỏ |
 | Mẫu sản phẩm, Mùi hương, Hình thức giao | Xoay vòng 8 màu nhạt theo thứ tự trong danh sách |
 
@@ -238,7 +242,7 @@ Hai nút cạnh **Xuất Excel**:
 - **Tải file mẫu** → `mau-don-hang.xlsx`: cùng cột, kiểu sổ, màu, ô chọn và trang "Danh sách" như file xuất, kẻ sẵn 50 dòng trống. Điền từ dòng 2.
 - **Nhập Excel** → chọn file `.xlsx` (file mẫu, file đã xuất, hoặc sổ đơn cũ cùng tên cột). Đọc trang "Thông tin" (không có thì trang hiện đầu tiên), tìm dòng tiêu đề trong 10 dòng đầu.
 
-Code: đọc file `bo/src/lib/xlsx-read.ts` (không thư viện, giải nén bằng `DecompressionStream`), hiểu từng đơn `bo/src/lib/orders/import.ts`, chạy `bo/src/lib/orders/import-run.ts`, hộp thoại `bo/src/components/orders/order-import.tsx`.
+Code: đọc file `bo/src/lib/xlsx-read.ts` (không thư viện, giải nén bằng `DecompressionStream`), hiểu từng đơn `bo/src/lib/orders/import.ts`, chạy `bo/src/lib/orders/import-run.ts`, hộp thoại `bo/src/components/orders/order-import.tsx` (danh sách `order-import-list.tsx`: bảng trên máy tính, thẻ trên điện thoại).
 
 **Tách đơn:** dòng có một trong các ô của đơn (tên, SĐT, địa chỉ, ngày, bill, thanh toán, trạng thái, hình thức giao, chuyển quỹ) hoặc Mã đơn khác dòng trên là **đơn mới**; dòng chỉ có sản phẩm / mùi / số lượng là sản phẩm tiếp theo của đơn phía trên. Một ô có nhiều mẫu cũng được: `1 Christmas Tree, 2 Santa Egg` (tách theo `,` `;` `+` xuống dòng; tên sản phẩm có dấu phẩy thì khớp cả ô trước).
 
@@ -250,8 +254,9 @@ Code: đọc file `bo/src/lib/xlsx-read.ts` (không thư viện, giải nén b�
 | MÙI HƯƠNG | Ghi vào Ghi chú nội bộ: "Nhập từ Excel · Mùi hương: Mẫu – Mùi; …" |
 | SĐT | Excel bỏ số 0 đầu (9 số) → tự thêm lại |
 | NGÀY GIAO | Ngày Excel hoặc chữ có dd/mm(/yyyy) ("Trước 24/12") → ngày làm xong. Không đọc được → cảnh báo, lấy hôm nay (đơn có sẵn: giữ) |
-| TỔNG BILL | **Chia lại đơn giá** theo tỉ lệ giá bán (giá đang giảm nếu có), làm tròn xuống; phần lẻ còn lại thành phí giao — tổng đơn đúng bằng bill. Khác giá bán → cảnh báo. Trống → giá bán |
-| THANH TOÁN | Trả full / Cọc n% (% riêng của đơn) / Chưa thanh toán (trả khi nhận hàng). Trống ở đơn mới → Chưa thanh toán |
+| TỔNG BILL | Gồm phí ship. Tiền hàng = bill − phí ship, **chia lại đơn giá** theo tỉ lệ giá bán (giá đang giảm nếu có), làm tròn xuống; phần lẻ vào phí giao — tổng đơn đúng bằng bill. Tiền hàng khác giá bán → cảnh báo. Trống → giá bán |
+| PHÍ SHIP | Phí giao khách trả. Trống (hoặc sổ cũ không có cột): phần bill **cao hơn giá bán** tính là phí ship, có cảnh báo — ghi 0 nếu không thu ship. Lớn hơn bill → lỗi |
+| HÌNH THỨC THANH TOÁN | Trả full / Cọc n% (% riêng của đơn) / Trả khi nhận hàng. Sổ cũ: cột tên THANH TOÁN, chữ "Chưa thanh toán" vẫn nhận. Trống ở đơn mới → Trả khi nhận hàng |
 | TRẠNG THÁI CHUYỂN QUỸ | Khác "CHƯA CHUYỂN" = đã nhận tiền (cọc / đủ). Trống: Trả full → đã nhận, Cọc → chưa |
 | TRẠNG THÁI ĐƠN | Chữ của sổ hoặc nhãn BO. "Đã nhận đơn" = Đã thanh toán nếu đã nhận tiền, không thì Chờ thanh toán. Giao không thành / hoàn / hủy không chuyển bằng file (cảnh báo) |
 | HÌNH THỨC GIAO | Tên hoặc mã đơn vị vận chuyển ở Cài đặt. Không có → lỗi (thêm ở Cài đặt › Đơn vị vận chuyển) |

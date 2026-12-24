@@ -93,7 +93,7 @@ Nếu không còn đủ để giữ, hệ thống báo trước và admin chọn
 Bấm **Bắt đầu làm**. Hệ thống tính nguyên liệu của cả đơn: nến theo yêu cầu theo công thức lưu trên đơn, nến có sẵn theo công thức của sản phẩm.
 
 - **Đủ:** trừ Kho, mỗi nguyên liệu một phiếu "Theo đơn hàng", phần giữ được nhả, đơn sang **Đang làm**.
-- **Thiếu:** không cho bắt đầu, liệt kê nguyên liệu thiếu. Admin nhập thêm hoặc kiểm kê rồi bấm lại.
+- **Thiếu** (tồn trừ phần giữ cho các đơn xác nhận trước, xem [Kho › Giữ nguyên liệu](./pages/inventory.md#giữ-nguyên-liệu)): không cho bắt đầu, liệt kê nguyên liệu thiếu. Admin nhập thêm hoặc kiểm kê rồi bấm lại.
 
 Sản phẩm chưa có công thức thì không giữ và không trừ Kho, danh sách sản phẩm có nhãn "Chưa có công thức". Với nến có sẵn, đơn chưa bắt đầu làm dùng công thức mới nhất của sản phẩm.
 

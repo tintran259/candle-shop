@@ -16,16 +16,17 @@ import { unitLabel } from "@/lib/units";
 import { formatMoney, formatNumber } from "@/lib/format";
 import type { Order } from "@/lib/orders/types";
 import { imageUrl } from "@/lib/image";
+import { afterSave } from "@/lib/local-store";
 
 type Props = { order: Order; api: OrdersApi };
 
 function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
-    <Flex justify="space-between">
+    <Flex justify="space-between" gap={8}>
       <Typography.Text type={strong ? undefined : "secondary"} strong={strong}>
         {label}
       </Typography.Text>
-      <Typography.Text strong={strong} className="tabular" style={strong ? { fontSize: 16 } : undefined}>
+      <Typography.Text strong={strong} className="tabular" style={{ flexShrink: 0, fontSize: strong ? 16 : undefined }}>
         {value}
       </Typography.Text>
     </Flex>
@@ -39,7 +40,9 @@ export function ItemsSection({ order }: { order: Order }) {
   // Lãi gồm phí vận chuyển shop chịu; đơn hủy tính trên tiền giữ lại (lib/orders/money)
   const result = orderProfit(order, cost.cost);
   const cancelled = order.status === "cancelled";
-  const percent = result.value > 0 ? result.profit / result.value : null;
+  // Tỉ lệ lãi chỉ trên tiền hàng (như Dashboard); chênh lệch phí vận chuyển ghi dòng riêng
+  const goodsProfit = result.value - result.material;
+  const percent = result.value > 0 ? ` · ${Math.round((goodsProfit / result.value) * 100)}%` : "";
   const recipeText = (recipe: NonNullable<Order["items"][number]["recipe"]>) =>
     recipe
       .map((r) => {
@@ -118,11 +121,17 @@ export function ItemsSection({ order }: { order: Order }) {
               <Typography.Text className="tabular">{formatMoney(result.carrier)}</Typography.Text>
             </Flex>
           )}
+          {result.shipping !== 0 && (
+            <>
+              <Row label="Lãi hàng" value={`${formatMoney(goodsProfit)}${percent}`} />
+              <Row label={result.shipping > 0 ? "Phí vận chuyển thu dư" : "Phí vận chuyển shop chịu"} value={formatMoney(result.shipping)} />
+            </>
+          )}
           <Flex justify="space-between">
             <Typography.Text type="secondary">{cancelled ? "Lãi sau khi hủy" : "Lãi gộp"}</Typography.Text>
             <Typography.Text strong className="tabular" type={result.profit < 0 ? "danger" : undefined}>
               {formatMoney(result.profit)}
-              {percent !== null && ` · ${Math.round(percent * 100)}%`}
+              {result.shipping === 0 && percent}
             </Typography.Text>
           </Flex>
           {cost.missing.length > 0 && (
@@ -168,7 +177,7 @@ export function NotesSection({ order, api }: Props) {
             type="primary"
             onClick={() => {
               api.setInternalNote(order.id, draft);
-              message.success("Đã lưu ghi chú");
+              afterSave(() => message.success("Đã lưu ghi chú"));
             }}
           >
             Lưu ghi chú

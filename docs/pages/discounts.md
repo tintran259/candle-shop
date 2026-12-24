@@ -43,6 +43,10 @@ Tự tính, thứ tự ưu tiên từ trên xuống:
 
 Phiếu xem trước cập nhật theo form, sau đó là các khối Mã & mô tả, Ưu đãi, Điều kiện, Thời gian & giới hạn. Mã viết hoa không dấu, 4–20 ký tự, có nút tạo ngẫu nhiên. Mã đã có lượt dùng thì nên tạm dừng thay vì xóa. Có danh sách các đơn đã dùng mã.
 
+### Cảnh báo
+
+Dưới phiếu xem trước, chỉ nhắc chứ không chặn lưu (`lib/discounts/risk.ts`): mã có thể giảm hết tiền hàng (vd 100% không có mức giảm tối đa), hoặc có mẫu đang bán mà giá sau giảm thấp hơn giá vốn công thức. Có tính mức giảm tối đa và đơn tối thiểu.
+
 ## Lúc tạo đơn
 
 Báo lỗi ngay tại ô mã: không có mã, tạm dừng, hết hạn, hết lượt, chưa tới ngày, mã riêng của khách khác (hoặc chưa nhập đúng số điện thoại khách), chưa đủ đơn tối thiểu, không phải khách mới, hết lượt của khách, không đúng phạm vi.

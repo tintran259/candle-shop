@@ -16,8 +16,9 @@ const LABELS: [Field, RegExp][] = [
   ["channel", /^(?:dat\s*qua|kenh|nguon)$/],
 ];
 
-// Số Việt Nam: 0xxxxxxxxx / +84 / 84, cho phép dấu cách, chấm, gạch giữa các số
-const PHONE = /(?:\+?84|0)(?:[\s.-]?\d){8,10}(?!\d)/;
+// Số Việt Nam: 0xxxxxxxxx / +84 / 84, cho phép dấu cách, chấm, gạch giữa các số (không qua dòng khác).
+// Di động đúng 10 số — không nuốt số nhà đứng sau ("0933 222 111 9 Pasteur"); số bàn và dạng khác 9–11 số
+const PHONE = /(?:\+?84|0)[^\S\n]?[35789](?:[^\S\n]|[.-])?(?:\d(?:[^\S\n]|[.-])?){7}\d(?!\d)|(?:\+?84|0)(?:(?:[^\S\n]|[.-])?\d){8,10}(?!\d)/;
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/;
 // Dấu hiệu địa chỉ (đã bỏ dấu): số nhà, đường, phường, quận… — tránh chữ trùng họ tên (Ngô, Tô, Kiệt…)
 const ADDRESS_WORD = /\b(?:so|duong|pho|phuong|xa|quan|huyen|thi xa|thi tran|tp|thanh pho|ap|thon|khu pho|kp|hem|chung cu|toa|block|kdc|kcn)\b|\b[pqf]\.?\s*\d|\b[pq]\.\s*[a-z]/;
@@ -51,6 +52,23 @@ function splitNameAddress(s: string) {
   if (!at) return undefined;
   const name = clean(s.slice(0, at));
   return looksName(name) && name.split(" ").length >= 2 ? { name, address: clean(s.slice(at)) } : undefined;
+}
+
+// Lời chào đầu tin: "Chị ơi, …", "Shop ơi …", "Hello shop"
+const GREETING = /^(?:da\s+)?(?:(?:chi|anh|em|shop|ban|c|a|ad)\s+oi|(?:hi|hello|alo|chao)(?:\s+(?:chi|anh|em|shop|ban|ad))?)(?=$|[\s,.!])[\s,.!]*/;
+// "… giao về / ship tới / gửi đến …": phần sau là địa chỉ
+const SHIP_TO = /\b(?:giao|ship|gui)(?:\s+(?:hang|giup|cho|em|minh|chi|anh|toi))*\s+(?:ve|toi|den|qua)\s+(?=\S)/;
+const ORDER_LINE = /\b(?:dat|mua|lay|order|chot|ship|gui)\b.*\b(?:cay|nen|hu|ly|hop|set|mau|mui)\b|^\s*(?:x\s*)?\d+\s*(?:cay|nen|hu|hop|set)\b|\bso luong\b/;
+const CHAT = /^(?:cho|de)\s+(?:em|minh|chi|anh|toi)\b|^(?:em|minh|chi|anh|toi)\s+(?:muon|can|dat|mua|lay|chot|order)\b|\b(?:cam on|thank|dat hang)\b/;
+const PARTICLE = /\s(?:nhé|ạ|nhen)[\s.!]*$/iu;
+
+// Bỏ lời chào, dòng đặt hàng ("Chị ơi em đặt 2 cây vanilla nhé") để không nhầm thành tên / địa chỉ
+function dropChat(c: string): string[] {
+  const s = c.slice(fold(c).match(GREETING)?.[0].length ?? 0);
+  const to = fold(s).match(SHIP_TO);
+  if (to) return [...dropChat(clean(s.slice(0, to.index))), clean(s.slice(to.index! + to[0].length).replace(PARTICLE, ""))].filter(Boolean);
+  const f = fold(s);
+  return !s || ORDER_LINE.test(f) || CHAT.test(f) || PARTICLE.test(s) ? [] : [clean(s)];
 }
 
 export function parseCustomer(text: string, admins?: Admins): PastedCustomer {
@@ -96,7 +114,8 @@ export function parseCustomer(text: string, admins?: Admins): PastedCustomer {
   const chunks = body
     .split(/\n|\s[-–|]\s|;/)
     .map(clean)
-    .filter((c) => c && !CHANNELS.some(([, re]) => re.test(fold(c)) && c.split(" ").length <= 3));
+    .filter((c) => c && !CHANNELS.some(([, re]) => re.test(fold(c)) && c.split(" ").length <= 3))
+    .flatMap(dropChat);
   const addressParts: string[] = [];
   for (const c of chunks) {
     if (!out.name && looksName(c) && !looksAddress(c, admins)) out.name = c;

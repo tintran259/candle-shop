@@ -17,6 +17,7 @@ import { REMOTE } from "@/lib/data-mode";
 import { formatMoney } from "@/lib/format";
 import { faultLabels, paidAmount, refundFor } from "@/lib/orders/labels";
 import type { CancelFault, CancelOutcome, Order } from "@/lib/orders/types";
+import { afterSave } from "@/lib/local-store";
 
 // open: có id đơn trên URL. Đang tải → khung xương; tải xong mà không có đơn → báo không tìm thấy
 type Props = { open: boolean; order?: Order; api: OrdersApi; onClose: () => void; onEdit?: (id: string) => void };
@@ -93,8 +94,8 @@ export function OrderDrawer({ open, order, api, onClose, onEdit }: Props) {
             api.cancel(order.id, input);
             if (order.discountCode && !REMOTE) releaseDiscount(order.discountCode);
             setCancelOpen(false);
-            if (stocked) message.success(`Đã hủy đơn ${order.code}, ${stocked} sản phẩm thủ công chuyển sang Sản phẩm hủy đơn`);
-            else message.success(restored ? `Đã hủy đơn ${order.code}, hoàn ${restored} nguyên liệu về Kho` : `Đã hủy đơn ${order.code}`);
+            if (stocked) afterSave(() => message.success(`Đã hủy đơn ${order.code}, ${stocked} sản phẩm thủ công chuyển sang Sản phẩm hủy đơn`));
+            else afterSave(() => message.success(restored ? `Đã hủy đơn ${order.code}, hoàn ${restored} nguyên liệu về Kho` : `Đã hủy đơn ${order.code}`));
           }}
         />
       )}
@@ -139,11 +140,7 @@ function CancelModal({ open, order, onClose, onConfirm }: { open: boolean; order
           </Form.Item>
         )}
         {paid > 0 && (
-          <Form.Item
-            name="fault"
-            label={`Khách đã trả ${formatMoney(paid)}. Lỗi do ai?`}
-            rules={[{ required: true, message: "Chọn lỗi do ai để tính tiền hoàn." }]}
-          >
+          <Form.Item name="fault" label={`Khách đã trả ${formatMoney(paid)}. Lỗi do ai?`} rules={[{ required: true, message: "Chọn lỗi do ai để tính tiền hoàn." }]}>
             <Radio.Group options={(["customer", "shop"] as const).map((value) => ({ value, label: faultLabels[value] }))} />
           </Form.Item>
         )}

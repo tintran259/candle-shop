@@ -33,9 +33,10 @@ Mỗi đơn lưu tọa độ địa chỉ giao trong `Order.shippingGeo`: `{ lat
   3. Tên đường + tỉnh.
   4. Phường + tỉnh.
 - **Không có đúng số nhà** thì vị trí là **gần đúng** (`approx`): phải bỏ bớt mới tìm thấy, hoặc kết quả chỉ là một con đường / khu vực (Nominatim `category` `highway`, `boundary`, `place`, `landuse`). Danh sách báo "Vị trí gần đúng — thứ tự giao có thể lệch một chút". OpenStreetMap ít số nhà trong hẻm ở Việt Nam, nên gặp khá thường. Chỉ ảnh hưởng thứ tự: nút Google Maps chỉ đường theo **địa chỉ chữ**, không theo tọa độ.
-- `source: manual` (chỉnh tay) BE vẫn nhận, nhưng BO hiện chưa có chỗ chỉnh (đã bỏ bản đồ).
+- **Nhập vị trí** (`source: manual`): nút ở đơn chưa có vị trí / vị trí gần đúng. Mở địa chỉ trên Google Maps, chép tọa độ (`10.7769, 106.7009`) hoặc link đầy đủ rồi dán vào; link rút gọn không có tọa độ. Đọc ở `lib/delivery/coords.ts`, chỉ nhận tọa độ trong Việt Nam.
+- **Không gọi được dịch vụ bản đồ** (mạng, máy chủ quá tải) thì đơn ghi "Không gọi được bản đồ — thử lại hoặc nhập vị trí" và bấm Tìm vị trí có báo lỗi (`hooks/use-locate.ts`).
 - `address` = địa chỉ lúc lấy tọa độ. Sửa địa chỉ đơn thì tọa độ cũ không còn dùng (hiện "Địa chỉ đã sửa, cần tìm lại vị trí").
-- Không tìm thấy gì thì báo "Không tìm thấy trên bản đồ — sửa địa chỉ đơn". Đơn đó không được xếp vào chuyến.
+- Không tìm thấy gì thì báo "Không tìm thấy trên bản đồ — sửa địa chỉ đơn hoặc nhập vị trí". Đơn đó không được xếp vào chuyến.
 - Lưu tọa độ **không ghi lịch sử đơn**. Đơn giao bù (khiếu nại) chép luôn tọa độ của đơn gốc.
 
 ## Điểm xuất phát, quay về
@@ -103,6 +104,8 @@ Mỗi đơn (cả ở lộ trình vừa lập lẫn chuyến đang giao) hiện 
 |---|---|---|
 | Nominatim | Tối đa **1 lượt / giây**, cần User-Agent riêng | BE xếp hàng các lượt tìm (cách nhau 1,1 giây). Lập chuyến nhiều đơn chưa có vị trí sẽ mất vài giây mỗi đơn — chỉ lần đầu, vì tọa độ được lưu vào đơn |
 | OSRM | Máy chủ demo, không cam kết luôn chạy | Lỗi / quá tải thì báo "thử lại" (`503` / `429`) |
+
+**Chạy BE trên máy mà mọi đơn đều không tìm được vị trí:** một số nhà mạng không phân giải `nominatim.openstreetmap.org` (`nslookup` ra NXDOMAIN). Đổi DNS của máy sang `1.1.1.1` hoặc `8.8.8.8`.
 
 Biến môi trường (không bắt buộc) — xem [backend.md](../backend.md#bản-đồ-openstreetmap-trang-giao-đơn).
 

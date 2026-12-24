@@ -85,9 +85,11 @@ function Profile({ row, api }: { row: CustomerRow; api: CustomersApi }) {
             <Button icon={<MessageOutlined />} href={`https://zalo.me/${phone}`} target="_blank" rel="noopener noreferrer" style={{ flex: 1 }}>
               Zalo
             </Button>
-            <Button icon={<MailOutlined />} href={`mailto:${c.email}`} style={{ flex: 1 }}>
-              Email
-            </Button>
+            {c.email && (
+              <Button icon={<MailOutlined />} href={`mailto:${c.email}`} style={{ flex: 1 }}>
+                Email
+              </Button>
+            )}
           </Flex>
         </Flex>
 

@@ -10,8 +10,11 @@ function seed() {
   execSync("node dist/scripts/import-backup.js test/fixtures/bo-backup-sample.json", { cwd: BE_DIR, stdio: "pipe", env: { ...process.env, DB_SCHEMA: SCHEMA } });
 }
 
+const signIn = () => fetch(`${API}/auth/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin: PIN, remember: true }) });
+
 async function login() {
-  const res = await fetch(`${API}/auth/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin: PIN, remember: true }) });
+  // seed() chặn tiến trình vài giây: BE đã đóng kết nối rảnh mà fetch chưa biết → ECONNRESET, gọi lại một lần là được
+  const res = await signIn().catch(signIn);
   if (!res.ok) throw new Error(`Đăng nhập BE thất bại: ${res.status}`);
   return (await res.json()) as { token: string; name: string; expiresAt: number };
 }

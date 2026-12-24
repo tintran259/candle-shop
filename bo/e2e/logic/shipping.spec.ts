@@ -84,10 +84,12 @@ test.describe("Xuất Excel đơn hàng (mẫu sổ đơn của shop)", () => {
     "SỐ LƯỢNG",
     "NGÀY GIAO",
     "TỔNG BILL",
-    "THANH TOÁN",
+    "PHÍ SHIP",
+    "HÌNH THỨC THANH TOÁN",
     "TRẠNG THÁI ĐƠN",
     "HÌNH THỨC GIAO",
     "TRẠNG THÁI CHUYỂN QUỸ",
+    "ĐÃ THU",
     "MÃ ĐƠN",
   ];
 
@@ -108,7 +110,8 @@ test.describe("Xuất Excel đơn hàng (mẫu sổ đơn của shop)", () => {
     expect(row(1)).toMatchObject({ STT: "1", "TÊN KHÁCH HÀNG": "Thanh Tâm", SĐT: "0363480361", "MẪU SẢN PHẨM": "Moon Morning (mới)", "MÙI HƯƠNG": "Gỗ, Ngọt", "SỐ LƯỢNG": "2" });
     expect(row(1)).toMatchObject({
       "TỔNG BILL": "830000",
-      "THANH TOÁN": "Cọc 50%",
+      "PHÍ SHIP": "30000",
+      "HÌNH THỨC THANH TOÁN": "Cọc 50%",
       "TRẠNG THÁI ĐƠN": "Đang giao",
       "HÌNH THỨC GIAO": "Shop tự giao",
       "TRẠNG THÁI CHUYỂN QUỸ": "CHUYỂN CỌC",
@@ -125,10 +128,10 @@ test.describe("Xuất Excel đơn hàng (mẫu sổ đơn của shop)", () => {
       "TỔNG BILL": "",
       "MÃ ĐƠN": "SC251103-01",
     });
-    expect(row(3)).toMatchObject({ STT: "2", "THANH TOÁN": "Chưa thanh toán", "TRẠNG THÁI ĐƠN": "Đã giao", "TRẠNG THÁI CHUYỂN QUỸ": "CHƯA CHUYỂN" });
+    expect(row(3)).toMatchObject({ STT: "2", "HÌNH THỨC THANH TOÁN": "Trả khi nhận hàng", "ĐÃ THU": "0", "TRẠNG THÁI ĐƠN": "Đã giao", "TRẠNG THÁI CHUYỂN QUỸ": "CHƯA CHUYỂN" });
     // Tiêu đề hồng, cố định 2 cột đầu + dòng tiêu đề, bộ lọc, cột SĐT là ô chữ
     expect(main.xml).toContain('xSplit="2" ySplit="1" topLeftCell="C2"');
-    expect(main.xml).toContain('<autoFilter ref="A1:N5"/>');
+    expect(main.xml).toContain('<autoFilter ref="A1:P5"/>');
     // Kiểu sổ đơn: cột SĐT là ô chữ (@); tiêu đề hồng đậm; ô có viền, chữ Times New Roman, dòng xen kẽ xám nhạt / trắng; địa chỉ căn trái
     const xf = (re: RegExp) => cellXf(main.styles, Number(main.xml.match(re)![1]));
     expect(xf(/<col min="3" max="3" [^>]*style="(\d+)"\/>/)).toContain('numFmtId="49"');
@@ -149,17 +152,17 @@ test.describe("Xuất Excel đơn hàng (mẫu sổ đơn của shop)", () => {
         .filter(Boolean);
     expect(col(0)).toEqual(["Moon Morning (mới)", "Winter Garden", "Nến tự phối", "Moon Morning"]);
     expect(col(1)).toEqual(expect.arrayContaining(["Biển", "Gỗ, Ngọt"]));
-    expect(col(2)).toEqual(["Trả full", "Cọc 50%", "Chưa thanh toán"]);
+    expect(col(2)).toEqual(["Trả full", "Cọc 50%", "Trả khi nhận hàng"]);
     expect(col(3)).toEqual(expect.arrayContaining(["Đã nhận đơn", "Đang thực hiện", "Đã xong chờ giao", "Đang giao", "Đã giao"]));
     expect(col(4)).toEqual(["Shop tự giao", "Ship SPX"]);
     expect(col(5)).toEqual(["ĐÃ CHUYỂN", "CHƯA CHUYỂN", "CHUYỂN CỌC"]);
     expect(main.xml).toContain(`sqref="E2:E1000"><formula1>'Danh sách'!$A$2:$A$5</formula1>`);
-    expect(main.xml).toContain("sqref=\"M2:M1000\"><formula1>'Danh sách'!$F$2:$F$4</formula1>");
+    expect(main.xml).toContain("sqref=\"N2:N1000\"><formula1>'Danh sách'!$F$2:$F$4</formula1>");
     expect(main.xml).toContain('errorStyle="warning"');
     // Màu theo lựa chọn (định dạng có điều kiện, cùng vùng ô chọn): Đã giao xanh lá, Cọc… vàng, Đã hủy nền tối chữ trắng
-    const rule = (value: string) => Number(main.xml.match(new RegExp(`dxfId="(\\d+)"[^>]*>(?:<formula>"${value}"|<formula>LEFT\\(J2,LEN\\("${value}"\\)\\))`))![1]);
+    const rule = (value: string) => Number(main.xml.match(new RegExp(`dxfId="(\\d+)"[^>]*>(?:<formula>"${value}"|<formula>LEFT\\(K2,LEN\\("${value}"\\)\\))`))![1]);
     const dxf = (id: number) => [...main.styles.split("<dxfs")[1].matchAll(/<dxf>.*?<\/dxf>/g)][id][0];
-    expect(main.xml).toContain('<conditionalFormatting sqref="K2:K1000">');
+    expect(main.xml).toContain('<conditionalFormatting sqref="L2:L1000">');
     expect(dxf(rule("Đã giao"))).toContain('<bgColor rgb="FFD4EDBC"/>');
     expect(dxf(rule("Đã hủy"))).toBe('<dxf><font><color rgb="FFFFFFFF"/></font><fill><patternFill patternType="solid"><bgColor rgb="FF3D3D3D"/></patternFill></fill></dxf>');
     expect(dxf(rule("Cọc"))).toContain('<bgColor rgb="FFFFE5A0"/>');
@@ -172,7 +175,8 @@ test.describe("Xuất Excel đơn hàng (mẫu sổ đơn của shop)", () => {
       order({ code: "H", status: "cancelled", items: [] }),
     ]);
     const at = (h: string, r: number) => main.rows[r][HEAD.indexOf(h)];
-    expect(at("THANH TOÁN", 1)).toBe("Trả full");
+    expect(at("HÌNH THỨC THANH TOÁN", 1)).toBe("Trả full");
+    expect(at("ĐÃ THU", 1)).toBe("830000");
     expect(at("TRẠNG THÁI CHUYỂN QUỸ", 1)).toBe("ĐÃ CHUYỂN");
     expect(at("TRẠNG THÁI ĐƠN", 3)).toBe("Đã hủy");
   });

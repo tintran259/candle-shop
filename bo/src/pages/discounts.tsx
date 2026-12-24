@@ -98,9 +98,11 @@ export function DiscountsPage() {
           <Typography.Text type="secondary">Tạo và theo dõi mã khách nhập ở bước thanh toán.</Typography.Text>
         </div>
         <Flex gap={8}>
-          <Popconfirm title="Khôi phục dữ liệu mẫu?" description="Các thay đổi trên trình duyệt này sẽ mất." okText="Khôi phục" cancelText="Hủy" onConfirm={api.reset}>
-            <Button icon={<ReloadOutlined />}>Dữ liệu mẫu</Button>
-          </Popconfirm>
+          {!REMOTE && (
+            <Popconfirm title="Khôi phục dữ liệu mẫu?" description="Các thay đổi trên trình duyệt này sẽ mất." okText="Khôi phục" cancelText="Hủy" onConfirm={api.reset}>
+              <Button icon={<ReloadOutlined />}>Dữ liệu mẫu</Button>
+            </Popconfirm>
+          )}
           <div className="mobile-dock">
             <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing("new")}>
               Tạo mã
@@ -113,7 +115,7 @@ export function DiscountsPage() {
         {stats.map((s) => (
           <Col key={s.label} xs={12} lg={6}>
             <Card style={{ height: "100%" }}>
-              <Statistic title={s.label} value={s.value} />
+              <Statistic title={s.label} value={s.value} className="stat-fit" />
               {s.note && (
                 <Typography.Text type="warning" strong style={{ fontSize: 13 }}>
                   {s.note}

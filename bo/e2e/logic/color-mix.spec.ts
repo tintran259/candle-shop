@@ -4,7 +4,7 @@ import { deltaEHex, hexToLinear, linearToHex, normHex, whiteBalance, whiteRefToo
 import { comboSet } from "@/lib/color-mix/combo";
 import { missingLadder, withLadder } from "@/lib/color-mix/ladder";
 import { defaultColorMix, migrateColorMix } from "@/lib/color-mix/defaults";
-import { buildCurve, checkResult, lighterThanBase, modelAccuracy, predictHex, solveMix } from "@/lib/color-mix/model";
+import { buildCurve, checkResult, lighterThanBase, modelAccuracy, PENALTY, predictHex, solveMix } from "@/lib/color-mix/model";
 import { planMix, premixText } from "@/lib/color-mix/plan";
 import type { MixSet } from "@/lib/color-mix/types";
 
@@ -273,4 +273,32 @@ test("Công thức từ màu đậm tới màu nhạt: tổng bột, nước, gi
       }
       expect(plan.plasterToWeigh, at).toBeCloseTo(plan.plaster - plan.lines.reduce((a, l) => a + (l.premix && l.kind === "oxide" ? l.premix.carried : 0), 0), 5);
     }
+});
+
+test("Bớt màu được dùng không cho công thức tốt hơn dùng đủ màu (cùng cách chấm điểm)", () => {
+  // Bộ tìm chấm ΔE + điểm phạt (tổng %, số màu, vượt mẫu đã đo) nên so điểm, không so riêng ΔE.
+  // Cho lệch 0,4: màu không pha được (xanh #0000FF, ΔE ~37) còn chênh 0,34 — mắt không thấy
+  const points = (s: MixSet, r: ReturnType<typeof solveMix>) =>
+    Object.entries(r.percents).reduce((sum, [id, v]) => {
+      const top = Math.max(
+        ...buildCurve(
+          s,
+          s.pigments.find((p) => p.id === id)!,
+        ).map((x) => x.c),
+      );
+      return sum + PENALTY.total * v + PENALTY.count + PENALTY.beyond * Math.max(0, v - top);
+    }, r.deltaE);
+  for (const s of [oxide(), liquid()])
+    for (const hex of ["#7A5A48", "#4A4A6A", "#E3A0A0", "#2F4F3A", "#0000FF", "#EE3F7A"]) {
+      const full = points(s, solveMix(s, hex, ids(s), 4));
+      for (const skip of ids(s)) {
+        const kept = ids(s).filter((id) => id !== skip);
+        expect(full, `${hex} bỏ ${skip}`).toBeLessThanOrEqual(points(s, solveMix(s, hex, kept, 4)) + 0.4);
+      }
+    }
+});
+
+test("Khoảng cách màu xa không nhảy số khi hai màu gần như nhau", () => {
+  // CIEDE2000 cho 14 và 32 với hai màu xám gần giống nhau này
+  expect(Math.abs(deltaEHex("#EE3F7A", "#868D8C") - deltaEHex("#EE3F7A", "#858B8A"))).toBeLessThan(2);
 });

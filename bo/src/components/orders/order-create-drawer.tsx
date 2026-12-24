@@ -16,7 +16,7 @@ import { usePreviousOrders } from "@/components/orders/order-form/use-previous-o
 import { DrawerFormSkeleton } from "@/components/skeletons";
 import { useCustomers } from "@/hooks/use-customers";
 import { useDiscounts } from "@/hooks/use-discounts";
-import { draftHasContent } from "@/hooks/use-order-draft";
+import { draftHasContent, flushOrderDraft } from "@/hooks/use-order-draft";
 import { getSettings } from "@/hooks/use-settings";
 import { useOrders } from "@/hooks/use-orders";
 import { useProducts } from "@/hooks/use-products";
@@ -109,7 +109,7 @@ export function OrderCreateDrawer({ open, customerId, order, onClose, onCreated 
     if (submitting) return void message.info("Đang gửi đơn lên máy chủ, chờ chút…");
     // Tạo đơn: đóng là giữ nháp, mở lại Tạo đơn hàng làm tiếp
     if (!editing) {
-      if (dirty && draftHasContent(form.getFieldsValue(true))) message.info("Đã lưu nháp đơn — bấm Tiếp tục đơn nháp để làm tiếp.");
+      if (dirty && draftHasContent(form.getFieldsValue(true))) void flushOrderDraft().then((ok) => ok && message.info("Đã lưu nháp đơn — bấm Tiếp tục đơn nháp để làm tiếp."));
       return onClose();
     }
     if (!dirty) return onClose();

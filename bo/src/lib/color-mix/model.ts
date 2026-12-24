@@ -78,8 +78,48 @@ export type MixLimit = { ids: string[]; max: number };
 // Cùng độ giống thì chọn công thức ít màu, gọn; vượt mẫu đã đo chỉ là ngoại suy (thật thường đậm lên chậm hơn) — chỉ dùng khi đáng
 export const PENALTY = { total: 0.05, count: 0.12, beyond: 0.5 };
 
+// Dưới mức này coi như không dùng màu đó
+const MIN_PERCENT = 0.01;
+
+// Dò lưới thô mọi tổ hợp 2–3 màu (chỉ chấm điểm, chưa tinh chỉnh — rất nhanh), lấy điểm tốt nhất của các tổ hợp đứng đầu làm điểm xuất phát.
+// Chỉ xuất phát từ gần 0 thì hay dừng ở công thức kém hơn hẳn (vd hồng #EE3F7A bộ màu nước: ΔE 32 thay vì 14)
+const GRID = [0.1, 0.3, 0.6, 1, 1.5, 2, 3];
+const GRID_STARTS = 16;
+function coarseStarts(n: number, score: (c: number[]) => number, fits: (c: number[]) => boolean): number[][] {
+  const top: { c: number[]; f: number }[] = [];
+  const scan = (picked: number[]) => {
+    let best: { c: number[]; f: number } | undefined;
+    const c = Array<number>(n).fill(0);
+    const fill = (i: number) => {
+      if (i === picked.length) {
+        const f = score(c);
+        if (!best || f < best.f) best = { c: [...c], f };
+        return;
+      }
+      for (const v of GRID) {
+        c[picked[i]] = v;
+        if (fits(c)) fill(i + 1);
+      }
+      c[picked[i]] = 0;
+    };
+    fill(0);
+    if (best) top.push(best);
+  };
+  for (let a = 0; a < n; a++)
+    for (let b = a + 1; b < n; b++) {
+      scan([a, b]);
+      for (let d = b + 1; d < n; d++) scan([a, b, d]);
+    }
+  return top
+    .sort((x, y) => x.f - y.f)
+    .slice(0, GRID_STARTS)
+    .map((x) => x.c);
+}
+
 // Tìm % từng màu (trong các màu được phép) cho màu gần target nhất, tổng không quá maxTotal % (và từng nhóm không quá giới hạn của nhóm).
-// Tìm theo từng tọa độ, bước giảm dần, từ nhiều điểm xuất phát; xong thử bỏ từng màu rồi tìm lại — bỏ được mà điểm tốt hơn thì bỏ
+// Tìm theo từng tọa độ, bước giảm dần, từ nhiều điểm xuất phát; xong thử bỏ từng màu rồi tìm lại — bỏ được mà điểm tốt hơn thì bỏ.
+// Mỗi vòng thử thêm / bớt một màu, và đổi chỗ (thêm màu này, bớt màu kia cùng lượng): tổng đã chạm giới hạn thì chỉ đổi chỗ mới đi tiếp được
+// (trước đây kẹt ở đó — xanh #0000FF ra công thức nhiều đỏ, bật thêm màu lại kém hơn)
 export function solveMix(set: MixSet, target: string, allowed: string[], maxTotal: number, limits: MixLimit[] = []): MixSolution {
   const curves = buildCurves(set);
   const ids = allowed.filter((id) => curves[id]?.length);
@@ -96,34 +136,39 @@ export function solveMix(set: MixSet, target: string, allowed: string[], maxTota
     let count = 0;
     let beyond = 0;
     for (let j = 0; j < n; j++) {
-      if (c[j] <= 0) continue;
+      if (c[j] < MIN_PERCENT) continue;
       const d = evalCurve(curves[ids[j]], c[j]);
       for (let i = 0; i < 3; i++) k[i] += d[i];
       total += c[j];
-      if (c[j] > 0.004) count++;
+      count++;
       beyond += Math.max(0, c[j] - measured[j]);
     }
     return deltaE(goal, linearToLab(k.map(reflect))) + PENALTY.total * total + PENALTY.count * count + PENALTY.beyond * beyond;
   };
   // fixed: các màu giữ ở 0 (đã bỏ)
   const descend = (start: number[], fixed: Set<number> = new Set()) => {
-    let c = [...start];
+    let c = start.map((x) => Math.floor(x * 1000 + 1e-6) / 1000);
     let f = score(c);
-    let step = 1;
-    while (step > 0.0005) {
-      let improved = false;
+    // Bước là bội của 0,001 (đúng độ mịn của kết quả) nên công thức trả về chấm điểm y như lúc tìm, không lệch vì làm tròn
+    let step = 1.024;
+    let improved = false;
+    const attempt = (next: number[]) => {
+      if (!fits(next)) return;
+      const g = score(next);
+      if (g >= f - 1e-9) return;
+      c = next;
+      f = g;
+      improved = true;
+    };
+    while (step > 0.0009) {
+      improved = false;
       for (let j = 0; j < n; j++) {
         if (fixed.has(j)) continue;
-        for (const s of [step, -step]) {
-          const next = [...c];
-          next[j] = Math.max(0, next[j] + s);
-          if (!fits(next)) continue;
-          const g = score(next);
-          if (g < f - 1e-9) {
-            c = next;
-            f = g;
-            improved = true;
-          }
+        for (const s of [step, -step]) attempt(c.map((x, i) => (i === j ? Math.max(0, x + s) : x)));
+        for (let k = 0; k < n; k++) {
+          if (k === j || c[k] <= 0) continue;
+          const moved = Math.min(step, c[k]);
+          attempt(c.map((x, i) => (i === j ? x + moved : i === k ? x - moved : x)));
         }
       }
       if (!improved) step /= 2;
@@ -137,6 +182,7 @@ export function solveMix(set: MixSet, target: string, allowed: string[], maxTota
       s[j] = Math.min(v, cap(j));
       starts.push(s);
     }
+  starts.push(...coarseStarts(n, score, fits));
   let best = { c: Array(n).fill(0) as number[], f: Infinity };
   for (const start of starts) {
     if (!fits(start)) continue;
@@ -164,8 +210,8 @@ export function solveMix(set: MixSet, target: string, allowed: string[], maxTota
   const percents: MixPercents = {};
   ids.forEach((id, j) => {
     // Làm tròn xuống: tổng không vượt giới hạn
-    const v = Math.floor(best.c[j] * 1000 + 1e-6) / 1000;
-    if (v >= 0.01) percents[id] = v;
+    const v = Math.floor(best.c[j] * 1000 + 1e-3) / 1000;
+    if (v >= MIN_PERCENT) percents[id] = v;
   });
   const hex = predictHex(set, percents, curves);
   return { percents, hex, deltaE: deltaE(goal, hexToLab(hex)), curves };

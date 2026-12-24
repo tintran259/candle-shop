@@ -1,21 +1,20 @@
 import { DeleteOutlined } from "@ant-design/icons";
-import { App, Button, Drawer, Form, Grid, Input, Popconfirm, Segmented, Typography } from "antd";
+import { Button, Drawer, Form, Grid, Input, Popconfirm, Segmented, Typography } from "antd";
 import { DrawerFooter } from "@/components/drawer-footer";
-import { useState } from "react";
 import { ImageUpload } from "@/components/form/image-upload";
 import { supplierIcons } from "@/components/suppliers/supplier-icons";
 import { useSuppliers } from "@/hooks/use-suppliers";
-import { uploadError, uploadImages } from "@/lib/image";
+import { useSaving } from "@/hooks/use-saving";
+import { uploadImages } from "@/lib/image";
 import { isValidLink, normalizeLink, phoneDigits, SUPPLIER_ICONS, type Supplier, type SupplierIcon } from "@/lib/suppliers/types";
 
 type Values = { name: string; description?: string; avatar: "image" | "icon"; images?: string[]; icon?: SupplierIcon; link?: string; phone?: string };
 
 // Thêm / sửa nguồn sỉ: tên, mô tả, ảnh hoặc icon, link hoặc SĐT (ít nhất một). supplier = null: thêm mới
 export function SupplierDrawer({ open, supplier, onClose }: { open: boolean; supplier: Supplier | null; onClose: () => void }) {
-  const { message } = App.useApp();
   const { save, remove } = useSuppliers();
   const [form] = Form.useForm<Values>();
-  const [saving, setSaving] = useState(false);
+  const { saving, run } = useSaving();
   const avatar = Form.useWatch("avatar", form) ?? "icon";
   const phone = Form.useWatch("phone", form);
   const narrow = Grid.useBreakpoint().sm === false;
@@ -33,33 +32,23 @@ export function SupplierDrawer({ open, supplier, onClose }: { open: boolean; sup
     : { name: "", avatar: "icon", images: [], icon: "shop" };
 
   const finish = async (v: Values) => {
-    if (saving) return;
     const name = v.name.trim();
-    let image: string | undefined;
-    if (v.avatar === "image" && v.images?.length) {
-      // Ảnh mới chọn tải lên kho ảnh trước (lỗi thì drawer giữ nguyên)
-      setSaving(true);
-      try {
-        image = (await uploadImages(v.images.slice(0, 1), "misc", name))[0];
-      } catch (e) {
-        return message.error(uploadError(e));
-      } finally {
-        setSaving(false);
-      }
-    }
-    const next: Supplier = {
-      id: supplier?.id ?? `sup-${Date.now().toString(36)}`,
-      name,
-      description: v.description?.trim() || undefined,
-      image,
-      icon: image ? undefined : v.icon,
-      link: normalizeLink(v.link),
-      phone: v.phone?.trim() || undefined,
-      createdAt: supplier?.createdAt ?? new Date().toISOString(),
+    const work = async () => {
+      // Ảnh mới chọn tải lên kho ảnh trước
+      const image = v.avatar === "image" && v.images?.length ? (await uploadImages(v.images.slice(0, 1), "misc", name))[0] : undefined;
+      const next: Supplier = {
+        id: supplier?.id ?? `sup-${Date.now().toString(36)}`,
+        name,
+        description: v.description?.trim() || undefined,
+        image,
+        icon: image ? undefined : v.icon,
+        link: normalizeLink(v.link),
+        phone: v.phone?.trim() || undefined,
+        createdAt: supplier?.createdAt ?? new Date().toISOString(),
+      };
+      await save(next);
     };
-    if (!save(next)) return message.error("Bộ nhớ trình duyệt đã đầy.");
-    message.success(supplier ? `Đã lưu ${name}` : `Đã thêm ${name}`);
-    onClose();
+    if (await run(work, supplier ? `Đã lưu ${name}` : `Đã thêm ${name}`)) onClose();
   };
 
   // Link hoặc SĐT: ít nhất một
@@ -70,7 +59,7 @@ export function SupplierDrawer({ open, supplier, onClose }: { open: boolean; sup
   return (
     <Drawer
       open={open}
-      onClose={onClose}
+      onClose={() => !saving && onClose()}
       title={supplier ? "Sửa nguồn sỉ" : "Thêm nguồn sỉ"}
       size={narrow ? "100%" : 520}
       destroyOnHidden
@@ -86,10 +75,8 @@ export function SupplierDrawer({ open, supplier, onClose }: { open: boolean; sup
                   okText="Xóa"
                   okButtonProps={{ danger: true }}
                   cancelText="Hủy"
-                  onConfirm={() => {
-                    remove(supplier.id);
-                    message.success(`Đã xóa ${supplier.name}`);
-                    onClose();
+                  onConfirm={async () => {
+                    if (await run(() => remove(supplier.id), `Đã xóa ${supplier.name}`)) onClose();
                   }}
                 >
                   <Button danger type="text" icon={<DeleteOutlined />}>
@@ -99,7 +86,11 @@ export function SupplierDrawer({ open, supplier, onClose }: { open: boolean; sup
               )}
             </>
           }
-          secondary={<Button onClick={onClose}>Hủy</Button>}
+          secondary={
+            <Button onClick={onClose} disabled={saving}>
+              Hủy
+            </Button>
+          }
           primary={
             <Button type="primary" loading={saving} onClick={() => form.submit()}>
               {supplier ? "Lưu" : "Thêm nguồn sỉ"}
@@ -108,7 +99,7 @@ export function SupplierDrawer({ open, supplier, onClose }: { open: boolean; sup
         />
       }
     >
-      <Form form={form} layout="vertical" initialValues={initial} onFinish={finish} requiredMark="optional" className="supplier-form">
+      <Form form={form} disabled={saving} layout="vertical" initialValues={initial} onFinish={finish} requiredMark="optional" className="supplier-form">
         <div className="supplier-section">
           <Form.Item name="name" label="Tên" rules={[{ required: true, whitespace: true, message: "Nhập tên nguồn sỉ." }, { max: 120 }]}>
             <Input placeholder="Vd: Sáp Minh Long" autoComplete="off" />

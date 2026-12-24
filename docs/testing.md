@@ -56,6 +56,7 @@ Bộ nhỏ ở `bo/e2e-be/`, chạy BO **chế độ API** với BE thật — b
 | `orders.spec.ts` | Tạo đơn cọc 50% → Bắt đầu làm (BE trừ đúng Kho theo công thức) → Làm xong → Giao (mã vận đơn) → Khách nhận, thu nốt → Hoàn tất; tải lại trang đọc đúng. Hủy đơn đang làm, chưa làm → BE hoàn nguyên liệu |
 | `offline.spec.ts` | Mất phản hồi khi Bắt đầu làm (BE đã làm, BO không nhận được) → báo "1 thay đổi chưa lưu" → có mạng lại tự gửi lại cùng khóa → Kho chỉ trừ một lần, lịch sử một dòng. Ẩn tab hơn 30 giây, máy khác đổi đơn → quay lại thấy bản mới |
 | `monitoring.spec.ts` | BO build với Sentry DSN giả: API trả 500 ngay lần tải đầu → gửi lỗi lên Sentry (chặn gói ở `sentry.invalid`); 400 không gửi; gói không có tên / SĐT khách |
+| `save-errors.spec.ts` | BE trả 500 khi lưu Nguồn sỉ / Mã giảm giá / Cài đặt: báo "Chưa lưu được", không báo thành công, form giữ nguyên; BE chậm + bấm đúp chỉ gửi một lần |
 | `session.spec.ts` | Cài đặt › Đăng xuất mọi thiết bị → về trang đăng nhập, token cũ bị 401, đăng nhập lại dùng được |
 | `slow-server.spec.ts` | Request quá 5 giây (giả lập BE đang khởi động) → hiện "Máy chủ đang khởi động…", trả lời xong thì ẩn |
 | `inventory.spec.ts` | Kho › Thêm thành phẩm Sản xuất kèm mẻ đầu (hai lệnh: tạo tồn 0 → sản xuất), BE sản xuất chậm 4 giây: trong lúc chờ khối Cần nhập thêm không nháy nguyên liệu vừa tạo là "Hết hàng"; BE xong thì tồn 10 |

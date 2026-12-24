@@ -4,7 +4,7 @@ import dayjs from "dayjs";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { unitLabel } from "@/lib/units";
-import { formatMoney, formatNumber, formatUnitCost } from "@/lib/format";
+import { formatMoney, formatNumber, formatUnitCost, keepMoney } from "@/lib/format";
 import { movementLabels } from "@/lib/inventory/stock";
 import type { Material, MovementType, StockMovement } from "@/lib/inventory/types";
 
@@ -72,7 +72,7 @@ export function MovementList({ items, materials, showMaterial, onOpenMaterial, o
                     ` · Mẻ ${mv.batch}`
                   ))}
               </Typography.Text>
-              {mv.note && <Typography.Text style={{ fontSize: 13 }}>{mv.note}</Typography.Text>}
+              {mv.note && <Typography.Text style={{ fontSize: 13 }}>{keepMoney(mv.note)}</Typography.Text>}
               {mv.totalCost !== undefined && (
                 <Typography.Text type="secondary" className="tabular" style={{ fontSize: 12 }}>
                   {mv.type === "make" ? `Chi phí mẻ ${formatMoney(mv.totalCost)}` : mv.totalCost === 0 ? "Không mất tiền (hàng tặng, mẫu thử)" : `Tiền lô ${formatMoney(mv.totalCost)}`}

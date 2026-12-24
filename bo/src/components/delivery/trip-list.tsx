@@ -6,6 +6,7 @@ import { startTrip, useDeliveryTrips } from "@/hooks/use-delivery";
 import { useOrders } from "@/hooks/use-orders";
 import { formatDistance, formatDuration } from "@/lib/delivery/distance";
 import { tripStatusLabels, type Trip } from "@/lib/delivery/types";
+import { afterSave } from "@/lib/local-store";
 
 const when = (iso: string) => new Date(iso).toLocaleString("vi-VN", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
@@ -21,7 +22,7 @@ export function TripList({ carrier }: { carrier: string }) {
 
   const go = (t: Trip) => {
     const n = startTrip(t, orders, { ship, redeliver }, carrier);
-    message.success(n ? `Bắt đầu giao ${n} đơn.` : "Các đơn trong chuyến không còn Chờ giao / cần giao lại — chuyến vẫn chuyển sang Đang giao.");
+    afterSave(() => message.success(n ? `Bắt đầu giao ${n} đơn.` : "Các đơn trong chuyến không còn Chờ giao / cần giao lại — chuyến vẫn chuyển sang Đang giao."));
   };
 
   return (

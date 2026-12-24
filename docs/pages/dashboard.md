@@ -20,7 +20,7 @@ Nút **7 ngày, 30 ngày, 90 ngày** ở đầu trang đổi cả thẻ chỉ s�
 | Lãi gộp | Lãi của các **đơn đã chốt** trong kỳ, kèm số đơn, tỉ lệ lãi, phí vận chuyển shop chịu | Xem [Quy tắc lãi gộp](#quy-tắc-lãi-gộp) |
 | Lịch xưởng | Số cây đã nhận mỗi ngày làm xong trong 7 ngày tới so với công suất | Không theo kỳ. Ngày vượt tô đỏ, xem [Cài đặt › Xưởng](./settings.md#công-suất-xưởng) |
 | Biểu đồ Doanh thu | Cột theo ngày, rê chuột thấy số tiền và số đơn mới | Theo ngày chốt đơn. Ngày có hoàn tiền khiếu nại nhiều hơn doanh thu thì cột âm |
-| Theo danh mục | Giá trị đơn theo từng danh mục ở trang [Danh mục](./categories.md), cộng nhóm Theo yêu cầu | Giá × số lượng từng dòng, không tính đơn đã hủy |
+| Theo danh mục | Giá trị đơn theo từng danh mục ở trang [Danh mục](./categories.md), cộng nhóm Theo yêu cầu | Giá × số lượng từng dòng của đơn **đặt** trong kỳ, không tính đơn đã hủy. Khác Doanh thu (đơn **chốt** trong kỳ, đã trừ giảm giá) — trên biểu đồ có ghi chú |
 | Đơn hàng gần đây | 7 đơn mới nhất, bấm để mở | Không theo kỳ |
 | Sản phẩm bán chạy | 4 sản phẩm bán nhiều nhất, nến theo yêu cầu gộp một dòng | Theo số lượng, không tính đơn đã hủy |
 
@@ -67,7 +67,7 @@ Lãi gộp chỉ tính **đơn đã chốt**: đơn **Hoàn tất** và đơn **
 - **Đơn hủy:** tiền hàng giữ lại (vd tiền cọc) + phí vận chuyển khách đã trả − phí trả đơn vị vận chuyển − nguyên liệu đã mất. Nguyên liệu mất khi đã Bắt đầu làm mà không hoàn về Kho, không chuyển sang Sản phẩm hủy đơn.
 - **Phí trả đơn vị vận chuyển** ghi ở mỗi lượt giao và lúc nhận hàng hoàn (phí hoàn hàng), xem [Đơn hàng › Vận chuyển](./orders.md#vận-chuyển). Miễn phí giao cho khách thì toàn bộ phí này là chi phí của shop.
 - Đơn gửi bù giá 0 nên lãi âm (nguyên liệu, phí vận chuyển).
-- Tỉ lệ lãi = lãi ÷ tiền hàng của các đơn đã chốt. Có phí vận chuyển shop chịu thì thẻ ghi "Đã trừ … phí vận chuyển shop chịu".
+- **Tỉ lệ lãi trên tiền hàng** = (tiền hàng − giá vốn nguyên liệu) ÷ tiền hàng của các đơn đã chốt, không tính phí vận chuyển — nên không vượt 100% khi phí giao thu dư. Phí vận chuyển khách trả nhiều hơn phí thật trả thì thẻ ghi "Gồm … phí vận chuyển thu dư so với phí thật trả". Có phí vận chuyển shop chịu thì thẻ ghi "Đã trừ … phí vận chuyển shop chịu".
 
 Đã chốt với chủ shop: **Doanh thu không trừ phí vận chuyển**; phí vận chuyển shop chịu trừ ở **Lãi gộp**, kể cả đơn hoàn tất.
 

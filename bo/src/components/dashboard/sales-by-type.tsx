@@ -8,6 +8,11 @@ export function SalesByType({ rows, days }: { rows: TypeSales[]; days: number })
   const max = Math.max(...rows.map((r) => r.revenue));
   return (
     <Card title="Theo danh mục" extra={<Typography.Text type="secondary">{days} ngày qua</Typography.Text>} style={{ height: "100%" }}>
+      {rows.length > 0 && (
+        <Typography.Paragraph type="secondary" style={{ fontSize: 13 }}>
+          Theo đơn đặt trong kỳ, gồm cả đơn chưa hoàn tất, chưa trừ mã giảm giá — nên khác Doanh thu.
+        </Typography.Paragraph>
+      )}
       {rows.length ? (
         <Flex vertical gap={10} component="ul" style={{ margin: 0, padding: 0, listStyle: "none" }}>
           {rows.map((r) => (

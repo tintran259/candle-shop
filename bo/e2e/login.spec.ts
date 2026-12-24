@@ -90,7 +90,8 @@ test("Mất kết nối máy chủ thì báo rõ; điện thoại không tràn n
   await pin(page).fill("123456");
   await expect(page.getByRole("alert")).toHaveText("Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.");
   await page.setViewportSize({ width: 375, height: 812 });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  // Đợi trang xếp lại theo cỡ màn mới
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   const box = await page.locator("main").boundingBox();
   expect(box!.x >= 0 && box!.x + box!.width <= 375).toBe(true);
   await expect(pin(page)).toHaveAttribute("inputmode", "numeric");

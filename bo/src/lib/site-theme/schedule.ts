@@ -25,7 +25,28 @@ export function scheduleText(conceptIds: string[] | undefined, byId: Map<string,
   return { text, now, off: false };
 }
 
-// Cột "Thời gian áp dụng" ở danh sách: mỗi dòng một khoảng
+// Trùng lịch với giao diện khác đã đăng: web dùng giao diện của concept đứng trước ở trang Concept (be/src/site-theme/theme.ts).
+// concepts theo đúng thứ tự trang Concept
+export function overlapTexts(themeId: string, conceptIds: string[], themes: SiteTheme[], concepts: Concept[]): string[] {
+  const usable = concepts.filter((c) => !c.hidden && seasonOf(c) !== "ended");
+  const [min, max] = ["0000", "9999"];
+  return usable
+    .filter((c) => conceptIds.includes(c.id))
+    .flatMap((mine) =>
+      usable.flatMap((other) => {
+        const theme = themes.find((t) => t.id !== themeId && !t.isDefault && t.published?.conceptIds?.includes(other.id));
+        const from = [mine.startsOn ?? min, other.startsOn ?? min].sort()[1];
+        const to = [mine.endsOn ?? max, other.endsOn ?? max].sort()[0];
+        if (!theme || from > to) return [];
+        const day = (d: string) => d.slice(0, 10).split("-").reverse().join("/");
+        const range = from === min && to === max ? "mọi ngày" : [from !== min && `từ ${day(from)}`, to !== max && `đến ${day(to)}`].filter(Boolean).join(" ");
+        const first = concepts.indexOf(mine) < concepts.indexOf(other);
+        return [`Trùng lịch ${range} với "${theme.name}" (${other.name.vi}): những ngày đó web dùng ${first ? "giao diện này" : `"${theme.name}"`}. Muốn đổi thì kéo thứ tự ở trang Concept.`];
+      }),
+    );
+}
+
+// Cột "Thời gian áp dụng ở danh sách: mỗi dòng một khoảng
 export function scheduleLines(t: SiteTheme, byId: Map<string, Concept>): string[] {
   if (t.isDefault) return ["Ngoài các dịp"];
   const { list, active } = activeConcepts((t.draft ?? t.published)?.conceptIds, byId);

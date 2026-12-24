@@ -13,6 +13,7 @@ Sản phẩm trưng bày **không có số tồn thành phẩm**. Khách đặt 
 - **Thẻ thống kê:** Sản phẩm, Đang bán, Đang giảm giá, Nổi bật.
 - **Bộ lọc:** trạng thái (Tất cả, Đang bán, Tạm ẩn), tìm theo tên hoặc slug không dấu, danh mục, kích thước.
 - **Sắp xếp:** mới nhất, bán chạy, nổi bật trước, giá tăng dần, giá giảm dần.
+- **Đã bán:** BE đếm từ đơn mỗi lần đọc: số cây trên các đơn chưa hủy, không tính đơn gửi bù và nến theo yêu cầu. Hủy / sửa đơn thì đổi ngay.
 - **Kiểu xem:** bảng hoặc lưới. Điện thoại mặc định lưới.
 - **Trên từng dòng:** bật/tắt bán, bật/tắt nổi bật, **Nhân bản**, sửa. Xóa nằm trong drawer sửa hoặc khi chọn nhiều.
 - **Chọn nhiều:** hiện, ẩn hoặc xóa hàng loạt.
@@ -103,7 +104,7 @@ Giống [đơn nháp](./orders.md#đơn-nháp): form **Thêm sản phẩm** tự
 
 ## Tạo từ nến hủy đơn
 
-Từ trang [Sản phẩm hủy đơn](./cancelled-products.md), drawer mở với tên, slug, giá, mô tả, ảnh, công thức đã điền sẵn và ghi rõ nguồn đơn hủy. Công thức lấy từ nến theo yêu cầu trên đơn (dựng lại thành Hũ / Sáp / Tinh dầu / Nguyên liệu khác); bản ghi cũ chưa có công thức thì admin tự nhập. Tạo thành công thì bản ghi hủy đơn đổi nhãn. Đóng drawer thì không đổi gì.
+Từ trang [Sản phẩm hủy đơn](./cancelled-products.md), drawer mở với tên, slug, giá, mô tả, ảnh, công thức đã điền sẵn và ghi rõ nguồn đơn hủy. Công thức lấy từ nến theo yêu cầu trên đơn (dựng lại thành Hũ / Sáp / Tinh dầu / Nguyên liệu khác); bản ghi cũ chưa có công thức thì admin tự nhập. Mặc định **tắt Đang bán** (chỉ có vài cây còn lại), xem lại rồi mới bật. Tạo thành công thì bản ghi hủy đơn đổi nhãn. Đóng drawer thì không đổi gì.
 
 ## Chỉnh ảnh
 

@@ -294,3 +294,19 @@ test("Điện thoại: Điểm xuất phát nằm trên Chọn đơn, đơn có 
   await page.getByRole("checkbox", { name: "Chọn đơn DH-G1" }).check();
   await t.shot("delivery-mobile", true);
 });
+
+test("Đơn chưa có vị trí: nhập tay tọa độ Google Maps thì lưu vào đơn là vị trí chỉnh tay", async ({ page }) => {
+  await page.evaluate(() => {
+    const list = JSON.parse(localStorage.getItem("bo-orders-v4")!);
+    list[0].shippingGeo = { lat: 10.7, lng: 106.6, source: "auto", approx: true, address: list[0].shippingAddress };
+    localStorage.setItem("bo-orders-v4", JSON.stringify(list));
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "Nhập vị trí" }).first().click();
+  const m = page.locator(".ant-modal").last();
+  await expect(m.getByRole("button", { name: "Lưu vị trí" })).toBeDisabled();
+  await m.getByLabel("Tọa độ hoặc link Google Maps").fill("10.7769, 106.7009");
+  await m.getByRole("button", { name: "Lưu vị trí" }).click();
+  await expect(page.getByText("Vị trí đã chỉnh tay")).toBeVisible();
+  expect((await order(page, "ord-giao-1")).shippingGeo).toMatchObject({ lat: 10.7769, lng: 106.7009, source: "manual" });
+});

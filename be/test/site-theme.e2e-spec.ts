@@ -233,3 +233,12 @@ it('Hiệu ứng hero: Mặc định tắt, giao diện Noel bật tuyết rơi;
   const res = await t.post(`${URL}/default/publish`, { effect: { kind: 'fireworks' } }).expect(400);
   expect(JSON.stringify(res.body.message)).toContain('Hiệu ứng không hợp lệ.');
 });
+
+it('tên giao diện không trùng (không phân biệt hoa thường) khi tạo và đổi tên', async () => {
+  await t.post(URL, { id: 'a', name: 'Giáng sinh' }).expect(201);
+  await t.post(URL, { id: 'b', name: ' giáng SINH ' }).expect(409);
+  await t.post(URL, { id: 'b', name: 'Tết' }).expect(201);
+  await t.patch(`${URL}/b`, { name: 'Giáng sinh' }).expect(409);
+  // Giữ nguyên tên của chính nó thì không coi là trùng
+  await t.patch(`${URL}/b`, { name: 'TẾT' }).expect(200);
+});

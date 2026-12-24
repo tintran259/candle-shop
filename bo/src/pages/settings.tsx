@@ -6,6 +6,7 @@ import { useBlocker } from "react-router";
 import { FormSection } from "@/components/form/form-section";
 import { MoneyInput } from "@/components/money-input";
 import { SettingsSkeleton } from "@/components/skeletons";
+import { useSaving } from "@/hooks/use-saving";
 import { useSettings } from "@/hooks/use-settings";
 import { defaultSettings, type ShopSettings } from "@/lib/settings/types";
 import { useTitle } from "@/lib/use-title";
@@ -29,8 +30,9 @@ export function SettingsPage() {
   return <SettingsForm settings={settings} save={save} />;
 }
 
-function SettingsForm({ settings, save }: { settings: ShopSettings; save: (s: ShopSettings) => void }) {
-  const { message, modal } = App.useApp();
+function SettingsForm({ settings, save }: { settings: ShopSettings; save: (s: ShopSettings) => Promise<void> }) {
+  const { modal } = App.useApp();
+  const { saving, run } = useSaving();
   const [form] = Form.useForm<ShopSettings>();
   const [dirty, setDirty] = useState(false);
   const { materials } = useInventory();
@@ -56,10 +58,10 @@ function SettingsForm({ settings, save }: { settings: ShopSettings; save: (s: Sh
     });
   }, [blocker, modal]);
 
-  const finish = () => {
+  const finish = async () => {
     // getFieldsValue(true): lấy cả id của phương thức — trường không có ô nhập nên onFinish bỏ mất
     const v = form.getFieldsValue(true) as ShopSettings;
-    save({
+    const next: ShopSettings = {
       ...v,
       shippingOptions: v.shippingOptions.map((o) => ({ ...o, name: o.name.trim() })),
       sender: {
@@ -72,9 +74,8 @@ function SettingsForm({ settings, save }: { settings: ShopSettings; save: (s: Sh
       carriers: v.carriers.map((c) => ({ ...c, name: c.name.trim(), trackingUrl: c.trackingUrl?.trim() || undefined })),
       socials: (v.socials ?? []).map((s) => ({ ...s, label: s.label?.trim() ?? "", url: s.url.trim() })),
       orderSupplies: toSupplies(v.orderSupplies as SupplyDraft[] | undefined, toMap(materials)).map(({ materialId, quantity, price }) => ({ materialId, quantity, price })),
-    });
-    setDirty(false);
-    message.success("Đã lưu cài đặt. Áp dụng cho đơn tạo từ bây giờ.");
+    };
+    if (await run(() => save(next), "Đã lưu cài đặt. Áp dụng cho đơn tạo từ bây giờ.")) setDirty(false);
   };
 
   return (
@@ -110,7 +111,7 @@ function SettingsForm({ settings, save }: { settings: ShopSettings; save: (s: Sh
                 >
                   <Button icon={<ReloadOutlined />}>Mặc định</Button>
                 </Popconfirm>
-                <Button type="primary" htmlType="submit" disabled={!dirty}>
+                <Button type="primary" htmlType="submit" loading={saving} disabled={!dirty}>
                   {dirty ? "Lưu cài đặt" : "Đã lưu"}
                 </Button>
               </div>
@@ -171,7 +172,7 @@ function SettingsForm({ settings, save }: { settings: ShopSettings; save: (s: Sh
                     <Form.Item
                       name="priceMarkup"
                       label="Hệ số gợi ý giá"
-                      extra="Gợi ý giá bán = giá vốn × hệ số, không thấp hơn mức lãi tối thiểu, làm tròn lên 5.000 ₫."
+                      extra="Gợi ý giá bán = giá vốn × hệ số, không thấp hơn mức lãi tối thiểu, làm tròn lên 5.000&nbsp;₫."
                       rules={[{ required: true, type: "number", min: 1, max: 20, message: "Nhập từ 1 đến 20." }]}
                       style={{ marginBottom: 0 }}
                     >
@@ -206,7 +207,7 @@ function SettingsForm({ settings, save }: { settings: ShopSettings; save: (s: Sh
               <div id="vat-dung-kem-don">
                 <FormSection
                   title="Vật dụng kèm đơn"
-                  description="Danh sách mặc định (hộp đóng gói, thiệp…): nút “Thêm vật dụng mặc định” ở Tạo đơn thêm cả danh sách, sửa / xóa từng dòng trên đơn. Bật “Tính tiền khách” cho vật dụng luôn bán kèm (vd hũ trứng 30.000 ₫); tắt là tặng — shop chịu giá nhập. Chỉ nguyên liệu theo dõi tồn."
+                  description="Danh sách mặc định (hộp đóng gói, thiệp…): nút “Thêm vật dụng mặc định” ở Tạo đơn thêm cả danh sách, sửa / xóa từng dòng trên đơn. Bật “Tính tiền khách” cho vật dụng luôn bán kèm (vd hũ trứng 30.000&nbsp;₫); tắt là tặng — shop chịu giá nhập. Chỉ nguyên liệu theo dõi tồn."
                 >
                   <SupplyRows name="orderSupplies" empty="Chưa có vật dụng mặc định." />
                 </FormSection>

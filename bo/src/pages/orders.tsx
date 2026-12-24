@@ -15,7 +15,7 @@ import { useOrderExport } from "@/hooks/use-order-export";
 import { useOrders } from "@/hooks/use-orders";
 import { rememberOrders, useOrder, useOrdersVersion } from "@/hooks/orders-store";
 import { formatMoneyShort } from "@/lib/format";
-import { defaultOrderFilters, localOrderPage, orderPageQuery, type OrderFilters, type OrderPage } from "@/lib/orders/filters";
+import { defaultOrderFilters, SORTS, localOrderPage, orderPageQuery, type OrderFilters, type OrderPage } from "@/lib/orders/filters";
 import { api as api_ } from "@/lib/api";
 import { REMOTE } from "@/lib/data-mode";
 import { useDebounced, useServerPage } from "@/lib/use-server-page";
@@ -38,12 +38,15 @@ export function OrdersPage() {
   const { exportXlsx, exportTemplate } = useOrderExport();
   // Dashboard link thẳng tới danh sách đã lọc: ?status=, ?payment=, ?sort=
   const [params] = useSearchParams();
-  const [filters, setFiltersState] = useState<OrderFilters>(() => {
-    const status = tabs.find((t) => t === params.get("status"));
-    const payment = params.get("payment") as PaymentState | null;
-    const sort = params.get("sort") as OrderFilters["sort"] | null;
-    return { ...defaultOrderFilters, ...(status && { status }), ...(payment && payment in paymentStateMeta && { payment }), ...(sort === "ready-soon" && { sort }) };
-  });
+  // Ba bộ lọc này nằm trên URL: tải lại trang, gửi link, mở lại từ lịch sử vẫn đúng tab
+  const [typed, setTyped] = useState<Pick<OrderFilters, "q" | "range">>({ q: "" });
+  const [urlStatus, urlPayment, urlSort] = [params.get("status"), params.get("payment"), params.get("sort")];
+  const filters: OrderFilters = {
+    ...typed,
+    status: tabs.find((t) => t === urlStatus) ?? "all",
+    payment: urlPayment && urlPayment in paymentStateMeta ? (urlPayment as PaymentState) : undefined,
+    sort: SORTS.find((s) => s.value === urlSort)?.value ?? defaultOrderFilters.sort,
+  };
   // Lọc / tìm / sắp xếp / phân trang ở BE (GET /admin/orders/page), tìm kiếm đợi ngừng gõ.
   // Thao tác ghi đơn tới BE xong (sửa, chuyển bước, đơn mới) thì tải lại trang ở nền
   const q = useDebounced(filters.q);
@@ -74,9 +77,9 @@ export function OrdersPage() {
   const chosen = useMemo(() => orders.filter((o) => selected.includes(o.id)), [orders, selected]);
   // Đổi bộ lọc thì quay về trang 1
   const setFilters = (f: OrderFilters) => {
-    setFiltersState(f);
+    setTyped({ q: f.q, range: f.range });
     setSelected([]);
-    pager.resetPage();
+    pager.go(1, undefined, { status: f.status === "all" ? null : f.status, payment: f.payment ?? null, sort: f.sort === defaultOrderFilters.sort ? null : f.sort });
   };
   // Đơn đang mở nằm trên URL (?order=id; ?order=new = tạo đơn) — Dashboard, tìm kiếm, thông báo link thẳng tới
   const [openId, setOpenId] = useOpenParam("order");

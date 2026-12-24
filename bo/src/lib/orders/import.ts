@@ -19,7 +19,7 @@ export type ImportOrder = {
   phone?: string;
   address?: string;
   lines: ImportLine[];
-  // Phí giao = phần lẻ còn lại khi chia Tổng bill cho các dòng (để tổng đơn đúng bằng Tổng bill)
+  // Phí giao = cột PHÍ SHIP (trống: phần Tổng bill cao hơn giá bán) + phần lẻ khi chia đơn giá, để tổng đơn đúng bằng Tổng bill
   shippingFee: number;
   bill?: number;
   plan?: PaymentPlan;
@@ -56,7 +56,8 @@ const COLUMNS = {
   qty: "SỐ LƯỢNG",
   date: "NGÀY GIAO",
   bill: "TỔNG BILL",
-  payment: "THANH TOÁN",
+  ship: "PHÍ SHIP",
+  payment: "HÌNH THỨC THANH TOÁN",
   status: "TRẠNG THÁI ĐƠN",
   carrier: "HÌNH THỨC GIAO",
   fund: "TRẠNG THÁI CHUYỂN QUỸ",
@@ -64,7 +65,7 @@ const COLUMNS = {
 } as const;
 type Col = keyof typeof COLUMNS;
 // Ô thuộc về đơn (khác ô sản phẩm): có một ô này là bắt đầu đơn mới
-const ORDER_CELLS: Col[] = ["name", "phone", "address", "date", "bill", "payment", "status", "carrier", "fund"];
+const ORDER_CELLS: Col[] = ["name", "phone", "address", "date", "bill", "ship", "payment", "status", "carrier", "fund"];
 
 // 363480361 (Excel bỏ số 0) → 0363480361; "Sỉ", chữ khác → giữ nguyên để báo lỗi
 export function phoneOf(v: XlsxValue | undefined) {
@@ -123,11 +124,13 @@ export function productParts(cell: string, qty: number | undefined) {
   });
 }
 
-// Đơn giá chia theo Tổng bill (tỉ lệ giá bán), làm tròn xuống; phần lẻ còn lại thành phí giao — tổng đơn đúng bằng Tổng bill
-export function priceLines(lines: Omit<ImportLine, "price">[], prices: number[], bill: number | undefined) {
+// Tổng bill gồm phí ship: tiền hàng = Tổng bill − phí ship, chia cho các dòng theo tỉ lệ giá bán (làm tròn xuống, phần lẻ vào phí giao) — tổng đơn đúng bằng Tổng bill.
+// Cột PHÍ SHIP trống: phần cao hơn giá bán là phí ship, nên đơn giá không bao giờ bị đội lên vì ship
+export function priceLines(lines: Omit<ImportLine, "price">[], prices: number[], bill: number | undefined, ship?: number) {
   const base = lines.reduce((s, l, i) => s + prices[i] * l.quantity, 0);
-  if (bill === undefined) return { lines: lines.map((l, i) => ({ ...l, price: prices[i] })), shippingFee: 0 };
-  const units = lines.map((_, i) => Math.floor(base ? (bill * prices[i]) / base : bill / lines.reduce((s, x) => s + x.quantity, 0)));
+  if (bill === undefined) return { lines: lines.map((l, i) => ({ ...l, price: prices[i] })), shippingFee: ship ?? 0 };
+  const goods = Math.max(0, bill - (ship ?? (base ? Math.max(0, bill - base) : 0)));
+  const units = lines.map((_, i) => Math.floor(base ? (goods * prices[i]) / base : goods / lines.reduce((s, x) => s + x.quantity, 0)));
   const sum = lines.reduce((s, l, i) => s + units[i] * l.quantity, 0);
   return { lines: lines.map((l, i) => ({ ...l, price: units[i] })), shippingFee: Math.max(0, bill - sum) };
 }
@@ -148,6 +151,8 @@ export function parseOrderSheet(sheet: XlsxReadSheet, ctx: ImportContext): Impor
   const head = sheet.rows[headRow].map(norm);
   const idx = Object.fromEntries((Object.keys(COLUMNS) as Col[]).map((k) => [k, head.indexOf(norm(COLUMNS[k]))])) as Record<Col, number>;
   if (idx.product < 0) throw new Error(`Thiếu cột "${COLUMNS.product}".`);
+  // File cũ của shop: cột tên THANH TOÁN
+  if (idx.payment < 0) idx.payment = head.indexOf(norm("THANH TOÁN"));
   const cell = (r: (XlsxValue | undefined)[], k: Col) => (idx[k] < 0 ? undefined : r[idx[k]]);
   const byName = new Map(ctx.products.map((p) => [norm(p.name), p]));
   const byCode = new Map(ctx.orders.map((o) => [norm(o.code), o]));
@@ -197,15 +202,24 @@ export function parseOrderSheet(sheet: XlsxReadSheet, ctx: ImportContext): Impor
     if (missing.length) errors.push(`Sản phẩm không có trong trang Sản phẩm: ${[...new Set(missing)].join(", ")} — chọn từ danh sách trong file mẫu.`);
     const scents = d.items.filter((it) => it.scent).map((it) => `${it.cell || "?"} – ${it.scent}`);
     const bill = money(c.bill);
-    const priced = priceLines(found, prices, bill);
+    const ship = money(c.ship);
+    const priced = priceLines(found, prices, bill, ship);
     const base = found.reduce((s, l, i) => s + prices[i] * l.quantity, 0);
-    if (found.length && bill !== undefined && bill !== base) warnings.push(`Tổng bill ${fmt(bill)} khác giá bán ${fmt(base)} — đơn giá chia theo Tổng bill.`);
+    if (bill !== undefined && ship !== undefined && ship > bill) errors.push(`Phí ship ${fmt(ship)} lớn hơn Tổng bill ${fmt(bill)}.`);
+    else if (found.length && bill !== undefined && bill - (ship ?? 0) !== base) {
+      const over = bill - base;
+      warnings.push(
+        ship === undefined && over > 0 && base > 0
+          ? `Tổng bill cao hơn giá bán ${fmt(over)} — tính là phí ship. Không phải thì ghi số đúng ở cột ${COLUMNS.ship} (0 nếu không thu ship).`
+          : `Tiền hàng ${fmt(bill - (ship ?? 0))} khác giá bán ${fmt(base)} — đơn giá chia theo Tổng bill.`,
+      );
+    }
 
     // Khách, thanh toán, trạng thái, giao
     const phone = text(c.phone) ? phoneOf(c.phone) : undefined;
     if (phone && !PHONE.test(phone)) errors.push(`SĐT "${phone}" chưa đúng.`);
     const { plan, percent } = planOf(c.payment);
-    if (text(c.payment) && !plan) errors.push(`Thanh toán "${text(c.payment)}" không hiểu — chọn Trả full / Cọc n% / Chưa thanh toán.`);
+    if (text(c.payment) && !plan) errors.push(`Thanh toán "${text(c.payment)}" không hiểu — chọn Trả full / Cọc n% / Trả khi nhận hàng.`);
     const fund = norm(c.fund);
     const effPlan = plan ?? existing?.paymentPlan ?? "later";
     const received = effPlan === "later" || (fund ? !fund.startsWith("chua") : effPlan === "full");

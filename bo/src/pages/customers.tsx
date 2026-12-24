@@ -94,7 +94,7 @@ export function CustomersPage() {
     exportCustomersXlsx(all);
   };
   const stats: PageStat[] = [
-    { label: "Khách hàng", value: formatNumber(summary.customers), note: `+${summary.newIn30} trong 30 ngày`, tone: "secondary" },
+    { label: "Khách hàng", value: formatNumber(summary.customers), note: `${summary.newIn30} khách mới trong 30 ngày`, tone: "secondary" },
     {
       label: "Tỷ lệ quay lại",
       value: summary.buyers ? `${Math.round((summary.returning / summary.buyers) * 100)}%` : "—",
@@ -115,9 +115,11 @@ export function CustomersPage() {
           {!phone && <Typography.Text type="secondary">Khách có tài khoản và khách đặt không đăng nhập, gộp theo số điện thoại.</Typography.Text>}
         </div>
         <Flex gap={8} wrap className="page-actions">
-          <Popconfirm title="Khôi phục dữ liệu mẫu?" description="Nhãn, ghi chú và trạng thái chặn trên trình duyệt này sẽ mất." okText="Khôi phục" cancelText="Hủy" onConfirm={api.reset}>
-            <Button icon={<ReloadOutlined />}>Dữ liệu mẫu</Button>
-          </Popconfirm>
+          {!REMOTE && (
+            <Popconfirm title="Khôi phục dữ liệu mẫu?" description="Nhãn, ghi chú và trạng thái chặn trên trình duyệt này sẽ mất." okText="Khôi phục" cancelText="Hủy" onConfirm={api.reset}>
+              <Button icon={<ReloadOutlined />}>Dữ liệu mẫu</Button>
+            </Popconfirm>
+          )}
           <Button icon={<DownloadOutlined />} disabled={!total} onClick={exportAll}>
             Xuất Excel
           </Button>

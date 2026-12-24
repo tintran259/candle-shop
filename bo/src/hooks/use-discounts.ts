@@ -11,9 +11,7 @@ const store = createLocalStore<Discount[]>("bo-discounts-v1", REMOTE ? [] : mock
 // Thao tác chỉ đụng tới store nên để ngoài hook — giữ nguyên tham chiếu, bảng memo không phải render lại
 const save = (discount: Discount) => {
   const exists = store.get().some((x) => x.id === discount.id);
-  return store.sync(upsert(discount, true)(store.get()), async () =>
-    upsert(await api<Discount>(exists ? "PUT" : "POST", exists ? `/admin/discounts/${discount.id}` : "/admin/discounts", discount), true),
-  );
+  return store.commit(upsert(discount, true), async () => upsert(await api<Discount>(exists ? "PUT" : "POST", exists ? `/admin/discounts/${discount.id}` : "/admin/discounts", discount), true));
 };
 
 // Đổi nhanh trên bảng: bật / tạm dừng, số lượt đã dùng
@@ -30,8 +28,8 @@ export const releaseDiscount = (code: string) => {
 };
 
 const remove = (id: string) =>
-  store.sync(
-    store.get().filter((x) => x.id !== id),
+  store.commit(
+    (list) => list.filter((x) => x.id !== id),
     () => api("DELETE", `/admin/discounts/${id}`),
   );
 const reset = () => store.set(null);

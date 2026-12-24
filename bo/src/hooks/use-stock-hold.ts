@@ -15,6 +15,6 @@ export function useStockHold(excludeId?: string) {
     const map = toMap(materials);
     const source = { map, products };
     const held = heldNeeds(excludeId ? orders.filter((o) => o.id !== excludeId) : orders, source);
-    return { source, map, held, available: availableMap(map, held) };
+    return { orders, source, map, held, available: availableMap(map, held) };
   }, [orders, products, materials, excludeId]);
 }

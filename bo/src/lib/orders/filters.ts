@@ -23,33 +23,38 @@ export const SORTS: { value: OrderFilters["sort"]; label: string }[] = [
 // Số bộ lọc phụ đang bật (thanh toán, ngày đặt, sắp xếp khác mặc định) — hiện trên nút Lọc ở điện thoại
 export const activeFilters = (f: OrderFilters) => [f.payment, f.range, f.sort !== defaultOrderFilters.sort].filter(Boolean).length;
 
+const UNFINISHED: OrderStatus[] = ["pending", "paid", "producing"];
 const digits = (s: string) => s.replace(/\D/g, "");
 
 // Tìm theo mã đơn, mã vận đơn, tên khách (không dấu) hoặc số điện thoại
 export function applyOrderFilters(list: Order[], f: OrderFilters) {
   const q = slugify(f.q);
   const qDigits = digits(f.q);
-  return list
-    .filter((o) => f.status === "all" || o.status === f.status)
-    .filter((o) => !f.payment || paymentState(o) === f.payment)
-    .filter((o) => {
-      if (!f.range) return true;
-      const d = dayjs(o.createdAt).format("YYYY-MM-DD");
-      return d >= f.range[0] && d <= f.range[1];
-    })
-    .filter(
-      (o) =>
-        !q ||
-        slugify(o.code).includes(q) ||
-        slugify(o.shipment?.trackingCode ?? "").includes(q) ||
-        slugify(o.customer.name).includes(q) ||
-        (qDigits.length >= 3 && digits(o.customer.phone).includes(qDigits)),
-    )
-    .sort((a, b) => {
-      if (f.sort === "ready-soon") return a.readyDate.localeCompare(b.readyDate);
-      if (f.sort === "total-desc") return b.total - a.total;
-      return b.createdAt.localeCompare(a.createdAt);
-    });
+  // Chỉ gõ ký tự đặc biệt (vd "%"): không khớp đơn nào, không phải "chưa tìm gì"
+  const blank = !f.q.trim();
+  return (
+    list
+      .filter((o) => f.status === "all" || o.status === f.status)
+      // Sắp tới hạn làm: chỉ đơn chưa làm xong (chọn riêng một tab trạng thái thì theo tab)
+      .filter((o) => f.sort !== "ready-soon" || f.status !== "all" || UNFINISHED.includes(o.status))
+      .filter((o) => !f.payment || paymentState(o) === f.payment)
+      .filter((o) => {
+        if (!f.range) return true;
+        const d = dayjs(o.createdAt).format("YYYY-MM-DD");
+        return d >= f.range[0] && d <= f.range[1];
+      })
+      .filter(
+        (o) =>
+          blank ||
+          (!!q && (slugify(o.code).includes(q) || slugify(o.shipment?.trackingCode ?? "").includes(q) || slugify(o.customer.name).includes(q))) ||
+          (qDigits.length >= 3 && digits(o.customer.phone).includes(qDigits)),
+      )
+      .sort((a, b) => {
+        if (f.sort === "ready-soon") return a.readyDate.localeCompare(b.readyDate);
+        if (f.sort === "total-desc") return b.total - a.total;
+        return b.createdAt.localeCompare(a.createdAt);
+      })
+  );
 }
 
 // Một trang đơn (GET /admin/orders/page): đơn đầy đủ của trang + tổng khớp bộ lọc, số theo trạng thái + số liệu tính trên mọi đơn

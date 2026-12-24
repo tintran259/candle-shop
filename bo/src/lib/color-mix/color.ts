@@ -46,8 +46,8 @@ export function linearToLab([r, g, b]: number[]): Lab {
 }
 export const hexToLab = (hex: string) => linearToLab(hexToLinear(hex));
 
-// CIEDE2000 — dưới 1 mắt thường gần như không phân biệt được
-export function deltaE([L1, a1, b1]: Lab, [L2, a2, b2]: Lab) {
+// CIEDE2000 — dưới 1 mắt thường gần như không phân biệt được. Chỉ đúng khi hai màu gần nhau
+export function deltaE2000([L1, a1, b1]: Lab, [L2, a2, b2]: Lab) {
   const rad = Math.PI / 180;
   const C1 = Math.hypot(a1, b1);
   const C2 = Math.hypot(a2, b2);
@@ -85,6 +85,24 @@ export function deltaE([L1, a1, b1]: Lab, [L2, a2, b2]: Lab) {
   const Sh = 1 + 0.015 * Cbp * T;
   const Rt = -Math.sin(2 * dTh * rad) * Rc;
   return Math.sqrt((dLp / Sl) ** 2 + (dCp / Sc) ** 2 + (dHp / Sh) ** 2 + Rt * (dCp / Sc) * (dHp / Sh));
+}
+// CIE94 (đối xứng, không có phần xoay sắc) — ổn định khi hai màu khác xa nhau
+function deltaE94([L1, a1, b1]: Lab, [L2, a2, b2]: Lab) {
+  const C1 = Math.hypot(a1, b1);
+  const C2 = Math.hypot(a2, b2);
+  const Cb = (C1 + C2) / 2;
+  const dC = C1 - C2;
+  const dH2 = Math.max(0, (a1 - a2) ** 2 + (b1 - b2) ** 2 - dC * dC);
+  return Math.sqrt((L1 - L2) ** 2 + (dC / (1 + 0.045 * Cb)) ** 2 + dH2 / (1 + 0.015 * Cb) ** 2);
+}
+
+// Độ lệch màu dùng cho mọi chỗ (tìm công thức, hiện trên trang): ≤ 5 là CIEDE2000, 5–10 chuyển dần, ≥ 10 là CIE94.
+// CIEDE2000 nhảy số khi hai màu khác hẳn sắc (hồng #EE3F7A so với xám #868D8C ra 14, so với xám #858B8A gần y hệt ra 32),
+// tìm công thức theo số đó thì ra màu sai (xanh dương khuyên trộn nhiều đỏ, hồng khuyên trộn thành xám)
+export function deltaE(a: Lab, b: Lab) {
+  const far = deltaE94(a, b);
+  const w = clamp((far - 5) / 5, 0, 1);
+  return w === 1 ? far : (1 - w) * deltaE2000(a, b) + w * far;
 }
 export const deltaEHex = (a: string, b: string) => deltaE(hexToLab(a), hexToLab(b));
 

@@ -13,6 +13,7 @@ import { useDrawerTarget, useOpenParam } from "@/lib/use-open-param";
 import { usePageQuery } from "@/lib/use-page-query";
 import { useTitle } from "@/lib/use-title";
 import { PageHeader } from "@/components/page-header";
+import { afterSave } from "@/lib/local-store";
 
 // Nến thủ công đã làm xong nhưng đơn bị hủy — tự sinh khi hủy đơn, admin tạo sản phẩm trưng bày hoặc bỏ đi
 export function CancelledProductsPage() {
@@ -40,7 +41,7 @@ export function CancelledProductsPage() {
   const discard = useCallback(
     (c: CancelledProduct) => {
       save(c.id, { status: "discarded" });
-      message.success(`Đã bỏ ${c.name}`);
+      afterSave(() => message.success(`Đã bỏ ${c.name}`));
     },
     [save, message],
   );

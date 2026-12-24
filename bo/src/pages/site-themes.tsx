@@ -1,9 +1,10 @@
 import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
-import { Alert, App, Button, Card, Flex, Form, Grid, Input, Modal, Popconfirm, Table, Tag, Typography } from "antd";
+import { Alert, Button, Card, Flex, Form, Grid, Input, Modal, Popconfirm, Table, Tag, Typography } from "antd";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { CategoriesSkeleton } from "@/components/skeletons";
 import { useConcepts } from "@/hooks/use-concepts";
+import { useSaving } from "@/hooks/use-saving";
 import { useSiteThemes } from "@/hooks/use-site-themes";
 import { seasonOf } from "@/lib/products/concepts";
 import { scheduleLines, themeState } from "@/lib/site-theme/schedule";
@@ -14,7 +15,7 @@ import { useTitle } from "@/lib/use-title";
 // Bấm tên để mở trang chi tiết sửa thông báo / logo / hero; mỗi giao diện lưu nháp và đăng riêng
 export function SiteThemesPage() {
   useTitle("Giao diện web");
-  const { message } = App.useApp();
+  const { saving, run } = useSaving();
   const navigate = useNavigate();
   const themes = useSiteThemes();
   const concepts = useConcepts();
@@ -25,8 +26,9 @@ export function SiteThemesPage() {
   if (themes.loading || concepts.loading) return <CategoriesSkeleton />;
 
   const live = liveTheme(themes.items, concepts.items);
-  const add = ({ name }: { name: string }) => {
-    const id = themes.create(name);
+  const add = async ({ name }: { name: string }) => {
+    let id = "";
+    if (!(await run(async () => (id = await themes.create(name))))) return;
     setAdding(false);
     navigate(`/settings/site-theme/${id}`);
   };
@@ -51,6 +53,21 @@ export function SiteThemesPage() {
             </Tag>
           );
         })}
+      </Flex>
+    );
+  };
+
+  // Thời gian áp dụng — màn dưới 992px nằm trong ô tên để nút xóa không bị đẩy khuất
+  const schedule = (t: SiteTheme) => {
+    const lines = scheduleLines(t, concepts.byId);
+    if (!lines.length) return <Typography.Text type="secondary">—</Typography.Text>;
+    return (
+      <Flex vertical>
+        {lines.map((l) => (
+          <Typography.Text key={l} type={l === "Hết mùa" ? "secondary" : undefined} style={{ fontSize: 13, whiteSpace: "nowrap" }}>
+            {l}
+          </Typography.Text>
+        ))}
       </Flex>
     );
   };
@@ -84,6 +101,7 @@ export function SiteThemesPage() {
           rowKey="id"
           dataSource={themes.items}
           pagination={false}
+          scroll={screens.md ? { x: "max-content" } : undefined}
           columns={[
             {
               title: "Giao diện",
@@ -95,11 +113,12 @@ export function SiteThemesPage() {
                       {t.name}
                     </Link>
                   </Flex>
-                  {!screens.md && conceptTags(t)}
+                  {!screens.lg && conceptTags(t)}
+                  {!screens.lg && schedule(t)}
                 </Flex>
               ),
             },
-            { title: "Dùng cho concept", key: "concepts", responsive: ["md"], render: (_, t) => conceptTags(t) },
+            { title: "Dùng cho concept", key: "concepts", responsive: ["lg"], render: (_, t) => conceptTags(t) },
             {
               title: "Trạng thái",
               key: "status",
@@ -115,20 +134,8 @@ export function SiteThemesPage() {
             {
               title: "Thời gian áp dụng",
               key: "schedule",
-              responsive: ["sm"],
-              render: (_, t) => {
-                const lines = scheduleLines(t, concepts.byId);
-                if (!lines.length) return <Typography.Text type="secondary">—</Typography.Text>;
-                return (
-                  <Flex vertical>
-                    {lines.map((l) => (
-                      <Typography.Text key={l} type={l === "Hết mùa" ? "secondary" : undefined} style={{ fontSize: 13, whiteSpace: "nowrap" }}>
-                        {l}
-                      </Typography.Text>
-                    ))}
-                  </Flex>
-                );
-              },
+              responsive: ["lg"],
+              render: (_, t) => schedule(t),
             },
             {
               title: "",
@@ -144,7 +151,7 @@ export function SiteThemesPage() {
                     okText="Xóa"
                     okButtonProps={{ danger: true }}
                     cancelText="Hủy"
-                    onConfirm={() => (themes.remove(t.id), message.success("Đã xóa giao diện"))}
+                    onConfirm={() => run(() => themes.remove(t.id), "Đã xóa giao diện")}
                   >
                     <Button type="text" danger icon={<DeleteOutlined />} aria-label={`Xóa ${t.name}`} />
                   </Popconfirm>
@@ -154,13 +161,16 @@ export function SiteThemesPage() {
         />
       </Card>
 
-      <Modal open={adding} title="Thêm giao diện" okText="Thêm và sửa" cancelText="Hủy" onCancel={() => setAdding(false)} onOk={() => form.submit()} destroyOnHidden>
+      <Modal open={adding} title="Thêm giao diện" okText="Thêm và sửa" cancelText="Hủy" onCancel={() => !saving && setAdding(false)} onOk={() => form.submit()} confirmLoading={saving} destroyOnHidden>
         <Form form={form} layout="vertical" onFinish={add} requiredMark={false}>
           <Form.Item
             name="name"
             label="Tên giao diện"
             extra="Ví dụ: Giáng sinh 2026, Tết Bính Ngọ. Chọn concept áp dụng ở trang chi tiết."
-            rules={[{ required: true, whitespace: true, message: "Nhập tên giao diện." }]}
+            rules={[
+              { required: true, whitespace: true, message: "Nhập tên giao diện." },
+              { validator: (_, v?: string) => (themes.nameTaken(v ?? "") ? Promise.reject(new Error("Đã có giao diện tên này.")) : Promise.resolve()) },
+            ]}
             style={{ marginBottom: 0 }}
           >
             <Input maxLength={LIMITS.name} autoFocus />

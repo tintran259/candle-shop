@@ -6,34 +6,35 @@ import { Link } from "react-router";
 import { DuplicateModal } from "@/components/orders/duplicate-modal";
 import { ComplaintModal } from "@/components/orders/order-complaint";
 import { DeliveryFailModal, ReceiveBackModal, ResendModal, ShipModal } from "@/components/orders/order-delivery";
+import { ShortList } from "@/components/orders/short-list";
 import { consumeOrder } from "@/hooks/use-inventory";
 import { REMOTE } from "@/lib/data-mode";
 import type { OrdersApi } from "@/hooks/use-orders";
 import { useSettings } from "@/hooks/use-settings";
 import { useStockHold } from "@/hooks/use-stock-hold";
-import { unitLabel } from "@/lib/units";
-import { formatMoney, formatNumber } from "@/lib/format";
+import { formatMoney } from "@/lib/format";
 import { needsCost } from "@/lib/costs";
 import { canCancelDuplicate } from "@/lib/orders/duplicates";
 import { orderEditable } from "@/lib/orders/edit";
-import { orderNeeds, shortages } from "@/lib/orders/materials";
+import { availableMap, heldBefore, orderNeeds, shortages } from "@/lib/orders/materials";
 import { cancelOutcomeLabels, canCancel, deadline, isDeliveryIssue, nextActionOf, nextStatus, remaining, returnConditionLabels, statusMeta, statusOf, stepLabels } from "@/lib/orders/labels";
 import { orderFlow, type Order } from "@/lib/orders/types";
 import { radius } from "@/theme";
 import { dot, stepTime } from "@/components/orders/process-steps";
+import { afterSave } from "@/lib/local-store";
 
 type Props = { order: Order; api: OrdersApi; onCancel: () => void; onEdit?: () => void };
 
 // Thẻ tiến trình đầu drawer: trạng thái hiện tại + hạn + nút bước tiếp theo, rồi thanh 6 bước có mốc thời gian
 // Điện thoại: 6 bước trên một hàng hẹp — nhãn ngắn để tên bước không dính nhau
-const shortSteps: Partial<Record<(typeof orderFlow)[number], string>> = { paid: "Trả tiền", shipping: "Giao" };
+const shortSteps: Partial<Record<(typeof orderFlow)[number], string>> = { paid: "Trả tiền", producing: "Làm", ready: "Xong", shipping: "Giao" };
 
 export function OrderProcess({ order, api, onCancel, onEdit }: Props) {
   const { message, modal } = App.useApp();
   // Điện thoại: 6 bước nằm ngang gọn (chỉ ngày), nút xếp lưới — styles/order-process.css
   const mobile = Grid.useBreakpoint().sm === false;
   const { settings } = useSettings();
-  const { map, available, source } = useStockHold();
+  const { orders, map, available, source } = useStockHold();
   const [dialog, setDialog] = useState<"fail" | "back" | "resend" | "complaint" | "ship" | "duplicate" | null>(null);
   const meta = statusOf(order.status, order);
   const to = nextStatus(order.status);
@@ -42,20 +43,12 @@ export function OrderProcess({ order, api, onCancel, onEdit }: Props) {
   const left = remaining(order);
   const issue = isDeliveryIssue(order.status);
   const current = orderFlow.indexOf(issue ? "shipping" : (order.status as (typeof orderFlow)[number]));
-  const shortList = (items: ReturnType<typeof shortages>) => (
-    <ul style={{ margin: 0, paddingInlineStart: 20 }}>
-      {items.map(({ m, need }) => (
-        <li key={m.id}>
-          {m.name}: cần {formatNumber(need)}, còn {formatNumber(m.stock)} {unitLabel[m.unit]}
-        </li>
-      ))}
-    </ul>
-  );
-
+  // Đơn đã xác nhận mà không đủ nguyên liệu để làm (tính cả phần giữ cho đơn xác nhận trước)
+  const lacking = order.status === "paid" ? shortages(orderNeeds(order, source), availableMap(map, heldBefore(order, orders, source))) : [];
   // extra: trường ghi kèm khi chuyển bước, vd giá vốn chốt lúc Bắt đầu làm
   const proceed = (extra?: Partial<Order>) => {
     api.advance(order.id, extra);
-    message.success(`Đơn ${order.code}: ${statusOf(to!, order).label}`);
+    afterSave(() => message.success(`Đơn ${order.code}: ${statusOf(to!, order).label}`));
   };
 
   const goNext = () => {
@@ -67,15 +60,15 @@ export function OrderProcess({ order, api, onCancel, onEdit }: Props) {
       if (short.length)
         return modal.confirm({
           title: "Không đủ nguyên liệu để giữ cho đơn này",
-          content: shortList(short),
+          content: <ShortList items={short} />,
           okText: "Vẫn xác nhận",
           cancelText: "Quay lại",
           onOk: () => proceed(),
         });
     }
     if (to === "producing") {
-      const short = shortages(needs, map);
-      if (short.length) return modal.warning({ title: "Kho không đủ để bắt đầu làm", content: shortList(short), okText: "Đã hiểu" });
+      if (lacking.length)
+        return modal.warning({ title: "Kho không đủ để bắt đầu làm", content: <ShortList items={lacking} note="Số còn đã trừ phần giữ cho các đơn xác nhận trước." />, okText: "Đã hiểu" });
       // Chế độ BE: BE trừ Kho và chốt giá vốn khi chuyển bước
       if (!REMOTE) consumeOrder(order.code, needs);
       // Chốt giá vốn theo giá nhập lúc trừ Kho
@@ -118,6 +111,11 @@ export function OrderProcess({ order, api, onCancel, onEdit }: Props) {
                 {due.label}
               </Tag>
             )}
+            {lacking.length > 0 && (
+              <Tag color="error" style={{ marginInlineEnd: 0 }}>
+                Thiếu hàng: {lacking.map(({ m }) => m.name).join(", ")}
+              </Tag>
+            )}
             {left > 0 && order.status !== "cancelled" && (
               <Typography.Text style={{ fontSize: 13 }}>
                 Còn thu <strong className="tabular">{formatMoney(left)}</strong>
@@ -154,7 +152,7 @@ export function OrderProcess({ order, api, onCancel, onEdit }: Props) {
                   icon={<RollbackOutlined />}
                   onClick={() => {
                     api.startReturn(order.id);
-                    message.success(`Đơn ${order.code}: ${statusMeta.returning.label}`);
+                    afterSave(() => message.success(`Đơn ${order.code}: ${statusMeta.returning.label}`));
                   }}
                 >
                   Hoàn về
@@ -165,7 +163,7 @@ export function OrderProcess({ order, api, onCancel, onEdit }: Props) {
                   icon={<SendOutlined />}
                   onClick={() => {
                     api.redeliver(order.id);
-                    message.success(`Đơn ${order.code}: ${statusMeta.shipping.label}`);
+                    afterSave(() => message.success(`Đơn ${order.code}: ${statusMeta.shipping.label}`));
                   }}
                 >
                   Giao lại
@@ -206,7 +204,7 @@ export function OrderProcess({ order, api, onCancel, onEdit }: Props) {
               Đơn gửi bù cho khiếu nại của đơn <Link to={`/orders?order=${order.replacementFor.id}`}>{order.replacementFor.code}</Link>
             </>
           }
-          description="Giá 0 ₫: không tính vào doanh thu, số đơn, khách hàng; giá vốn vẫn tính vào lãi gộp."
+          description="Giá 0 ₫: không tính vào doanh thu, số đơn, khách hàng; giá vốn vẫn tính vào lãi gộp."
         />
       )}
       {order.status === "delivery_failed" && (
@@ -250,7 +248,7 @@ export function OrderProcess({ order, api, onCancel, onEdit }: Props) {
         onConfirm={(reason) => {
           api.failDelivery(order.id, reason, settings.maxDeliveryAttempts);
           close();
-          message.warning(`Đã ghi nhận giao không thành đơn ${order.code}`);
+          afterSave(() => message.warning(`Đã ghi nhận giao không thành đơn ${order.code}`));
         }}
       />
       <ReceiveBackModal
@@ -260,7 +258,7 @@ export function OrderProcess({ order, api, onCancel, onEdit }: Props) {
         onConfirm={(condition, note, returnFee) => {
           api.receiveReturn(order.id, condition, note, returnFee);
           close();
-          message.success(`Đơn ${order.code}: ${statusMeta.returned.label}`);
+          afterSave(() => message.success(`Đơn ${order.code}: ${statusMeta.returned.label}`));
         }}
       />
       {dialog === "complaint" && <ComplaintModal open order={order} api={api} onClose={close} />}
@@ -274,7 +272,7 @@ export function OrderProcess({ order, api, onCancel, onEdit }: Props) {
         onConfirm={(shipment) => {
           api.ship(order.id, shipment);
           close();
-          message.success(`Đơn ${order.code}: ${statusMeta.shipping.label}`);
+          afterSave(() => message.success(`Đơn ${order.code}: ${statusMeta.shipping.label}`));
         }}
       />
       <ResendModal
@@ -287,7 +285,7 @@ export function OrderProcess({ order, api, onCancel, onEdit }: Props) {
         onConfirm={(fee, shipment) => {
           api.resend(order.id, fee, shipment);
           close();
-          message.success(`Đã gửi lại đơn ${order.code} qua ${shipment.carrier}`);
+          afterSave(() => message.success(`Đã gửi lại đơn ${order.code} qua ${shipment.carrier}`));
         }}
       />
     </section>

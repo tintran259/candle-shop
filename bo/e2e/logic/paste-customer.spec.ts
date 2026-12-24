@@ -55,3 +55,16 @@ test("Không có gì nhận ra thì trả rỗng; định dạng SĐT", () => {
   expect(formatPhone("+84944889900")).toBe("0944 889 900");
   expect(formatPhone("0944-889-900")).toBe("0944 889 900");
 });
+
+test("Tin có lời chào, dòng đặt hàng: không nhầm thành tên / địa chỉ", () => {
+  expect(parse("Chị ơi em đặt 2 cây vanilla nhé\nNgô Thanh Vy\n0944889900\n12 Lê Lợi, P. Bến Thành, TP.HCM")).toEqual({
+    name: "Ngô Thanh Vy",
+    phone: "0944 889 900",
+    address: "12 Lê Lợi, P. Bến Thành, TP.HCM",
+  });
+  expect(parse("Shop ơi\nCho em hỏi\n2 hũ Moon Morning\nChị Hồng\n0933 222 111\n9 Pasteur, Bến Thành, HCM\nEm cảm ơn shop ạ")).toMatchObject({
+    name: "Chị Hồng",
+    address: "9 Pasteur, Bến Thành, HCM",
+  });
+  expect(parse("Em đặt 1 nến giao về 12 Lê Lợi, P. Bến Thành, TP.HCM nhé\nTrần Tiến Đạt 0944889900")).toMatchObject({ name: "Trần Tiến Đạt", address: "12 Lê Lợi, P. Bến Thành, TP.HCM" });
+});

@@ -1,5 +1,5 @@
 import { DownloadOutlined, SwapOutlined } from "@ant-design/icons";
-import { App, Button, Card, Flex, Grid, Pagination, Spin, Typography } from "antd";
+import { Button, Card, Flex, Grid, Pagination, Spin, Typography } from "antd";
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { MovementList } from "@/components/inventory/movement-list";
@@ -8,6 +8,7 @@ import { MovementModal, type ManualMovement } from "@/components/inventory/movem
 import { StatStrip } from "@/components/stat-strip";
 import { ListPageSkeleton, ToolbarSkeleton } from "@/components/skeletons";
 import { useInventory, useInventoryWrites } from "@/hooks/use-inventory";
+import { useSaving } from "@/hooks/use-saving";
 import { lotTotal } from "@/lib/costs";
 import { formatMoneyShort } from "@/lib/format";
 import { exportMovementsXlsx, filterMovements, movementTotals, movementTypes, type MovementFilters, type MovementPage } from "@/lib/inventory/movements";
@@ -23,7 +24,7 @@ import { useTitle } from "@/lib/use-title";
 // Lịch sử nhập / xuất / kiểm kê / sản xuất / trừ theo đơn / sửa giá của mọi nguyên liệu. Bộ lọc nằm trên URL để gửi link được
 export function StockMovementsPage() {
   useTitle("Phiếu kho");
-  const { message } = App.useApp();
+  const { saving, run } = useSaving();
   const api = useInventory();
   const navigate = useNavigate();
   const phone = Grid.useBreakpoint().sm === false;
@@ -135,10 +136,10 @@ export function StockMovementsPage() {
         materials={api.materials}
         preset={moving ?? undefined}
         onCancel={() => setMoving(null)}
-        onSubmit={(v) => {
-          api.move(v.materialId, v.type, v.amount, v.note, v.type === "in" ? lotTotal(v.lot) : undefined);
-          message.success(`${movementLabels[v.type]}: ${api.materials.find((m) => m.id === v.materialId)?.name}`);
-          setMoving(null);
+        saving={saving}
+        onSubmit={async (v) => {
+          const name = api.materials.find((m) => m.id === v.materialId)?.name;
+          if (await run(() => api.move(v.materialId, v.type, v.amount, v.note, v.type === "in" ? lotTotal(v.lot) : undefined), `${movementLabels[v.type]}: ${name}`)) setMoving(null);
         }}
       />
     </Flex>

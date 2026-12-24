@@ -15,16 +15,21 @@ const save = async (post: Post) => {
   const now = new Date().toISOString();
   const next: Post = { ...post, cover, updatedAt: now, publishedAt: post.published ? (post.publishedAt ?? now) : post.publishedAt };
   const exists = store.get().some((x) => x.id === post.id);
-  store.sync(unpinOthers(next)(upsert(next, true)(store.get())), async () => {
-    const saved = await api<Post>(exists ? "PUT" : "POST", exists ? `/admin/posts/${post.id}` : "/admin/posts", next);
-    return (list: Post[]) => unpinOthers(saved)(upsert(saved, true)(list));
-  });
-  return next;
+  let result = next;
+  await store.commit(
+    (list) => unpinOthers(next)(upsert(next, true)(list)),
+    async () => {
+      const saved = await api<Post>(exists ? "PUT" : "POST", exists ? `/admin/posts/${post.id}` : "/admin/posts", next);
+      result = saved;
+      return (list: Post[]) => unpinOthers(saved)(upsert(saved, true)(list));
+    },
+  );
+  return result;
 };
 
 const remove = (id: string) =>
-  store.sync(
-    store.get().filter((x) => x.id !== id),
+  store.commit(
+    (list) => list.filter((x) => x.id !== id),
     () => api("DELETE", `/admin/posts/${id}`),
   );
 

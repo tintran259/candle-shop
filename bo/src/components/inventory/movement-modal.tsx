@@ -17,11 +17,13 @@ type Props = {
   // Mở sẵn cho một nguyên liệu / loại phiếu
   preset?: { materialId?: string; type?: ManualMovement };
   onCancel: () => void;
+  // Đang chờ máy chủ nhận phiếu
+  saving?: boolean;
   onSubmit: (v: MovementValues) => void;
 };
 
 // Phiếu nhập/xuất/kiểm kê — luôn ghi lịch sử, không sửa thẳng số tồn
-export function MovementModal({ open, materials, preset, onCancel, onSubmit }: Props) {
+export function MovementModal({ open, materials, preset, saving, onCancel, onSubmit }: Props) {
   const [form] = Form.useForm<MovementValues>();
   const tracked = materials.filter((m) => m.tracked);
   const materialId = Form.useWatch("materialId", form);
@@ -34,9 +36,10 @@ export function MovementModal({ open, materials, preset, onCancel, onSubmit }: P
   const preview = m && type === "in" ? lotPreview(m.stock, m.unitCost, amount, lot) : undefined;
 
   return (
-    <Modal open={open} title="Ghi nhận kho" okText="Ghi nhận" cancelText="Hủy" onCancel={onCancel} onOk={() => form.submit()} destroyOnHidden>
+    <Modal open={open} title="Ghi nhận kho" okText="Ghi nhận" cancelText="Hủy" onCancel={() => !saving && onCancel()} onOk={() => form.submit()} confirmLoading={saving} destroyOnHidden>
       <Form
         form={form}
+        disabled={saving}
         layout="vertical"
         preserve={false}
         initialValues={{ materialId: preset?.materialId, type: preset?.type ?? "in" }}

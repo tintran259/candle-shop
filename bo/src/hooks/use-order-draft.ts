@@ -18,12 +18,39 @@ const store = createLocalStore<OrderDraft | null>("bo-order-draft-v1", null, und
   return d?.values ? (d as OrderDraft) : null;
 });
 
+// Lượt ghi nháp gần nhất: true = BE đã nhận. pending: bản chưa gửi (đang đợi ngừng gõ)
+let last: Promise<boolean> = Promise.resolve(true);
+let pending: { draft: OrderDraft | null } | undefined;
 let timer: ReturnType<typeof setTimeout> | undefined;
-const push = (draft: OrderDraft | null) => {
+const send = () => {
   clearTimeout(timer);
-  timer = setTimeout(() => {
-    (draft ? api("PUT", "/admin/order-draft", { values: draft.values }) : api("DELETE", "/admin/order-draft")).catch((e: Error) => notifyError(`Chưa lưu được đơn nháp: ${e.message}`));
-  }, 1000);
+  if (!pending) return;
+  const { draft } = pending;
+  pending = undefined;
+  // Lần lượt: bản gửi trước chậm không đè bản sau
+  last = last.then(() =>
+    (draft ? api("PUT", "/admin/order-draft", { values: draft.values }) : api("DELETE", "/admin/order-draft")).then(
+      () => true,
+      (e: Error) => {
+        notifyError(`Chưa lưu được đơn nháp: ${e.message}${draft ? " Nháp còn trên máy này — đừng tải lại trang, mở lại đơn nháp rồi đóng để lưu lại." : ""}`);
+        // Giữ để lần đóng form sau gửi lại
+        pending ??= { draft };
+        return false;
+      },
+    ),
+  );
+};
+const push = (draft: OrderDraft | null) => {
+  pending = { draft };
+  clearTimeout(timer);
+  // Xóa nháp thì gửi ngay: đợi 1 giây mà tải lại trang thì nháp của đơn vừa tạo hiện lại, dễ tạo thành đơn trùng
+  if (!draft) return send();
+  timer = setTimeout(send, 1000);
+};
+// Đóng form: gửi ngay bản đang đợi, trả true khi nháp đã nằm trên BE (lỗi thì đã báo)
+export const flushOrderDraft = () => {
+  send();
+  return last;
 };
 
 // Đọc ngay lúc mở form (không chờ tải)

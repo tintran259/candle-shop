@@ -1,13 +1,13 @@
 import { DeleteOutlined } from "@ant-design/icons";
-import { App, Button, Col, Drawer, Form, Grid, Input, InputNumber, Popconfirm, Row, Select, Switch, Typography } from "antd";
+import { Button, Col, Drawer, Form, Grid, Input, InputNumber, Popconfirm, Row, Select, Switch, Typography } from "antd";
 import { DrawerFooter } from "@/components/drawer-footer";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { ImageUpload } from "@/components/form/image-upload";
 import { useInventory } from "@/hooks/use-inventory";
 import { useProducts } from "@/hooks/use-products";
 import { useScents } from "@/hooks/use-scents";
+import { useSaving } from "@/hooks/use-saving";
 import { ASPECT } from "@/lib/crop";
-import { uploadError } from "@/lib/image";
 import { emptyScent, LIMITS, productsOfScent, SCENT_FAMILIES, scentSlug, type Scent, type ScentFamily } from "@/lib/scents/types";
 
 type Values = {
@@ -32,12 +32,11 @@ const max = (n: number, label: string) => ({ max: n, message: `${label} tối đ
 
 // Thêm / sửa mùi hương: tên, nhóm, câu giới thiệu, mô tả, tháp hương, Hợp với, ảnh 4:5, tinh dầu trong Kho, hiện trên web. scent = null: thêm mới
 export function ScentDrawer({ open, scent, onClose }: { open: boolean; scent: Scent | null; onClose: () => void }) {
-  const { message } = App.useApp();
   const { save, remove } = useScents();
   const { materials } = useInventory();
   const { products } = useProducts();
   const [form] = Form.useForm<Values>();
-  const [saving, setSaving] = useState(false);
+  const { saving, run } = useSaving();
   const narrow = Grid.useBreakpoint().sm === false;
   const name = Form.useWatch("name", form) ?? "";
   const slug = Form.useWatch("slug", form) ?? "";
@@ -70,7 +69,6 @@ export function ScentDrawer({ open, scent, onClose }: { open: boolean; scent: Sc
   };
 
   const finish = async (v: Values) => {
-    if (saving) return;
     const next: Scent = {
       ...base,
       name: v.name.trim(),
@@ -88,22 +86,13 @@ export function ScentDrawer({ open, scent, onClose }: { open: boolean; scent: Sc
       sortOrder: v.sortOrder ?? 0,
       published: v.published,
     };
-    setSaving(true);
-    try {
-      await save(next);
-    } catch (e) {
-      return message.error(uploadError(e));
-    } finally {
-      setSaving(false);
-    }
-    message.success(scent ? `Đã lưu ${next.name}` : `Đã thêm ${next.name}`);
-    onClose();
+    if (await run(() => save(next), scent ? `Đã lưu ${next.name}` : `Đã thêm ${next.name}`)) onClose();
   };
 
   return (
     <Drawer
       open={open}
-      onClose={onClose}
+      onClose={() => !saving && onClose()}
       title={scent ? "Sửa mùi hương" : "Thêm mùi hương"}
       size={narrow ? "100%" : 640}
       destroyOnHidden
@@ -119,10 +108,8 @@ export function ScentDrawer({ open, scent, onClose }: { open: boolean; scent: Sc
                   okText="Xóa"
                   okButtonProps={{ danger: true }}
                   cancelText="Hủy"
-                  onConfirm={() => {
-                    remove(scent.id);
-                    message.success(`Đã xóa ${scent.name}`);
-                    onClose();
+                  onConfirm={async () => {
+                    if (await run(() => remove(scent.id), `Đã xóa ${scent.name}`)) onClose();
                   }}
                 >
                   <Button danger type="text" icon={<DeleteOutlined />}>
@@ -132,7 +119,11 @@ export function ScentDrawer({ open, scent, onClose }: { open: boolean; scent: Sc
               )}
             </>
           }
-          secondary={<Button onClick={onClose}>Hủy</Button>}
+          secondary={
+            <Button onClick={onClose} disabled={saving}>
+              Hủy
+            </Button>
+          }
           primary={
             <Button type="primary" loading={saving} onClick={() => form.submit()}>
               {scent ? "Lưu" : "Thêm mùi hương"}
@@ -141,7 +132,7 @@ export function ScentDrawer({ open, scent, onClose }: { open: boolean; scent: Sc
         />
       }
     >
-      <Form form={form} layout="vertical" initialValues={initial} onFinish={finish} requiredMark="optional" className="supplier-form">
+      <Form form={form} disabled={saving} layout="vertical" initialValues={initial} onFinish={finish} requiredMark="optional" className="supplier-form">
         <div className="supplier-section">
           <Row gutter={12}>
             <Col xs={24} sm={14}>

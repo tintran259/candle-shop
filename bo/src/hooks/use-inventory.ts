@@ -11,7 +11,7 @@ import { createLocalStore, useLocalStore, useStoreWrites } from "@/lib/local-sto
 import { staffName } from "@/lib/auth";
 
 // Kho nguyên liệu và phiếu kho: /api/admin/materials, /api/admin/stock-movements (docs/api.md#kho-nguyên-liệu).
-// Mỗi thao tác đổi ngay trên giao diện (tính như cũ), gọi BE rồi tải lại kho — BE là nơi tính số tồn, giá bình quân thật.
+// Mỗi thao tác gọi BE rồi tải lại kho — BE là nơi tính số tồn, giá bình quân thật. Phần tính trong máy dùng khi lưu trên trình duyệt.
 // Lưu trên trình duyệt (chế độ local): v2 — hũ & nắp tách mã theo từng dung tích, tinh dầu tính theo ml
 // Giá nhập mẫu theo id, dùng điền cho bản lưu trước khi có giá nhập
 const mockCost = new Map(mockInventory.materials.map((m) => [m.id, m.unitCost]));
@@ -42,8 +42,8 @@ const now = () => new Date().toISOString();
 const MAX_MOVEMENTS = 500;
 
 // Thao tác chỉ đụng tới store nên để ngoài hook — giữ nguyên tham chiếu giữa các lần render.
-// request: gọi BE (chế độ BE), xong thì tải lại kho
-const update = (fn: (inv: Inventory) => Inventory, request?: () => Promise<unknown>) => store.sync(fn(store.get()), request && (async () => (await request(), "reload" as const)));
+// request: gọi BE (chế độ BE), xong thì tải lại kho. Chờ BE nhận mới xong — lỗi thì ném ra để form / phiếu giữ nguyên
+const update = (fn: (inv: Inventory) => Inventory, request: () => Promise<unknown>) => store.commit(fn, async () => (await request(), "reload" as const));
 
 // Gửi BE: trường đã bỏ (undefined) gửi "" / null để BE xóa theo; giá nhập chỉ gửi khi không theo dõi tồn
 const materialBody = (m: Omit<Material, "updatedAt">) => ({
@@ -213,8 +213,9 @@ const record = (inv: Inventory, list: StockMovement[]): Inventory => ({
 });
 
 // Bắt đầu làm: mỗi nguyên liệu một phiếu "Theo đơn hàng". Nơi gọi đã kiểm tra đủ tồn
-export const consumeOrder = (orderCode: string, needs: Map<string, number>) =>
-  update((inv) =>
+export const consumeOrder = (orderCode: string, needs: Map<string, number>) => {
+  const inv = store.get();
+  return store.set(
     record(
       inv,
       inv.materials.flatMap((m) => {
@@ -223,6 +224,7 @@ export const consumeOrder = (orderCode: string, needs: Map<string, number>) =>
       }),
     ),
   );
+};
 
 // Hủy đơn chưa làm: hoàn đúng lượng đã ghi trong phiếu của đơn, không tính lại từ cấu hình. Trả về số nguyên liệu được hoàn
 export const restoreOrder = (orderCode: string) => {

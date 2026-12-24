@@ -27,8 +27,8 @@ export const sheetStatus: Record<OrderStatus, string> = {
   cancelled: "Đã hủy",
 };
 
-// Thanh toán: Trả full / Cọc n% / Chưa thanh toán (trả khi nhận hàng)
-export const sheetPayment = (o: Order) => (o.paymentPlan === "full" ? "Trả full" : o.paymentPlan === "later" ? "Chưa thanh toán" : planLabel(o));
+// Hình thức thanh toán khách chọn: Trả full / Cọc n% / Trả khi nhận hàng — đã thu bao nhiêu xem cột ĐÃ THU
+export const sheetPayment = (o: Order) => (o.paymentPlan === "full" ? "Trả full" : o.paymentPlan === "later" ? "Trả khi nhận hàng" : planLabel(o));
 
 // Chuyển quỹ = tiền khách đã chuyển: đủ → ĐÃ CHUYỂN, một phần (cọc) → CHUYỂN CỌC, chưa có → CHƯA CHUYỂN
 export const FUND = ["ĐÃ CHUYỂN", "CHƯA CHUYỂN", "CHUYỂN CỌC"] as const;
@@ -85,7 +85,7 @@ const toned = (values: string[], tone: (v: string) => Tone): XlsxColor[] => valu
 const PAYMENT_COLORS: XlsxColor[] = [
   { value: "Trả full", ...TONE.green },
   { value: "Cọc", prefix: true, ...TONE.yellow },
-  { value: "Chưa thanh toán", ...TONE.red },
+  { value: "Trả khi nhận hàng", ...TONE.blue },
 ];
 
 // File mẫu (chưa có đơn): kẻ sẵn ngần ấy dòng có viền + màu xen kẽ như sổ đơn
@@ -100,8 +100,23 @@ export function ordersSheets(orders: Order[], info: ProductInfo, lists: ExportLi
       const item: XlsxCell[] = [i && itemName(i, info), i && itemScent(i, info), i?.quantity];
       rows.push(
         k === 0
-          ? [n + 1, o.customer.name, o.customer.phone, o.shippingAddress, ...item, sheetDate(o), o.total, sheetPayment(o), sheetStatus[o.status], carrierName(o), sheetFund(o), o.code]
-          : [undefined, undefined, undefined, undefined, ...item, undefined, undefined, undefined, undefined, undefined, undefined, o.code],
+          ? [
+              n + 1,
+              o.customer.name,
+              o.customer.phone,
+              o.shippingAddress,
+              ...item,
+              sheetDate(o),
+              o.total,
+              o.shippingFee ?? 0,
+              sheetPayment(o),
+              sheetStatus[o.status],
+              carrierName(o),
+              sheetFund(o),
+              paidAmount(o),
+              o.code,
+            ]
+          : [undefined, undefined, undefined, undefined, ...item, ...Array<undefined>(8).fill(undefined), o.code],
       );
     });
   });
@@ -110,7 +125,7 @@ export function ordersSheets(orders: Order[], info: ProductInfo, lists: ExportLi
   const pick = {
     products: uniq([...lists.products, ...rows.map((r) => r[4] as string)]),
     scents: uniq([...lists.scents, ...rows.map((r) => r[5] as string)]),
-    payments: uniq(["Trả full", `Cọc ${lists.depositPercent}%`, "Chưa thanh toán", ...orders.map(sheetPayment)]),
+    payments: uniq(["Trả full", `Cọc ${lists.depositPercent}%`, "Trả khi nhận hàng", ...orders.map(sheetPayment)]),
     statuses: uniq(Object.values(sheetStatus)),
     carriers: uniq([...lists.carriers, ...orders.map(carrierName)]),
     fund: [...FUND],
@@ -137,10 +152,12 @@ export function ordersSheets(orders: Order[], info: ProductInfo, lists: ExportLi
         { header: "SỐ LƯỢNG", format: "number", width: 10 },
         { header: "NGÀY GIAO", format: "date", width: 13 },
         { header: "TỔNG BILL", format: "money", width: 13 },
-        { header: "THANH TOÁN", width: 16, list: ref("payments"), colors: PAYMENT_COLORS },
+        { header: "PHÍ SHIP", format: "money", width: 12 },
+        { header: "HÌNH THỨC THANH TOÁN", width: 22, list: ref("payments"), colors: PAYMENT_COLORS },
         { header: "TRẠNG THÁI ĐƠN", width: 17, list: ref("statuses"), colors: toned(pick.statuses, (v) => STATUS_TONE[v] ?? "gray") },
         { header: "HÌNH THỨC GIAO", width: 18, list: ref("carriers"), colors: cycle(pick.carriers) },
         { header: "TRẠNG THÁI CHUYỂN QUỸ", width: 23, list: ref("fund"), colors: toned(pick.fund, (v) => FUND_TONE[v as (typeof FUND)[number]]) },
+        { header: "ĐÃ THU", format: "money", width: 13 },
         { header: "MÃ ĐƠN", width: 16 },
       ],
       rows,

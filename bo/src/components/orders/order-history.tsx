@@ -19,8 +19,8 @@ import { Tooltip } from "@/components/tooltip";
 import dayjs from "dayjs";
 import type { ReactNode } from "react";
 import { FormSection } from "@/components/form/form-section";
-import { formatMoney } from "@/lib/format";
-import { depositLabel, itemCount, providerLabels } from "@/lib/orders/labels";
+import { formatMoney, keepMoney } from "@/lib/format";
+import { isPayLater, itemCount, planLabel, providerLabels } from "@/lib/orders/labels";
 import { boChannel } from "@/lib/orders/create";
 import type { Order, OrderEvent } from "@/lib/orders/types";
 
@@ -29,6 +29,7 @@ type Look = { title: string; detail?: string; icon: ReactNode; fg: string; bg: s
 // Mỗi loại sự kiện: tiêu đề dạng hành động + icon/màu riêng (luôn kèm chữ, không chỉ dựa vào màu)
 function present(e: OrderEvent, order: Order): Look {
   if (e.kind === "payment") return { title: e.note ?? "Ghi nhận thanh toán", icon: <DollarOutlined />, fg: "#237804", bg: "#f0f9eb" };
+  if (e.kind === "complaint") return { title: "Khiếu nại", detail: e.note?.replace(/^Khiếu nại:\s*/, ""), icon: <WarningOutlined />, fg: "#a8071a", bg: "#fff1f0" };
   if (e.kind === "schedule") return { title: "Đổi ngày làm xong", detail: e.note, icon: <CalendarOutlined />, fg: "#0958d9", bg: "#e6f4ff" };
   if (e.kind === "delivery") return { title: e.note ?? "Giao lại", icon: <CarOutlined />, fg: "#531dab", bg: "#f9f0ff" };
 
@@ -38,13 +39,15 @@ function present(e: OrderEvent, order: Order): Look {
       const channel = boChannel(e.note);
       return {
         title: channel !== undefined ? "Shop tạo đơn" : "Khách đặt hàng",
-        detail: `${channel ? `Khách đặt qua ${channel} · ` : ""}${itemCount(order)} sản phẩm · ${formatMoney(order.total)} · ${order.paymentPlan === "deposit" ? `chọn ${depositLabel(order).toLowerCase()}` : "chọn trả đủ"}`,
+        detail: `${channel ? `Khách đặt qua ${channel} · ` : ""}${itemCount(order)} sản phẩm · ${formatMoney(order.total)} · chọn ${planLabel(order).toLowerCase()}`,
         icon: <ShoppingCartOutlined />,
         fg: "#7a3f17",
         bg: "#fbf1e8",
       };
     }
     case "paid": {
+      // Trả sau: bước này chỉ là xác nhận đơn, chưa thu tiền
+      if (isPayLater(order)) return { title: "Đã xác nhận đơn", detail: "Trả khi nhận hàng", icon: <WalletOutlined />, fg: "#0958d9", bg: "#e6f4ff" };
       const first = order.payments[0];
       return {
         title: e.note ?? "Xác nhận đã thanh toán",
@@ -150,7 +153,7 @@ export function HistorySection({ order }: { order: Order }) {
                     >
                       <Flex justify="space-between" align="baseline" gap={12}>
                         <Typography.Text strong style={{ color: latest ? look.fg : undefined }}>
-                          {look.title}
+                          {keepMoney(look.title)}
                           {latest && (
                             <Typography.Text type="secondary" style={{ fontSize: 12, fontWeight: 400, marginLeft: 8 }}>
                               Mới nhất
@@ -165,7 +168,7 @@ export function HistorySection({ order }: { order: Order }) {
                       </Flex>
                       {look.detail && (
                         <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-                          {look.detail}
+                          {keepMoney(look.detail)}
                         </Typography.Text>
                       )}
                       <Actor by={e.by} />

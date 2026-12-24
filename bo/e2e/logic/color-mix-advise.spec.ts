@@ -22,16 +22,17 @@ test("Tìm công thức: thử bỏ từng màu — đen chỉ cần một màu,
     6,
   );
   expect(Object.keys(r.percents)).toEqual(["ox-black"]);
-  expect(r.deltaE).toBeLessThan(9.5);
+  // Màu xa đo bằng CIE94 (CIEDE2000 của cùng công thức là 9,0)
+  expect(r.deltaE).toBeLessThan(13);
   // Tổng không vượt giới hạn sau khi làm tròn
   expect(Object.values(r.percents).reduce((s, x) => s + x, 0)).toBeLessThanOrEqual(6);
 });
 
 test("Đề xuất: lệch dưới 1 ΔE coi như ngang → chọn cách ít màu; màu đậm chỉ Kết hợp tới gần được → chọn Kết hợp", () => {
-  const light = advise("#E8DCC8");
-  // Màu nước ΔE 0 nhưng 3 màu; oxit ΔE 0,5 (mắt khó thấy) chỉ 2 màu
-  expect(light.best.view).toBe("oxide");
-  expect(optionNote(light.options[1], light.best, light.options)).toMatch(/^Gần hơn 0,5 ΔE \(mắt khó thấy\) nhưng cần 3 màu\.$/);
+  const light = advise("#CFA39A");
+  // Oxit gần hơn 0,4 ΔE (mắt khó thấy) nhưng 3 màu; màu nước ít màu hơn
+  expect(light.best.view).toBe("liquid");
+  expect(optionNote(light.options[0], light.best, light.options)).toMatch(/^Gần hơn 0,4 ΔE \(mắt khó thấy\) nhưng cần 3 màu\.$/);
   expect(optionNote(light.options[2], light.best, light.options)).toContain("phải dùng cả hai loại màu");
 
   const dark = advise("#3A3330");

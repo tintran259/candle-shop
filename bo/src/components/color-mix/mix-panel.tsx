@@ -19,13 +19,16 @@ type Props = {
   mode: MixView;
   set: MixSet;
   shared: MixShared;
-  onAddCheck: (check: MixCheck) => void;
+  onAddCheck: (check: MixCheck) => Promise<boolean>;
   prefs: MixPrefs;
   onPrefs: (patch: MixPrefs) => void;
 };
 export function MixPanel({ mode, set, shared, onAddCheck, prefs, onPrefs }: Props) {
   const { message } = App.useApp();
-  const mobile = Grid.useBreakpoint().md === false;
+  const screens = Grid.useBreakpoint();
+  const mobile = screens.md === false;
+  // Cột kết quả hẹp (dưới 1200px): hai nút ở đầu thẻ che mất tiêu đề → đưa xuống cuối thẻ
+  const below = screens.xl === false;
   const { target, setTarget, plaster, setPlaster } = shared;
   // Mặc định đúng tỷ lệ nước khi đổ mẫu (tab Dữ liệu mẫu)
   const sampleWater = set.waterPer100 ?? DEFAULT_WATER;
@@ -67,24 +70,24 @@ export function MixPanel({ mode, set, shared, onAddCheck, prefs, onPrefs }: Prop
   };
 
   // Lưu công thức vừa tính thành mẫu kiểm chứng (thạch cao thật + gram màu đã làm tròn theo cân) — đổ xong nhập màu thật ở tab Kiểm chứng
-  const saveCheck = () => {
-    onAddCheck({
+  const saveCheck = async () => {
+    const ok = await onAddCheck({
       id: `chk-${Date.now().toString(36)}`,
       name: `Thử ${goal}`,
       plaster: Number(plan.plaster.toFixed(1)),
       grams: Object.fromEntries(plan.lines.map((l) => [l.id, Number(l.rounded.toPrecision(3))])),
       hex: "",
     });
-    void message.success("Đã thêm vào tab Kiểm chứng.");
+    if (ok) void message.success("Đã thêm vào tab Kiểm chứng.");
   };
 
-  // Điện thoại: hai nút nằm cuối thẻ, chia đôi bề ngang (đặt ở đầu thẻ thì tràn, che mất tiêu đề)
+  // Màn hẹp: hai nút nằm cuối thẻ, chia đôi bề ngang (đặt ở đầu thẻ thì tràn, che mất tiêu đề)
   const actions = (
-    <Flex gap={8} className={mobile ? "color-mix-actions" : undefined}>
-      <Button icon={<ExperimentOutlined />} onClick={saveCheck}>
+    <Flex gap={8} className={below ? "color-mix-actions" : undefined}>
+      <Button icon={<ExperimentOutlined />} disabled={!(plaster > 0)} onClick={() => void saveCheck()}>
         {mobile ? "Lưu kiểm chứng" : "Lưu làm mẫu kiểm chứng"}
       </Button>
-      <Button icon={<CopyOutlined />} onClick={copy}>
+      <Button icon={<CopyOutlined />} disabled={!(plaster > 0)} onClick={copy}>
         Sao chép
       </Button>
     </Flex>
@@ -100,7 +103,12 @@ export function MixPanel({ mode, set, shared, onAddCheck, prefs, onPrefs }: Prop
             </Form.Item>
             <Row gutter={12}>
               <Col xs={24} sm={12}>
-                <Form.Item label="Tổng bột cho khuôn (g)" tooltip={`Gồm thạch cao + ${term}. Trang tự trừ phần màu ra khỏi thạch cao để tổng vào khuôn đúng số này, mực khuôn không đổi.`}>
+                <Form.Item
+                  label="Tổng bột cho khuôn (g)"
+                  validateStatus={plaster > 0 ? undefined : "error"}
+                  help={plaster > 0 ? undefined : "Nhập số gram lớn hơn 0."}
+                  tooltip={`Gồm thạch cao + ${term}. Trang tự trừ phần màu ra khỏi thạch cao để tổng vào khuôn đúng số này, mực khuôn không đổi.`}
+                >
                   <InputNumber min={0} value={plaster} onChange={(v) => setPlaster(v ?? 0)} style={{ width: "100%" }} />
                 </Form.Item>
               </Col>
@@ -155,7 +163,7 @@ export function MixPanel({ mode, set, shared, onAddCheck, prefs, onPrefs }: Prop
         </Card>
       </Col>
       <Col xs={24} lg={13}>
-        <Card title="Kết quả" extra={!mobile && actions}>
+        <Card title="Kết quả" extra={!below && actions}>
           <Flex gap={12}>
             <Swatch hex={goal} caption="Màu muốn có" />
             <Swatch hex={solution.hex} caption={`Dự đoán sau khi khô · ${solution.hex}`} />
@@ -166,7 +174,7 @@ export function MixPanel({ mode, set, shared, onAddCheck, prefs, onPrefs }: Prop
             </Typography.Text>
             <Tag color={label.color}>{label.text}</Tag>
           </Flex>
-          <PlanList plan={plan} batch={batch} swatchOf={swatchOf} />
+          {plaster > 0 && <PlanList plan={plan} batch={batch} swatchOf={swatchOf} />}
           <Flex vertical gap={8} style={{ marginTop: 12 }}>
             {waterPer100 !== sampleWater && (
               <Alert
@@ -196,7 +204,7 @@ export function MixPanel({ mode, set, shared, onAddCheck, prefs, onPrefs }: Prop
             )}
             {accuracy && <Alert type="info" showIcon title={`Trên ${accuracy.count} mẫu kiểm chứng, dự đoán lệch trung bình ΔE ${accuracy.mean.toFixed(1)} so với màu thật.`} />}
           </Flex>
-          {mobile && actions}
+          {below && actions}
         </Card>
       </Col>
     </Row>

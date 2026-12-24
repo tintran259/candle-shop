@@ -124,8 +124,7 @@ test("Mẻ sau: tab Sản xuất trên thẻ tồn kho, gộp giá bình quân, 
   await c.getByLabel("Số lượng sản xuất").fill("40");
   // 40 × 350 g = 14.000 g > 12.000 g
   await expect(c.getByRole("status")).toContainText("Không đủ Thạch cao (cần 14.000 g, còn 12.000)");
-  await c.getByRole("button", { name: "Ghi nhận" }).click();
-  await expect(c.getByRole("status")).toContainText("Không đủ Thạch cao");
+  await expect(c.getByRole("button", { name: "Ghi nhận" })).toBeDisabled();
   await expect(c.locator(".big-number")).toContainText("2");
 
   await c.getByLabel("Số lượng sản xuất").fill("10");

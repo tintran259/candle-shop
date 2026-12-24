@@ -17,14 +17,15 @@
   }
   .process-actions > .ant-btn {
     flex: 1 1 calc(50% - 4px);
-    min-width: 0;
+    /* Chữ dài (Hủy do nhập trùng) không vừa nửa hàng thì nút xuống hàng riêng, không tràn chữ */
+    min-width: fit-content;
   }
   .process-actions > .process-main {
     flex-basis: 100%;
     order: -1;
   }
 
-  /* 6 bước nằm ngang: chữ nhỏ, chỉ ngày; tên bước một dòng (bỏ lề hai bên cho vừa ô; "Thanh toán" → "Trả tiền", "Đang giao" → "Giao" — order-process.tsx) */
+  /* 6 bước nằm ngang: chữ nhỏ, chỉ ngày; tên bước một dòng (bỏ lề hai bên cho vừa ô; "Thanh toán" → "Trả tiền", "Đang làm" → "Làm", "Làm xong" → "Xong", "Đang giao" → "Giao" — order-process.tsx) */
   .process-steps-compact .ant-steps-item-title {
     font-size: 11px !important;
     line-height: 1.25 !important;

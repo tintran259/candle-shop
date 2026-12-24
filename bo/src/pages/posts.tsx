@@ -1,8 +1,9 @@
 import { PlusOutlined, PushpinFilled, SearchOutlined } from "@ant-design/icons";
-import { Button, Card, Empty, Flex, Input, Segmented, Table, Tag, Typography } from "antd";
+import { Button, Card, Empty, Flex, Input, Segmented, Table, Tag, Typography, type TableProps } from "antd";
 import dayjs from "dayjs";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { compactColumns, useCompactTable } from "@/components/compact-columns";
 import { CategoriesSkeleton } from "@/components/skeletons";
 import { usePosts } from "@/hooks/use-posts";
 import { imageUrl } from "@/lib/image";
@@ -11,6 +12,7 @@ import type { Post } from "@/lib/posts/types";
 import { fold } from "@/lib/search";
 import { useTitle } from "@/lib/use-title";
 
+type Columns = TableProps<Post>["columns"];
 type Filter = "all" | "published" | "draft";
 
 // Bán hàng › Cẩm nang (docs/pages/blog.md): danh sách bài viết trên web — lọc Đã đăng / Nháp, tìm theo tiêu đề; bấm dòng để sửa
@@ -19,6 +21,29 @@ export function PostsPage() {
   const navigate = useNavigate();
   const { posts, loading } = usePosts();
   const topics = usePostTopics();
+  const compact = useCompactTable();
+  const cards = (columns: Columns) =>
+    compactColumns(
+      [
+        ...columns!,
+        {
+          key: "meta",
+          render: (_: unknown, p: Post) => (
+            <Flex gap={6} wrap align="center">
+              <Tag color={p.published ? "success" : "default"} style={{ marginInlineEnd: 0 }}>
+                {p.published ? "Đã đăng" : "Nháp"}
+              </Tag>
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                {topics.byId.get(p.topic)?.name ?? p.topic} · {dayjs(p.updatedAt).format("DD/MM/YYYY")}
+              </Typography.Text>
+            </Flex>
+          ),
+        },
+      ],
+      "title",
+      ["meta"],
+      ["cover"],
+    );
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const count = (f: Filter) => posts.filter((p) => f === "all" || p.published === (f === "published")).length;
@@ -50,6 +75,9 @@ export function PostsPage() {
       <Card styles={{ body: { padding: 12 } }}>
         <Flex gap={12} wrap align="center" style={{ marginBottom: 12 }}>
           <Segmented<Filter>
+            block={compact}
+            className="seg-tight"
+            style={compact ? { width: "100%" } : undefined}
             value={filter}
             onChange={setFilter}
             options={[
@@ -65,10 +93,13 @@ export function PostsPage() {
           size="middle"
           dataSource={shown}
           pagination={shown.length > 20 ? { pageSize: 20, showSizeChanger: false } : false}
-          scroll={{ x: 720 }}
+          // Điện thoại: mỗi bài một thẻ gọn (ảnh + tiêu đề, chủ đề, trạng thái, ngày) — không vuốt ngang
+          showHeader={!compact}
+          tableLayout={compact ? "fixed" : undefined}
+          scroll={compact ? undefined : { x: 720 }}
           locale={{ emptyText: <Empty description={posts.length ? "Không có bài khớp bộ lọc." : "Chưa có bài nào — bấm Viết bài để bắt đầu."} /> }}
           onRow={(p) => ({ onClick: () => navigate(`/posts/${p.id}`), style: { cursor: "pointer" } })}
-          columns={[
+          columns={(compact ? cards : (c: Columns) => c)([
             {
               key: "cover",
               width: 84,
@@ -90,7 +121,7 @@ export function PostsPage() {
                       {p.title}
                     </Typography.Text>
                   </Link>
-                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                  <Typography.Text type="secondary" ellipsis style={{ fontSize: 12 }}>
                     /cam-nang/{p.slug}
                   </Typography.Text>
                 </Flex>
@@ -99,7 +130,7 @@ export function PostsPage() {
             { title: "Chủ đề", key: "topic", width: 150, render: (_, p) => topics.byId.get(p.topic)?.name ?? p.topic },
             { title: "Trạng thái", key: "status", width: 110, render: (_, p) => <Tag color={p.published ? "success" : "default"}>{p.published ? "Đã đăng" : "Nháp"}</Tag> },
             { title: "Cập nhật", key: "updated", width: 130, render: (_, p) => dayjs(p.updatedAt).format("DD/MM/YYYY HH:mm") },
-          ]}
+          ])}
         />
       </Card>
     </Flex>

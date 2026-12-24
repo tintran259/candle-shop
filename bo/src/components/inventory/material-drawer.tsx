@@ -11,8 +11,9 @@ import { SaleFields } from "@/components/inventory/material/sale-fields";
 import { RecipeField } from "@/components/products/recipe-field";
 import { DrawerFormSkeleton } from "@/components/skeletons";
 import type { InventoryApi } from "@/hooks/use-inventory";
+import { useSaving } from "@/hooks/use-saving";
 import { roundQty, unitLabel } from "@/lib/units";
-import { uploadError, uploadImages } from "@/lib/image";
+import { uploadImages } from "@/lib/image";
 import { uniqueId } from "@/lib/slug";
 import type { Unit } from "@/lib/units";
 import { lotPreview, lotTotal, purchaseCost, purchaseFrom, purchaseUnits, unitPrice, type LotPrice, type Purchase } from "@/lib/costs";
@@ -95,9 +96,10 @@ export function MaterialDrawer({ open, material, usage, api, onClose }: Props) {
   const history = material ? api.movements.filter((mv) => mv.materialId === material.id) : [];
   // Phiếu kho gõ dở trong thẻ tồn: Lưu thông tin không ghi phiếu đó, đóng drawer thì mất
   const [pending, setPending] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const { saving, run } = useSaving();
 
   const close = () => {
+    if (saving) return;
     if (!pending) return onClose();
     modal.confirm({
       title: "Bỏ phiếu kho chưa ghi nhận?",
@@ -110,17 +112,6 @@ export function MaterialDrawer({ open, material, usage, api, onClose }: Props) {
 
   const finish = async (v: Values) => {
     if (pending) return message.warning("Phiếu kho chưa ghi nhận — bấm Ghi nhận trong thẻ tồn kho, hoặc xóa số lượng.");
-    if (saving) return;
-    // Ảnh mới chọn tải lên kho ảnh trước (lỗi thì drawer giữ nguyên)
-    setSaving(true);
-    let images: string[];
-    try {
-      images = await uploadImages(v.images, "craft", v.name);
-    } catch (e) {
-      return message.error(uploadError(e));
-    } finally {
-      setSaving(false);
-    }
     const makes = v.source === "made";
     const lines = makes ? cleanRecipe(v.recipe) : [];
     // Thành phẩm sản xuất luôn theo dõi tồn (làm tới đâu cộng tới đó)
@@ -152,15 +143,21 @@ export function MaterialDrawer({ open, material, usage, api, onClose }: Props) {
       unitCost: !tracked && form.isFieldTouched("buy") ? purchaseCost(v.unit, v.buy) : material?.unitCost,
       recipe: lines.length ? lines : undefined,
       swatch: v.hasSwatch ? v.swatch : undefined,
-      images: images.length ? images : undefined,
       note: v.note?.trim() || undefined,
       salePrice: v.salePrice ?? undefined,
     };
     const openingTotal = !material && !makes && tracked && stock > 0 ? lotTotal(v.opening) : undefined;
-    if (!api.saveMaterial(next, openingTotal)) return message.error("Bộ nhớ trình duyệt đã đầy.");
-    // Mẻ đầu: trừ từng nguyên liệu (mỗi nguyên liệu một phiếu), cộng thành phẩm
-    if (count > 0) api.produce(next.id, count, batchTotal(batchPlan(lines, count, map), v.makePrice) ?? 0, "Mẻ đầu tiên");
-    message.success(material ? `Đã lưu ${next.name}` : `Đã thêm ${next.name} vào kho`);
+    const work = async () => {
+      // Ảnh mới chọn tải lên kho ảnh trước
+      const images = await uploadImages(v.images, "craft", v.name);
+      await api.saveMaterial({ ...next, images: images.length ? images : undefined }, openingTotal);
+    };
+    if (!(await run(work, material ? `Đã lưu ${next.name}` : `Đã thêm ${next.name} vào kho`))) return;
+    // Mẻ đầu: trừ từng nguyên liệu (mỗi nguyên liệu một phiếu), cộng thành phẩm. Nguyên liệu đã có trong Kho nên lỗi ở bước này vẫn đóng form (lưu lại sẽ thêm trùng)
+    if (count > 0)
+      await api
+        .produce(next.id, count, batchTotal(batchPlan(lines, count, map), v.makePrice) ?? 0, "Mẻ đầu tiên")
+        .catch((e: Error) => message.error(`Đã thêm ${next.name} nhưng chưa ghi được mẻ đầu (${e.message}) — mở nguyên liệu, chọn Sản xuất để ghi lại.`));
     onClose();
   };
 
@@ -180,10 +177,8 @@ export function MaterialDrawer({ open, material, usage, api, onClose }: Props) {
                 material={material}
                 usageCount={usage.length}
                 usedToMake={usedToMake}
-                onConfirm={() => {
-                  api.removeMaterial(material.id);
-                  message.success(`Đã xóa ${material.name}`);
-                  onClose();
+                onConfirm={async () => {
+                  if (await run(() => api.removeMaterial(material.id), `Đã xóa ${material.name}`)) onClose();
                 }}
               />
             )
@@ -276,7 +271,7 @@ export function MaterialDrawer({ open, material, usage, api, onClose }: Props) {
                 buyCost={buyCost}
               />
 
-              <SaleFields unit={unit} unitCost={material?.unitCost ?? (tracked === false ? buyCost : undefined)} />
+              <SaleFields unit={unit} unitCost={material?.unitCost ?? (made ? makeUnit : tracked === false ? buyCost : openingCost?.price)} />
             </Flex>
           </Form>
 

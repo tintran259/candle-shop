@@ -130,6 +130,8 @@ Làm tròn tới 0,1 g / ml (9,6 ml giữ 9,6). Mọi ô lượng tính theo g /
 
 Đơn Đã thanh toán giữ nguyên liệu cho tới khi Bắt đầu làm hoặc hủy. Số tồn không đổi, cột Tồn kho hiện thêm "Đang giữ … · Dùng được …". Tạo đơn mới chỉ dùng được phần còn lại. Mức Hết hàng, Sắp hết vẫn tính theo tồn thực tế.
 
+**Bắt đầu làm:** đơn chỉ dùng được tồn trừ phần giữ cho các đơn **xác nhận trước** nó (theo lúc chuyển Đã thanh toán / Đã xác nhận); thiếu thì chặn. Đơn xác nhận sau không giữ chỗ của đơn trước, nên hai đơn không chặn lẫn nhau. Đơn đã xác nhận mà thiếu thì trang chi tiết có nhãn **Thiếu hàng: …**. BE `heldBefore` ở `order-stock.ts`, BO `lib/orders/materials.ts`.
+
 ## Liên kết trang khác
 
 - **Tạo đơn:** kiểm tra đủ nguyên liệu cho cả đơn, tính trên số dùng được.

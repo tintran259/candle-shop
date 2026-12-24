@@ -7,14 +7,14 @@
 ## Danh sách
 
 - Thông báo xanh: web **đang sử dụng** giao diện nào (tính từ các bản đã đăng + mùa của concept hôm nay, giờ VN).
-- **Thêm giao diện:** nhập tên (vd "Giáng sinh 2026") → mở trang chi tiết để chọn concept và sửa nội dung.
+- **Thêm giao diện:** nhập tên (vd "Giáng sinh 2026") → mở trang chi tiết để chọn concept và sửa nội dung. Tên không được trùng giao diện khác (không phân biệt hoa thường, dấu; BE trả 409).
 
 | Cột | Nội dung |
 |---|---|
-| Giao diện | Tên (bấm mở chi tiết). Điện thoại: concept hiện ngay dưới tên |
+| Giao diện | Tên (bấm mở chi tiết). Màn dưới 992px: concept và thời gian áp dụng hiện ngay dưới tên |
 | Dùng cho concept | Mặc định: "Khi không có dịp nào". Giao diện khác: tag tên concept (kèm "· đang ẩn" / "· đã kết thúc" nếu có), hoặc "Chưa gắn concept" |
 | Trạng thái | **Đang sử dụng** (web đang dùng) · **Đang chờ** (đã đăng, chưa tới thời gian áp dụng, hoặc đang nhường giao diện của concept xếp trên; Mặc định khi có giao diện dịp lễ đang dùng) · **Hết mùa** · **Chưa gắn concept** · **Nháp chưa đăng** · **Chưa có nội dung**; thêm "· có nháp" khi bản đã đăng có nháp. Mặc định chưa đăng vẫn "Đang sử dụng" (web dùng nội dung có sẵn) |
-| Thời gian áp dụng | Mặc định: "Ngoài các dịp". Giao diện khác: mỗi dòng một khoảng theo concept còn hiệu lực (vd "13/11 – 29/11/2026"; nhiều concept thì kèm tên: "01/12 – 26/12/2026 (Noel)"), "mọi ngày" khi concept không đặt ngày, "Hết mùa", "—" khi chưa gắn (từ màn hình nhỏ trở lên) |
+| Thời gian áp dụng | Mặc định: "Ngoài các dịp". Giao diện khác: mỗi dòng một khoảng theo concept còn hiệu lực (vd "13/11 – 29/11/2026"; nhiều concept thì kèm tên: "01/12 – 26/12/2026 (Noel)"), "mọi ngày" khi concept không đặt ngày, "Hết mùa", "—" khi chưa gắn |
 | Xóa | Hỏi lại; Mặc định không xóa được. Điện thoại: xóa ở trang chi tiết |
 
 ## Chi tiết
@@ -98,7 +98,7 @@ Khối **Hiệu ứng dịp lễ** (ngay dưới Hero): công tắc **Bật hi�
 
 Tính lúc web đọc (`GET /shop/home`, ngày giờ VN), không có tác vụ hẹn giờ: tới 00:00 ngày bắt đầu là BE trả giao diện mới, không cần đăng lại. Web lưu đệm 60 giây nên trang đổi trong khoảng 1 phút sau nửa đêm (lượt xem đầu tiên sau đó có thể còn bản cũ, lượt sau là bản mới).
 
-Muốn giao diện Tết thắng Noel khi hai mùa chồng nhau: kéo Tết lên trên ở trang Concept.
+Muốn giao diện Tết thắng Noel khi hai mùa chồng nhau: kéo Tết lên trên ở trang Concept. Trang chi tiết **cảnh báo trùng lịch**: khoảng ngày trùng, với giao diện nào, web sẽ dùng cái nào (`overlapTexts` trong `lib/site-theme/schedule.ts`).
 
 Web: thanh thông báo + logo + chân trang (ảnh, khẩu hiệu) ở **mọi trang**; hero, "Xưởng nến", Câu chuyện, Nghệ thuật đốt nến, Gửi lời nhắn ở trang chủ. Khối "Xưởng nến" hiện mẫu đang bán từ BE: mẫu chọn ở giao diện đang dùng (trống thì của Mặc định) theo thứ tự — mẫu đã tạm ẩn / hết mùa / danh mục ẩn thì bỏ. Còn từ 3 mẫu thì hiện hết (hơn 3: băng chuyền), dưới 3 thì bù mẫu nổi bật, rồi mẫu khác cho đủ 3; bấm mở trang chi tiết. Shop chỉ có 1–2 mẫu đang bán thì hiện 1–2 thẻ canh giữa; chưa có mẫu nào thì "Sắp lên kệ — Mẫu nến mới đang được cập nhật" + nút liên hệ (không còn 3 thẻ mẫu giả, bỏ 03/12/2026). Chữ của khối theo giao diện như hero. BE lỗi / chưa cấu hình → web hiện nội dung có sẵn.
 

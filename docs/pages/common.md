@@ -50,6 +50,25 @@ Bấm một thông báo để mở đúng đơn hoặc đúng bộ lọc.
 - **Khung tải:** mỗi trang có skeleton đúng bố cục, chạy hết chiều rộng màn hình.
 - **Điện thoại (dưới 576px):** không trang nào cuộn ngang. Bảng Đơn hàng, Khách hàng, Mã giảm giá, đơn gần đây ở Tổng quan, Kho, Danh mục gộp cột phụ xuống dưới cột chính — mỗi dòng một ô gọn (vd đơn: mã, tổng tiền, khách, trạng thái, thanh toán, ngày làm xong), chỉ giữ công tắc và nút thao tác (`bo/src/components/compact-columns.tsx`). Bảng Đơn hàng trên điện thoại bỏ ô chọn in nhiều đơn. Màn cảm ứng nới vùng chạm của công tắc nhỏ, ô tích, nút sao chép, nút phân trang lên ~40px. Ô tiêu đề cột ghim (khi bảng cuộn ngang trên màn vừa) có nền, không lộ chữ cột khác.
 
+## Lưu dữ liệu
+
+Hai kiểu ghi (`bo/src/lib/local-store.ts`):
+
+- **Form (Lưu / Tạo / Xóa trong drawer, popup, trang Cài đặt, Giao diện web, Cẩm nang…):** `store.commit()` — chờ BE nhận rồi mới đổi dữ liệu, báo "Đã lưu" và đóng form. BE từ chối hoặc lỗi thì báo **"Chưa lưu được: …"**, form giữ nguyên phần vừa nhập để bấm lại. Trong lúc chờ nút Lưu quay và khóa, bấm đúp chỉ gửi một lần (`hooks/use-saving.ts`).
+- **Thao tác nhanh (công tắc, chuyển bước đơn, đánh dấu, kéo thứ tự):** `sync()` — giao diện đổi ngay, gửi BE ở nền; thông báo thành công chỉ hiện khi BE nhận (`afterSave`). BE từ chối thì báo lỗi và tải lại dữ liệu đúng.
+
+Mất mạng: lệnh nằm trong hàng đợi, có mạng thì tự gửi lại; thông báo thành công cũng đợi tới lúc đó.
+
+## Màn hẹp
+
+Đã kiểm ở 360 / 820 / 1126 / 1400px (`bo/e2e/layout-narrow.spec.ts`):
+
+- **Dưới 992px:** Danh mục, Concept dùng dạng gọn như điện thoại; Giao diện web gộp concept + thời gian áp dụng vào ô tên — công tắc, nút sửa / xóa luôn nằm trong khung.
+- **Dưới 1600px:** bảng Đơn hàng để ngày làm xong dưới mã đơn, nhãn thanh toán dưới trạng thái, cột Tổng tiền ghim bên phải.
+- **Dưới 1200px:** Pha màu đưa hai nút của thẻ Kết quả xuống cuối thẻ.
+- **Số tiền** dùng dấu cách không ngắt trước ₫ (`formatMoneyShort`; câu có sẵn số tiền dùng `keepMoney`) nên ₫ không rớt xuống dòng. Số lớn trên thẻ thu nhỏ theo bề ngang thẻ (`.stat-fit`). Thanh chọn nhiều mục trên điện thoại dùng `.seg-tight`.
+- Chuyển trang thì về đầu trang; nút Back giữ chỗ đang đứng.
+
 ## Lọc ở BE
 
 Danh sách tăng nhanh lọc / tìm / phân trang **ở BE**, BO chỉ nhận trang đang xem (tải cả danh sách về trình duyệt rồi lọc thì nặng và giật layout khi dữ liệu nhiều). Làm theo đợt:

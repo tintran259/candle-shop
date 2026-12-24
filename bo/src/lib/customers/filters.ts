@@ -100,7 +100,7 @@ export function localCustomerPage(rows: CustomerListRow[], f: CustomerFilters, p
     counts,
     summary: {
       customers: rows.length,
-      newIn30: rows.filter((r) => dayjs().diff(dayjs(r.customer.createdAt), "day") <= 30).length,
+      newIn30: rows.filter((r) => r.stats.firstOrderAt && dayjs(r.stats.firstOrderAt).format("YYYY-MM-DD") >= dayjs().subtract(29, "day").format("YYYY-MM-DD")).length,
       buyers: buyers.length,
       returning: buyers.filter((r) => r.stats.orderCount > 1).length,
       spentTotal: buyers.reduce((s, r) => s + r.stats.spent, 0),

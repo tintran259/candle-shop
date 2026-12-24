@@ -13,6 +13,7 @@ import { tagSuggestions } from "@/lib/customers/mock";
 import { favoriteItems, phoneKey, type CustomerRow } from "@/lib/customers/stats";
 import { formatMoney } from "@/lib/format";
 import { itemCount } from "@/lib/orders/labels";
+import { afterSave } from "@/lib/local-store";
 
 // Các khối trong hồ sơ khách (customer-drawer.tsx)
 // Mã giảm giá dành riêng cho khách này (Mã giảm giá › Ai dùng được › Khách được chọn)
@@ -134,12 +135,15 @@ export function ContactSection({ row }: { row: CustomerRow }) {
             <Button type="text" size="small" icon={<CopyOutlined />} aria-label="Sao chép số điện thoại" onClick={() => copy(phoneKey(c.phone), "số điện thoại")} />
           </Flex>
         </InfoRow>
-        <InfoRow icon={<MailOutlined />} label="Email">
-          <Flex align="center" gap={4} style={{ minWidth: 0 }}>
-            <Typography.Text ellipsis>{c.email}</Typography.Text>
-            <Button type="text" size="small" icon={<CopyOutlined />} aria-label="Sao chép email" onClick={() => copy(c.email, "email")} />
-          </Flex>
-        </InfoRow>
+        {/* Khách không có email thì không hiện dòng trống */}
+        {c.email && (
+          <InfoRow icon={<MailOutlined />} label="Email">
+            <Flex align="center" gap={4} style={{ minWidth: 0 }}>
+              <Typography.Text ellipsis>{c.email}</Typography.Text>
+              <Button type="text" size="small" icon={<CopyOutlined />} aria-label="Sao chép email" onClick={() => copy(c.email, "email")} />
+            </Flex>
+          </InfoRow>
+        )}
         <InfoRow icon={<EnvironmentOutlined />} label={stats.addresses.length > 1 ? `Địa chỉ đã giao (${stats.addresses.length})` : "Địa chỉ giao"}>
           {stats.addresses.length ? (
             <Flex vertical gap={8}>
@@ -212,7 +216,7 @@ export function NotesSection({ row, api }: { row: CustomerRow; api: CustomersApi
             disabled={!dirty}
             onClick={() => {
               api.patch(c.id, { tags, note: note.trim() || undefined });
-              message.success("Đã lưu nhãn & ghi chú");
+              afterSave(() => message.success("Đã lưu nhãn & ghi chú"));
             }}
           >
             Lưu
@@ -227,7 +231,9 @@ export function BlockModal({ open, name, onCancel, onBlock }: { open: boolean; n
   const [form] = Form.useForm<{ reason: string }>();
   return (
     <Modal open={open} title={`Chặn ${name} đặt hàng?`} okText="Chặn khách" okButtonProps={{ danger: true }} cancelText="Hủy" onCancel={onCancel} onOk={() => form.submit()} destroyOnHidden>
-      <Typography.Paragraph type="secondary">Khách sẽ không đặt được đơn mới trên web (cần BE kiểm tra lúc thanh toán). Đơn đang làm không bị ảnh hưởng.</Typography.Paragraph>
+      <Typography.Paragraph type="secondary">
+        Tạo đơn cho khách này sẽ bị chặn, muốn tạo phải xác nhận lại. Web hiện chưa nhận đặt hàng trực tiếp. Đơn đang làm không bị ảnh hưởng.
+      </Typography.Paragraph>
       <Form form={form} layout="vertical" onFinish={(v) => onBlock(v.reason.trim())} preserve={false}>
         <Form.Item name="reason" label="Lý do" rules={[{ required: true, whitespace: true, message: "Ghi lý do để nhân viên khác hiểu." }]}>
           <Input.TextArea autoSize={{ minRows: 2, maxRows: 4 }} maxLength={200} placeholder="VD: bom hàng 2 lần, không nghe máy" />

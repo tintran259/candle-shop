@@ -18,6 +18,8 @@ test("Mạng xã hội: thêm, kiểm tra link / tên, tắt, xóa, lưu theo th
   await row(page, 1).getByLabel("Link").fill("http://instagram.com/2510");
 
   // Dòng 2: nền tảng Khác, chưa nhập tên
+  // Đợi danh sách của dòng 1 đóng hẳn, không thì bấm nhầm
+  await expect(page.locator(".ant-select-dropdown:not(.ant-select-dropdown-hidden)")).toHaveCount(0);
   await section.getByRole("button", { name: "Thêm mạng xã hội" }).click();
   await row(page, 2).getByLabel("Nền tảng").click();
   await page.locator(".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option").filter({ hasText: "Khác" }).click();

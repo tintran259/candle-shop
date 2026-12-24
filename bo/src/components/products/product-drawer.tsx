@@ -16,10 +16,11 @@ import { useCategories } from "@/hooks/use-categories";
 import { useConcepts } from "@/hooks/use-concepts";
 import { useInventory } from "@/hooks/use-inventory";
 import type { ProductsApi } from "@/hooks/use-products";
+import { useSaving } from "@/hooks/use-saving";
 import { slugify } from "@/lib/slug";
 import { formatNumber } from "@/lib/format";
 import { toMap } from "@/lib/inventory/stock";
-import { MAX_FILE_MB, MAX_IMAGES, uploadError, uploadImages } from "@/lib/image";
+import { MAX_FILE_MB, MAX_IMAGES, uploadImages } from "@/lib/image";
 import type { Product } from "@/lib/products/types";
 
 // prefill: giá trị điền sẵn khi tạo mới (từ nến hủy đơn / nhân bản); title: tiêu đề khi điền sẵn (mặc định cho nến hủy đơn); onCreated chạy sau khi tạo mới thành công
@@ -43,7 +44,7 @@ const withCategory = (v: ProductFormValues, fallback: string | undefined, concep
 
 // Drawer thêm/sửa sản phẩm. Trang mount lại theo key nên form luôn bắt đầu từ dữ liệu mới.
 export function ProductDrawer({ open, product, prefill, title, source, api, onCreated, onClose }: Props) {
-  const { message, modal } = App.useApp();
+  const { modal } = App.useApp();
   const screens = Grid.useBreakpoint();
   // Từ 1200px: hai cột, drawer rộng hơn
   const wide = !!screens.xl;
@@ -58,12 +59,13 @@ export function ProductDrawer({ open, product, prefill, title, source, api, onCr
   // Thêm sản phẩm (không phải sửa / tạo từ nến hủy đơn): tự lưu nháp, mở lại điền tiếp
   const drafting = !product && !prefill;
   const draft = useProductFormDraft(form, drafting);
-  // Đang tải ảnh mới lên kho ảnh khi bấm Lưu
-  const [saving, setSaving] = useState(false);
+  // Đang tải ảnh mới + chờ máy chủ nhận
+  const { saving, run } = useSaving();
   // Slug tự đi theo tên cho tới khi người dùng tự sửa slug (sản phẩm đã có thì giữ nguyên)
   const [slugLocked, setSlugLocked] = useState(() => !!product || (!!draft.restored?.values.slug && draft.restored.values.slug !== slugify(draft.restored.values.name ?? "")));
 
   const requestClose = () => {
+    if (saving) return;
     // Đang thêm sản phẩm: đóng là giữ nháp, không hỏi
     if (drafting) {
       draft.flush();
@@ -81,23 +83,17 @@ export function ProductDrawer({ open, product, prefill, title, source, api, onCr
   };
 
   const finish = async (values: ProductFormValues) => {
-    if (saving) return;
     let next = fromFormValues(values, product, toMap(materials));
     // Sản phẩm mới lấy slug làm id — trùng slug mà không chặn sẽ ghi đè sản phẩm cũ
     if (api.products.some((p) => p.id !== product?.id && (p.slug === next.slug || p.id === next.id))) {
       return form.setFields([{ name: "slug", errors: ["Slug đã được dùng cho sản phẩm khác."] }]);
     }
-    setSaving(true);
-    try {
+    const work = async () => {
       next = { ...next, images: await uploadImages(next.images, "products", next.name) };
-    } catch (e) {
-      return message.error(uploadError(e));
-    } finally {
-      setSaving(false);
-    }
-    if (!api.save(next)) return message.error("Bộ nhớ trình duyệt đã đầy — bớt ảnh rồi lưu lại.");
+      await api.save(next);
+    };
+    if (!(await run(work, product ? `Đã lưu ${next.name}` : `Đã thêm ${next.name}`))) return;
     if (drafting) draft.clear();
-    message.success(product ? `Đã lưu ${next.name}` : `Đã thêm ${next.name}`);
     if (!product) onCreated?.(next);
     onClose();
   };
@@ -118,11 +114,8 @@ export function ProductDrawer({ open, product, prefill, title, source, api, onCr
   // Tạo từ nến hủy đơn: điền sẵn công thức. Thêm sản phẩm: điền tiếp nháp nếu có
   const initial = (): ProductFormValues => prefill ?? { ...toFormValues(product, toMap(materials)), ...draft.restored?.values };
 
-  const remove = () => {
-    if (!product) return;
-    api.remove([product.id]);
-    message.success(`Đã xóa ${product.name}`);
-    onClose();
+  const remove = async () => {
+    if (product && (await run(() => api.remove([product.id]), `Đã xóa ${product.name}`))) onClose();
   };
 
   // Các khối form — xếp một cột (điện thoại / màn hẹp) hoặc hai cột (máy tính rộng)
@@ -226,6 +219,7 @@ export function ProductDrawer({ open, product, prefill, title, source, api, onCr
       {ready ? (
         <Form
           form={form}
+          disabled={saving}
           layout="vertical"
           initialValues={withCategory(initial(), categories.find((c) => !c.hidden)?.id, new Set(concepts.byId.keys()))}
           onFinish={finish}

@@ -30,6 +30,7 @@ import { formatMoney, initials } from "@/lib/format";
 import { failedDeliveries, shippingName } from "@/lib/orders/labels";
 import type { Order } from "@/lib/orders/types";
 import { brand } from "@/theme";
+import { afterSave } from "@/lib/local-store";
 
 const digits = (s: string) => s.replace(/\D/g, "");
 
@@ -184,8 +185,8 @@ export function CustomerSection({ order, api }: { order: Order; api: OrdersApi }
                 api.reschedule(order.id, d.format("YYYY-MM-DD"));
                 // Ngày đã quá công suất: vẫn đổi (chỉ cảnh báo, không chặn), lịch đã tô đỏ ngày đầy
                 const day = workshop.at(d.format("YYYY-MM-DD"), candles);
-                if (day.over) message.warning(`Đã đổi sang ${d.format("DD/MM")} — ngày này vượt công suất: ${day.load}/${day.capacity} cây. Nhớ báo khách.`);
-                else message.success(`Đã đổi ngày làm xong sang ${d.format("DD/MM")} — nhớ báo khách.`);
+                if (day.over) afterSave(() => message.warning(`Đã đổi sang ${d.format("DD/MM")} — ngày này vượt công suất: ${day.load}/${day.capacity} cây. Nhớ báo khách.`));
+                else afterSave(() => message.success(`Đã đổi ngày làm xong sang ${d.format("DD/MM")} — nhớ báo khách.`));
               }}
               style={{ width: "100%", maxWidth: 200, marginTop: 4 }}
             />
@@ -232,7 +233,7 @@ export function CustomerSection({ order, api }: { order: Order; api: OrdersApi }
           onConfirm={(next) => {
             api.updateShipment(order.id, next);
             setShipEdit(false);
-            message.success("Đã lưu vận chuyển");
+            afterSave(() => message.success("Đã lưu vận chuyển"));
           }}
         />
       )}

@@ -30,6 +30,10 @@ if (typeof document !== "undefined" && REMOTE)
     else if (hiddenAt && Date.now() - hiddenAt >= REFRESH_AFTER_MS) void refreshStores();
   });
 
+// Báo thành công sau một thao tác sync() vừa gọi: chỉ chạy khi máy chủ đã nhận. Bị từ chối thì sync đã báo lỗi, không báo "đã lưu" nữa
+let lastWrite: Promise<boolean> = Promise.resolve(true);
+export const afterSave = (done: () => void) => void lastWrite.then((ok) => ok && done());
+
 export function createLocalStore<T>(key: string, fallback: T, migrate?: (saved: T) => T, remote?: () => Promise<T>) {
   const online = REMOTE && !!remote;
   // undefined = chưa tải xong
@@ -125,15 +129,19 @@ export function createLocalStore<T>(key: string, fallback: T, migrate?: (saved: 
   const sync = (next: T, request?: () => Promise<((current: T) => T) | "reload" | void>) => {
     const ok = set(next);
     // Mất mạng thì write-queue giữ thao tác và tự gửi lại; BE từ chối thì báo lỗi, tải lại
+    let settle: (saved: boolean) => void = () => {};
+    lastWrite = online && request ? new Promise((resolve) => (settle = resolve)) : Promise.resolve(ok);
     if (online && request)
       void enqueue(
         () =>
           request().then((apply) => {
+            settle(true);
             const done = apply === "reload" ? reloadWhenIdle() : apply && set(apply(get()));
             bumpWrites();
             return done;
           }),
         (e) => {
+          settle(false);
           if (!(e instanceof ApiError && e.status === 401)) notifyError(e instanceof Error ? e.message : "Không lưu được, thử lại.");
           return load();
         },
@@ -158,6 +166,27 @@ export function createLocalStore<T>(key: string, fallback: T, migrate?: (saved: 
       );
     });
 
+  // Lưu / xóa từ form: như send() (chờ BE nhận mới đổi giao diện, lỗi thì ném ra để form giữ nguyên) nhưng request viết như của sync().
+  // change: đổi dữ liệu khi lưu trên trình duyệt, hoặc khi BE không trả bản mới (xóa)
+  const commit = (change: (current: T) => T, request: () => Promise<((current: T) => T) | "reload" | void>) =>
+    new Promise<void>((resolve, reject) => {
+      if (!online) return set(change(get())) ? resolve() : reject(new Error("bộ nhớ trình duyệt đã đầy, bớt ảnh rồi lưu lại."));
+      void enqueue(
+        async () => {
+          const apply = await request();
+          if (apply === "reload") await reloadWhenIdle();
+          else if (state !== undefined) set((apply || change)(state));
+          bumpWrites();
+          resolve();
+        },
+        async (e) => {
+          reject(e);
+          // BE từ chối vì dữ liệu đã khác (máy khác vừa sửa / xóa): lấy bản mới. Máy chủ lỗi (5xx) thì tải lại cũng không được
+          if (e instanceof ApiError && e.status >= 400 && e.status < 500 && e.status !== 401) void load();
+        },
+      );
+    });
+
   const subscribe = (listener: () => void) => {
     listeners.add(listener);
     ensureLoaded();
@@ -170,7 +199,7 @@ export function createLocalStore<T>(key: string, fallback: T, migrate?: (saved: 
     writeListeners.add(l);
     return () => void writeListeners.delete(l);
   };
-  return { get, set, sync, send, subscribe, snapshot, fallback, online, reload, writes: () => writes, subscribeWrites };
+  return { get, set, sync, send, commit, subscribe, snapshot, fallback, online, reload, writes: () => writes, subscribeWrites };
 }
 
 export type LocalStore<T> = ReturnType<typeof createLocalStore<T>>;

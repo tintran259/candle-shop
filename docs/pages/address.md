@@ -53,6 +53,7 @@ Mỗi lần gõ, BO dò tên trong chữ (`bo/src/lib/address/detect.ts`):
 - Cách đọc (`bo/src/lib/orders/paste.ts`, `parseCustomer`):
   - Có nhãn: `Tên:` / `Họ tên:` / `Người nhận:`, `SĐT:` / `ĐT:` / `Phone:` / `Zalo:`, `Email:`, `Địa chỉ:` / `Đ/c:` / `Giao tới:`, `Đặt qua:` / `Kênh:` / `Nguồn:`.
   - Không nhãn: SĐT là dãy 10 số (0… hoặc +84…, có thể có dấu cách / chấm / gạch; lưu dạng `0944 889 900`), email theo dạng `a@b.c`; phần còn lại dòng nào có số nhà / từ chỉ đường, phường, quận… hoặc tên tỉnh là địa chỉ, dòng ngắn toàn chữ là tên. Tên và địa chỉ chung một dòng (vd "Ngô Thanh Vy 12 Lê Lợi…") thì tách ở chỗ bắt đầu số nhà.
+  - Bỏ lời chào ("Chị ơi", "Hello shop"), dòng đặt hàng ("em đặt 2 cây vanilla nhé"), lời cảm ơn; "giao về / ship tới …" thì phần sau là địa chỉ.
   - Kênh đặt theo từ khóa: Zalo; Facebook / FB / Messenger; "tại cửa hàng"; "gọi điện"; Instagram / TikTok / Shopee → Khác.
 - Trình duyệt chặn đọc bộ nhớ tạm (Safari, http): hộp vẫn mở, dán tay bằng Ctrl+V / giữ để dán.
 

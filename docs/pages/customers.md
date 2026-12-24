@@ -20,7 +20,7 @@ Không tính đơn đã hủy.
 
 ## Trang danh sách
 
-- **Thẻ thống kê:** Khách hàng (kèm số mới 30 ngày), Tỷ lệ quay lại, Chi tiêu trung bình mỗi khách, Lâu chưa mua.
+- **Thẻ thống kê:** Khách hàng (kèm số khách mới 30 ngày — đơn hợp lệ đầu tiên rơi vào 30 ngày gần đây, cùng cách đếm với Dashboard), Tỷ lệ quay lại, Chi tiêu trung bình mỗi khách, Lâu chưa mua.
 - **Bộ lọc:** nhóm khách, đã chặn, tìm theo tên, email hoặc số điện thoại, loại tài khoản, nhãn.
 - **Sắp xếp:** mua gần đây, chi nhiều nhất, nhiều đơn nhất, mới tham gia.
 - **Xuất Excel:** danh sách đang lọc ra file `khach-hang-YYYY-MM-DD.xlsx`; số đơn, đã chi và ngày là số thật trong Excel.
@@ -33,7 +33,7 @@ Danh sách, thẻ thống kê, số đếm theo nhóm, danh sách nhãn lấy t�
 
 | Khối | Nội dung | Thao tác |
 |---|---|---|
-| Tổng quan | Tên, nhóm, nhãn, đã chi, số đơn, trung bình, đơn gần nhất | Gọi, Zalo, Email |
+| Tổng quan | Tên, nhóm, nhãn, đã chi, số đơn, trung bình, đơn gần nhất | Gọi, Zalo, Email (ẩn Email khi khách không có) |
 | Đơn hàng | Các đơn, gồm đơn đã hủy | Tạo đơn cho khách này, mở đơn |
 | Hay mua | Sản phẩm mua nhiều nhất | |
 | Liên hệ | SĐT, email, địa chỉ đã giao | Sao chép |

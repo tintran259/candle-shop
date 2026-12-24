@@ -10,6 +10,7 @@ import { vnDay } from './money.js';
 import { orderDto, withAll, type OrderRow } from './orders.map.js';
 
 const STATUSES = ['pending', 'paid', 'producing', 'ready', 'shipping', 'delivery_failed', 'returning', 'returned', 'completed', 'cancelled'] as const;
+const UNFINISHED: string[] = ['pending', 'paid', 'producing'];
 const PAYMENTS = ['unpaid', 'later', 'deposit', 'paid', 'refunding', 'refunded'] as const;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const list = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.split(',').filter(Boolean) : value);
@@ -74,24 +75,28 @@ export async function orderPage(prisma: PrismaService, f: OrderPageQuery) {
   for (const s of STATUSES) counts[s] = 0;
   for (const o of all) counts[o.status]++;
   const summary = {
-    late: all.filter((o) => ['pending', 'paid', 'producing'].includes(o.status) && o.readyDate < today).length,
+    late: all.filter((o) => UNFINISHED.includes(o.status) && o.readyDate < today).length,
     toCollect: all.filter((o) => !['pending', 'cancelled'].includes(o.status)).reduce((s, o) => s + Math.max(0, o.total - paid(o)), 0),
   };
 
   // Tìm theo mã đơn, mã vận đơn, tên khách (không dấu) hoặc từ 3 số điện thoại
   const q = slugify(f.q ?? '');
   const qDigits = phoneKey(f.q ?? '');
+  // Chỉ gõ ký tự đặc biệt (vd "%"): không khớp đơn nào, không phải "chưa tìm gì"
+  const blank = !f.q?.trim();
   const phone = f.phone && phoneKey(f.phone);
   const codes = f.codes && new Set(f.codes.map((c) => c.trim().toUpperCase()));
   const idSet = f.ids && new Set(f.ids);
   const filtered = all
     .filter((o) => (!phone || phoneKey(o.customerPhone) === phone) && (!f.discount || o.discountCode === f.discount) && (!codes || codes.has(o.code.toUpperCase())) && (!idSet || idSet.has(o.id)))
     .filter((o) => !f.status || f.status === 'all' || o.status === f.status)
+    // Sắp tới hạn làm: chỉ đơn chưa làm xong (chọn riêng một tab trạng thái thì theo tab)
+    .filter((o) => f.sort !== 'ready-soon' || (f.status && f.status !== 'all') || UNFINISHED.includes(o.status))
     .filter((o) => !f.payment || paymentState(o) === f.payment)
     .filter((o) => (!f.from || vnDay(o.createdAt) >= f.from) && (!f.to || vnDay(o.createdAt) <= f.to))
     .filter(
       (o) =>
-        !q || slugify(o.code).includes(q) || slugify(o.trackingCode ?? '').includes(q) || slugify(o.customerName).includes(q) || (qDigits.length >= 3 && phoneKey(o.customerPhone).includes(qDigits)),
+        blank || (!!q && (slugify(o.code).includes(q) || slugify(o.trackingCode ?? '').includes(q) || slugify(o.customerName).includes(q))) || (qDigits.length >= 3 && phoneKey(o.customerPhone).includes(qDigits)),
     )
     .sort((a, b) => (f.sort === 'ready-soon' ? a.readyDate.localeCompare(b.readyDate) : f.sort === 'total-desc' ? b.total - a.total : 0));
 

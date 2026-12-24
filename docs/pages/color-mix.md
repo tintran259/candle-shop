@@ -93,7 +93,7 @@ Dữ liệu ban đầu là **số minh họa** (`demo: true`), trang hiện cả
 
 ## Kiểm chứng
 
-Tab `?tab=check`. Mỗi dòng: tên, thạch cao (g), gram từng màu, màu thật đo được → màu dự đoán và ΔE. Đầu bảng: sai số trung bình, lớn nhất. Dòng chưa có màu thật không tính. Sửa mẫu kiểm chứng không bỏ nhãn "dữ liệu minh họa".
+Tab `?tab=check`. Mỗi dòng: tên, thạch cao (g), gram từng màu, màu thật đo được → màu dự đoán và ΔE. Đầu bảng: sai số trung bình, lớn nhất. Dòng chưa có màu thật không tính. Thêm từ tab Pha màu thì báo "Đã thêm" khi BE đã lưu; tổng bột phải lớn hơn 0. Sửa mẫu kiểm chứng không bỏ nhãn "dữ liệu minh họa".
 
 ## Cách tính
 
@@ -102,11 +102,12 @@ Tab `?tab=check`. Mỗi dòng: tên, thạch cao (g), gram từng màu, màu th�
 1. K/S(R) = (1 − R)² ÷ 2R. Mẫu trắng cho K/S nền.
 2. Mỗi màu cơ bản: mỗi mẫu đổ thử cho một điểm (nồng độ c%, ΔK/S = K/S mẫu − K/S nền). Mẫu trùng nồng độ lấy trung bình. Giữa các điểm nội suy tuyến tính (đi qua 0); vượt điểm cuối thì ngoại suy tỷ lệ theo điểm cuối.
 3. Hỗn hợp: K/S = K/S nền + Σ ΔK/S từng màu → đổi lại thành màu.
-4. Tìm công thức: tìm theo từng tọa độ (bước 1% giảm dần tới 0,0005%) từ nhiều điểm xuất phát, cực tiểu **ΔE + 0,05 × tổng % + 0,12 × số màu dùng + 0,5 × % vượt mẫu đậm nhất đã đo** (`PENALTY`; cùng độ giống thì ưu tiên ít màu, ít lượng; ngoại suy chỉ dùng khi đổi được ≥ 0,5 ΔE mỗi %). Xong thì **thử bỏ từng màu** đang dùng rồi tìm lại — điểm tốt hơn thì bỏ (tránh kẹt ở công thức nhiều màu mà lệch hơn, vd đen #2B2B2B: 3 màu ΔE 12 → chỉ đen oxit ΔE 9). Tổng không vượt giới hạn (% làm tròn xuống 0,001). Màu dưới 0,01% bị bỏ.
+4. Tìm công thức: thêm / bớt từng màu và **đổi chỗ hai màu** (thêm màu này, bớt màu kia cùng lượng — tổng chạm giới hạn vẫn đi tiếp được), bước giảm dần tới 0,001%, từ nhiều điểm xuất phát (gồm các điểm tốt nhất khi dò lưới mọi tổ hợp 2–3 màu), cực tiểu **ΔE + 0,05 × tổng % + 0,12 × số màu dùng + 0,5 × % vượt mẫu đậm nhất đã đo** (`PENALTY`; cùng độ giống thì ưu tiên ít màu, ít lượng; ngoại suy chỉ dùng khi đổi được ≥ 0,5 ΔE mỗi %). Xong thì **thử bỏ từng màu** đang dùng rồi tìm lại — điểm tốt hơn thì bỏ (tránh kẹt ở công thức nhiều màu mà lệch hơn, vd đen #2B2B2B: chỉ dùng đen oxit). Tổng không vượt giới hạn (% làm tròn xuống 0,001). Màu dưới 0,01% bị bỏ.
+5. **ΔE** (`deltaE` trong `color.ts`): tới 5 là CIEDE2000, từ 10 là CIE94, ở giữa chuyển dần. CIEDE2000 nhảy số khi hai màu khác hẳn sắc (hồng #EE3F7A so với hai màu xám gần như nhau ra 14 và 32) làm bộ tìm chọn sai công thức. Màu không pha được vì vậy hiện ΔE lớn hơn trước (vd xanh dương đậm ~42), mốc đánh giá không đổi.
 
 ### Cách đề xuất
 
-`bo/src/lib/color-mix/advise.ts`. Với màu muốn có, trang tìm công thức ở cả ba loại (đủ màu, theo giới hạn đã lưu của từng loại) và gắn nhãn **Đề xuất** lên nút loại tốt nhất (điện thoại: dưới tên loại). Rê chuột lên nút: ΔE và lý do. Điểm = max(0, ΔE − 1) (lệch dưới 1 mắt khó thấy → coi như ngang) + cùng phạt như lúc tìm công thức + 0,5 nếu là Kết hợp (pha hai kiểu, dự đoán ghép hai bộ). Vd kem #E8DCC8: màu nước ΔE 0 với 3 màu, oxit ΔE 0,5 với 2 màu → đề xuất oxit; nâu đen #3A3330 chỉ Kết hợp tới gần (ΔE 2,7) → đề xuất Kết hợp.
+`bo/src/lib/color-mix/advise.ts`. Với màu muốn có, trang tìm công thức ở cả ba loại (đủ màu, theo giới hạn đã lưu của từng loại) và gắn nhãn **Đề xuất** lên nút loại tốt nhất (điện thoại: dưới tên loại). Rê chuột lên nút: ΔE và lý do. Điểm = max(0, ΔE − 1) (lệch dưới 1 mắt khó thấy → coi như ngang) + cùng phạt như lúc tìm công thức + 0,5 nếu là Kết hợp (pha hai kiểu, dự đoán ghép hai bộ). Vd hồng đất #CFA39A: oxit gần hơn 0,4 ΔE nhưng cần 3 màu → đề xuất màu nước ít màu hơn; nâu đen #3A3330 chỉ Kết hợp tới gần → đề xuất Kết hợp.
 
 Gram, nước, giọt: `bo/src/lib/color-mix/plan.ts`. Test: `bo/e2e/logic/color-mix.spec.ts`, `bo/e2e/logic/color-mix-advise.spec.ts`.
 

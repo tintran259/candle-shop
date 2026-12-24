@@ -39,8 +39,9 @@ export function KpiCards({ kpis, days }: { kpis: DashboardStats["kpis"]; days: n
       delta: kpis.profit.delta,
       note: [
         `Từ ${formatNumber(kpis.profit.closed)} đơn đã chốt (hoàn tất, đã hủy)`,
-        kpis.profit.rate !== null && `tỉ lệ lãi ${Math.round(kpis.profit.rate * 100)}%`,
+        kpis.profit.rate !== null && `tỉ lệ lãi trên tiền hàng ${Math.round(kpis.profit.rate * 100)}%`,
         kpis.profit.shipping < 0 && `Đã trừ ${formatMoneyShort(-kpis.profit.shipping)} phí vận chuyển shop chịu`,
+        kpis.profit.shipping > 0 && `Gồm ${formatMoneyShort(kpis.profit.shipping)} phí vận chuyển thu dư so với phí thật trả`,
       ]
         .filter(Boolean)
         .join(" · "),

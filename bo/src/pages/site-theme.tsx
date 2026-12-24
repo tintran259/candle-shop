@@ -7,10 +7,11 @@ import { SitePreview } from "@/components/site-theme/site-preview";
 import { ThemeForm } from "@/components/site-theme/theme-form";
 import { SettingsSkeleton } from "@/components/skeletons";
 import { useConcepts } from "@/hooks/use-concepts";
+import { useSaving } from "@/hooks/use-saving";
 import { useSiteThemes } from "@/hooks/use-site-themes";
 import { uploadError } from "@/lib/image";
 import { seasonLabels, seasonOf } from "@/lib/products/concepts";
-import { scheduleText, themeState } from "@/lib/site-theme/schedule";
+import { overlapTexts, scheduleText, themeState } from "@/lib/site-theme/schedule";
 import { compact, heldConcepts, LIMITS, merged, type BaseTheme, type ThemeContent } from "@/lib/site-theme/types";
 import { useTitle } from "@/lib/use-title";
 
@@ -31,6 +32,7 @@ export function SiteThemePage() {
   // Tăng sau khi lưu / bỏ nháp để form nạp lại (đường dẫn ảnh đổi từ ảnh tạm sang ảnh trên kho ảnh)
   const [version, setVersion] = useState(0);
   const [saving, setSaving] = useState<"draft" | "publish" | null>(null);
+  const { run: act } = useSaving();
 
   if (themes.loading || concepts.loading) return <SettingsSkeleton />;
   if (!theme)
@@ -71,10 +73,15 @@ export function SiteThemePage() {
       setVersion((v) => v + 1);
       message.success(kind === "draft" ? "Đã lưu nháp" : plan?.off ? "Đã đăng — giao diện chưa lên web" : notice ? "Đã đăng — giao diện đang chờ tới thời gian áp dụng" : "Đã đăng giao diện lên web");
     } catch (e) {
-      message.error(uploadError(e));
+      message.error(`Chưa lưu được: ${uploadError(e)}`);
     } finally {
       setSaving(null);
     }
+  };
+  const rename = (name: string) => {
+    if (!name || name === theme.name) return;
+    if (themes.nameTaken(name, theme.id)) return void message.error("Đã có giao diện tên này.");
+    void act(() => themes.rename(theme.id, name), "Đã đổi tên");
   };
   const publish = () => (notice ? modal.confirm({ title: "Đăng giao diện?", content: notice, okText: "Vẫn đăng", cancelText: "Hủy", onOk: () => run("publish") }) : run("publish"));
   const reload = () => (setEdited(null), setVersion((v) => v + 1));
@@ -101,9 +108,7 @@ export function SiteThemePage() {
             <Typography.Title
               level={3}
               style={{ margin: 0 }}
-              editable={
-                theme.isDefault ? false : { tooltip: "Đổi tên", maxLength: LIMITS.name, triggerType: ["icon"], onChange: (v) => v.trim() && v.trim() !== theme.name && themes.rename(theme.id, v) }
-              }
+              editable={theme.isDefault ? false : { tooltip: "Đổi tên", maxLength: LIMITS.name, triggerType: ["icon"], onChange: (v) => rename(v.trim()) }}
             >
               {theme.name}
             </Typography.Title>
@@ -124,7 +129,7 @@ export function SiteThemePage() {
               okText="Gỡ khỏi web"
               okButtonProps={{ danger: true }}
               cancelText="Hủy"
-              onConfirm={() => (themes.unpublish(theme.id), reload())}
+              onConfirm={async () => (await act(() => themes.unpublish(theme.id), "Đã gỡ giao diện khỏi web")) && reload()}
             >
               <Button danger>Gỡ khỏi web</Button>
             </Popconfirm>
@@ -136,7 +141,7 @@ export function SiteThemePage() {
               okText="Bỏ nháp"
               okButtonProps={{ danger: true }}
               cancelText="Hủy"
-              onConfirm={() => (themes.discardDraft(theme.id), reload())}
+              onConfirm={async () => (await act(() => themes.discardDraft(theme.id), "Đã bỏ bản nháp")) && reload()}
             >
               <Button>Bỏ nháp</Button>
             </Popconfirm>
@@ -148,7 +153,7 @@ export function SiteThemePage() {
               okText="Xóa"
               okButtonProps={{ danger: true }}
               cancelText="Hủy"
-              onConfirm={() => (themes.remove(theme.id), message.success("Đã xóa giao diện"), navigate("/settings/site-theme"))}
+              onConfirm={async () => (await act(() => themes.remove(theme.id), "Đã xóa giao diện")) && navigate("/settings/site-theme")}
             >
               <Button type="text" danger icon={<DeleteOutlined />} aria-label="Xóa giao diện" />
             </Popconfirm>
@@ -199,6 +204,9 @@ export function SiteThemePage() {
             })}
           />
           {plan && <Alert type={plan.off ? "warning" : plan.now ? "success" : "info"} showIcon message={plan.text} />}
+          {overlapTexts(theme.id, conceptIds, themes.items, concepts.items).map((text) => (
+            <Alert key={text} type="warning" showIcon message={text} />
+          ))}
         </Flex>
       )}
       {!theme.isDefault && !themes.base.published && (
