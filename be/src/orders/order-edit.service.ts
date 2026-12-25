@@ -8,12 +8,18 @@ import type { EditOrderDto } from './orders.dto.js';
 import { addEvent, itemDto, orderDto } from './orders.map.js';
 import { OrdersService } from './orders.service.js';
 import { assertAvailable } from './order-stock.js';
+import { withResale } from './resale.js';
 import { cleanSupplies, suppliesCharge, suppliesFromDb, suppliesText, supplyNeeds } from './supplies.js';
 
 export const itemsEditable = (s: string) => s === 'pending' || s === 'paid';
 const orderEditable = (s: string) => s !== 'completed' && s !== 'cancelled';
 const clean = (s?: string) => s?.trim() || null;
-const itemsText = (items: { name: string; quantity: number }[]) => items.map((i) => `${i.name} ×${i.quantity}`).join(', ');
+// So giá / mô tả / công thức, không phụ thuộc thứ tự khóa (jsonb của Postgres tự sắp lại khóa)
+type Item = { price: number; custom?: string | null; recipe?: unknown };
+const configText = (items: Item[]) =>
+  JSON.stringify(items.map((i) => [i.price, i.custom ?? null, ((i.recipe ?? []) as { materialId: string; quantity: number }[]).map((r) => [r.materialId, r.quantity])]));
+const wholesaleText = (w: number | null) => (w === null ? 'Chuyển sang bán lẻ' : `Bán sỉ: chiết khấu ${w}%`);
+const itemsText = (items: { name: string; quantity: number; unit?: string | null }[]) => items.map((i) => `${i.name}${i.unit ? ` (${i.unit})` : ''} ×${i.quantity}`).join(', ');
 
 @Injectable()
 export class OrderEditService {
@@ -41,16 +47,19 @@ export class OrderEditService {
       let newItems: Awaited<ReturnType<OrdersService['items']>> = [];
       // Vật dụng kèm đơn đổi cùng sản phẩm (trước khi Bắt đầu làm); không gửi thì giữ nguyên
       const supplies = canItems && dto.supplies ? await cleanSupplies(tx, dto.supplies) : undefined;
+      const wholesale = canItems && dto.wholesale !== undefined ? dto.wholesale : o.wholesale;
       if (canItems) {
-        if (!dto.allowShort) await assertAvailable(tx, [...dto.lines!.map((l) => ({ productId: l.productId, recipe: l.recipe, quantity: l.quantity })), ...supplyNeeds(dto.supplies ?? suppliesFromDb(o.supplies))], o.id);
-        const d = await this.orders.discount(tx, { code: dto.discountCode, lines: dto.lines!, shippingFee, phone: dto.customer.phone, selfId: o.id, relaxedCode: o.discountCode });
+        const lines = await withResale(tx, dto.lines!);
+        if (!dto.allowShort)
+          await assertAvailable(tx, [...lines.map((l) => ({ productId: l.productId, recipe: l.recipe, quantity: l.quantity })), ...supplyNeeds(dto.supplies ?? suppliesFromDb(o.supplies))], o.id);
+        const d = await this.orders.discount(tx, { code: dto.discountCode, lines, shippingFee, phone: dto.customer.phone, selfId: o.id, relaxedCode: o.discountCode, wholesale });
         // Tạm tính gồm vật dụng có tính tiền khách
-        subtotal = dto.lines!.reduce((s, l) => s + l.price * l.quantity, 0) + suppliesCharge(supplies ?? suppliesFromDb(o.supplies));
+        subtotal = lines.reduce((s, l) => s + l.price * l.quantity, 0) + suppliesCharge(supplies ?? suppliesFromDb(o.supplies));
         discount = d.amount;
         discountCode = d.code;
         discountId = d.id;
-        newItems = await this.orders.items(tx, o.id, dto.lines!);
-        items = newItems.map((i) => ({ name: i.name, quantity: i.quantity, price: i.price, custom: i.custom ?? undefined, recipe: i.recipe })) as typeof items;
+        newItems = await this.orders.items(tx, o.id, lines);
+        items = newItems.map((i) => ({ name: i.name, quantity: i.quantity, price: i.price, custom: i.custom ?? undefined, recipe: i.recipe, unit: i.unit ?? undefined })) as typeof items;
       }
       const total = Math.max(0, subtotal - discount + shippingFee);
 
@@ -78,7 +87,8 @@ export class OrderEditService {
       if (o.readyDate !== next.readyDate) changes.push(`Ngày làm xong: ${viDate(next.readyDate)}`);
       const before = o.items.map((i) => itemDto(o.id, i));
       if (canItems && itemsText(before) !== itemsText(items)) changes.push(`Sản phẩm: ${itemsText(items)}`);
-      else if (canItems && JSON.stringify(before.map((i) => [i.price, i.custom, i.recipe])) !== JSON.stringify(items.map((i) => [i.price, i.custom, i.recipe]))) changes.push('Cấu hình sản phẩm');
+      else if (canItems && configText(before) !== configText(items)) changes.push('Cấu hình sản phẩm');
+      if (wholesale !== o.wholesale) changes.push(wholesaleText(wholesale));
       if (supplies && suppliesText(supplies) !== suppliesText(suppliesFromDb(o.supplies))) changes.push(`Vật dụng kèm đơn: ${suppliesText(supplies)}`);
       if ((o.discountCode ?? '') !== (discountCode ?? '')) changes.push(discountCode ? `Mã giảm giá: ${discountCode}` : 'Bỏ mã giảm giá');
       diff('Ghi chú của khách', o.note, next.note, false);
@@ -100,6 +110,7 @@ export class OrderEditService {
           subtotal,
           discount,
           discountCode,
+          wholesale,
           shippingFee,
           total,
           updatedAt: new Date(),

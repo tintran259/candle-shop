@@ -1,4 +1,4 @@
-import { ExperimentOutlined } from "@ant-design/icons";
+import { ExperimentOutlined, InboxOutlined } from "@ant-design/icons";
 import { Avatar, Flex, Tag, Typography } from "antd";
 import dayjs from "dayjs";
 import { deadline, paymentState, paymentStateMeta, statusOf } from "@/lib/orders/labels";
@@ -15,6 +15,14 @@ export function StatusTag({ status, order }: { status: OrderStatus; order?: Pick
     </Tag>
   );
 }
+
+// Nhãn đơn sỉ kèm % chiết khấu
+export const WholesaleTag = ({ order }: { order: Pick<Order, "wholesale"> }) =>
+  order.wholesale === undefined ? null : (
+    <Tag color="cyan" style={{ marginInlineEnd: 0 }}>
+      Đơn sỉ{order.wholesale ? ` −${order.wholesale}%` : ""}
+    </Tag>
+  );
 
 export function PaymentTag({ order }: { order: Order }) {
   const s = paymentState(order);
@@ -40,14 +48,14 @@ export function ReadyDate({ order }: { order: Order }) {
   );
 }
 
-// Ảnh sản phẩm; nến theo yêu cầu không có ảnh thì hiện icon
+// Ảnh sản phẩm; nến theo yêu cầu, nguyên liệu không có ảnh thì hiện icon
 export function ItemThumb({ item, size = 40 }: { item: OrderItem; size?: number }) {
   return (
     <Avatar
       shape="square"
       size={size}
       src={imageUrl(item.image, 48)}
-      icon={item.image ? undefined : <ExperimentOutlined />}
+      icon={item.image ? undefined : item.unit ? <InboxOutlined /> : <ExperimentOutlined />}
       alt=""
       style={{ borderRadius: 10, flexShrink: 0, background: brand.emberLight, color: brand.emberDark }}
     />

@@ -17,6 +17,7 @@ import { useConcepts } from "@/hooks/use-concepts";
 import { useInventory } from "@/hooks/use-inventory";
 import type { ProductsApi } from "@/hooks/use-products";
 import { useSaving } from "@/hooks/use-saving";
+import { useAskLeave } from "@/hooks/use-unsaved";
 import { slugify } from "@/lib/slug";
 import { formatNumber } from "@/lib/format";
 import { toMap } from "@/lib/inventory/stock";
@@ -45,6 +46,7 @@ const withCategory = (v: ProductFormValues, fallback: string | undefined, concep
 // Drawer thêm/sửa sản phẩm. Trang mount lại theo key nên form luôn bắt đầu từ dữ liệu mới.
 export function ProductDrawer({ open, product, prefill, title, source, api, onCreated, onClose }: Props) {
   const { modal } = App.useApp();
+  const askLeave = useAskLeave();
   const screens = Grid.useBreakpoint();
   // Từ 1200px: hai cột, drawer rộng hơn
   const wide = !!screens.xl;
@@ -71,15 +73,7 @@ export function ProductDrawer({ open, product, prefill, title, source, api, onCr
       draft.flush();
       return onClose();
     }
-    if (!dirty) return onClose();
-    modal.confirm({
-      title: "Bỏ các thay đổi chưa lưu?",
-      content: "Những gì bạn vừa sửa sẽ không được lưu lại.",
-      okText: "Bỏ thay đổi",
-      okButtonProps: { danger: true },
-      cancelText: "Tiếp tục sửa",
-      onOk: onClose,
-    });
+    askLeave(dirty, onClose);
   };
 
   const finish = async (values: ProductFormValues) => {
@@ -188,7 +182,7 @@ export function ProductDrawer({ open, product, prefill, title, source, api, onCr
         size="small"
         column={{ xs: 1, sm: 2 }}
         items={[
-          { key: "sold", label: "Đã bán", children: formatNumber(product.sold) },
+          { key: "sold", label: "Đã đặt", children: formatNumber(product.sold) },
           { key: "rating", label: "Đánh giá", children: <RatingText product={product} /> },
           { key: "created", label: "Tạo ngày", children: product.createdAt },
           { key: "updated", label: "Cập nhật", children: product.updatedAt },
@@ -207,7 +201,7 @@ export function ProductDrawer({ open, product, prefill, title, source, api, onCr
       styles={{ header: { background: "#fff" }, body: { padding: 16 }, footer: { background: "#fff" } }}
       footer={
         <ProductDrawerFooter
-          productName={product?.name}
+          product={product}
           onRemove={remove}
           drafting={!!drafting}
           changed={!!(dirty || draft.restored)}

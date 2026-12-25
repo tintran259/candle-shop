@@ -4,6 +4,7 @@ import { BadRequestException, Body, ConflictException, Controller, Get, HttpCode
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { slugify } from '../common/text.js';
 import { Prisma, type Product, type ProductRecipeLine } from '../generated/prisma/client.js';
+import { assertProductsFree } from '../orders/order-usage.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { BulkPatchDto, IdsDto, ProductDto } from './products.dto.js';
 
@@ -50,7 +51,7 @@ export class ProductsService {
   private async soldMap(ids?: string[]) {
     const rows = await this.prisma.orderItem.groupBy({
       by: ['productId'],
-      where: { productId: ids ? { in: ids } : { not: null }, custom: null, order: { status: { not: 'cancelled' }, replacementForId: null } },
+      where: { productId: ids ? { in: ids } : { not: null }, custom: null, order: { status: { not: 'cancelled' }, replacementForId: null, isTest: false } },
       _sum: { quantity: true },
     });
     return new Map(rows.map((r) => [r.productId!, r._sum.quantity ?? 0]));
@@ -160,9 +161,12 @@ export class ProductsService {
     return this.withSold(await this.prisma.product.findMany({ where: { id: { in: ids } }, include: withRecipe, orderBy: { createdAt: 'desc' } }), ids);
   }
 
-  // Xóa một hoặc nhiều. Đơn cũ giữ tên, giá, công thức đã chụp nên không ảnh hưởng
+  // Xóa một hoặc nhiều. Đơn đã xong / đã hủy giữ tên, giá, giá vốn đã chốt; còn đơn đang mở thì không xóa sản phẩm nào
   async remove(ids: string[]) {
-    const { count } = await this.prisma.product.deleteMany({ where: { id: { in: ids } } });
+    const { count } = await this.prisma.$transaction(async (tx) => {
+      await assertProductsFree(tx, ids);
+      return tx.product.deleteMany({ where: { id: { in: ids } } });
+    });
     if (!count) throw new NotFoundException('Không tìm thấy sản phẩm.');
     return { deleted: count };
   }

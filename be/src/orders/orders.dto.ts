@@ -15,10 +15,11 @@ export class CustomerDto {
   @IsOptional() @ValidateIf((_, v) => v !== '') @IsEmail({}, { message: 'Email chưa đúng.' }) email?: string;
 }
 
-// Một dòng: nến có sẵn (productId) hoặc nến theo yêu cầu (mô tả gửi xưởng, công thức 1 cây, giá BO đặt)
+// Một dòng: nến có sẵn (productId), nến theo yêu cầu (mô tả gửi xưởng, công thức 1 cây, giá BO đặt) hoặc nguyên liệu bán lại (materialId)
 export class LineDto {
-  @IsIn(['product', 'custom']) kind: 'product' | 'custom';
+  @IsIn(['product', 'custom', 'material']) kind: 'product' | 'custom' | 'material';
   @IsOptional() @IsString() productId?: string;
+  @IsOptional() @IsString() materialId?: string;
   @IsOptional() @IsString() @MaxLength(120) name?: string;
   @IsOptional() @IsString() image?: string;
   @IsOptional() @IsString() @MaxLength(500) custom?: string;
@@ -27,6 +28,8 @@ export class LineDto {
   @IsOptional() @ValidateNested({ each: true }) @Type(() => RecipeLineDto) recipe?: RecipeLineDto[];
   @IsInt() @Min(0) price: number;
   @IsInt() @Min(1) @Max(1000) quantity: number;
+  // BE tự điền cho dòng nguyên liệu (resale.ts), không nhận từ ngoài
+  unit?: string;
 }
 
 class OrderFields {
@@ -42,6 +45,8 @@ class OrderFields {
   @IsOptional() @IsString() @MaxLength(1000) internalNote?: string;
   // Vật dụng kèm đơn (hộp, thiệp…): không tính tiền khách, giữ / trừ Kho. Sửa đơn: chỉ đổi khi còn sửa được sản phẩm
   @IsOptional() @ArrayMaxSize(30) @ValidateNested({ each: true }) @Type(() => SupplyDto) supplies?: SupplyDto[];
+  // Đơn sỉ: % chiết khấu so với giá lẻ (giá từng dòng BO gửi đã trừ). Tạo đơn: bỏ trống = đơn lẻ. Sửa đơn: bỏ trống = giữ nguyên, null = về đơn lẻ
+  @IsOptional() @IsInt() @Min(0) @Max(90) wholesale?: number | null;
 }
 
 export class CreateOrderDto extends OrderFields {
@@ -98,12 +103,22 @@ export class ReturnDto {
   @IsOptional() @IsInt() @Min(0) returnFee?: number;
 }
 
+// Chuyển bước. received: số tiền thực nhận khi xác nhận đã thanh toán (bỏ trống = đúng số đang chờ)
+export class AdvanceDto {
+  @IsOptional() @IsInt() @Min(1) @Max(1_000_000_000) received?: number;
+}
+
 export class ScheduleDto {
   @Matches(DAY, { message: 'Ngày làm xong dạng YYYY-MM-DD.' }) readyDate: string;
 }
 
 export class NoteDto {
   @IsString() @MaxLength(1000) internalNote: string;
+}
+
+// Gắn / bỏ nhãn đơn thử
+export class TestDto {
+  @IsBoolean() isTest: boolean;
 }
 
 export class CancelDto extends ReasonDto {

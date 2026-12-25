@@ -20,6 +20,31 @@
   }
 }
 
+/* Nút sao chép cạnh chữ và công tắc: hình giữ nguyên cỡ, vùng chạm rộng ra ít nhất 40px (điện thoại, máy tính bảng) */
+@media (pointer: coarse), (max-width: 1024px) {
+  .ant-typography-copy {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    min-height: 40px;
+    margin-block: -10px;
+  }
+  .ant-switch::after {
+    content: "";
+    position: absolute;
+    inset: -9px -4px;
+  }
+  .ant-switch.ant-switch-small::after {
+    inset: -12px -6px;
+  }
+}
+
+/* Tiêu đề hộp thoại dài: chừa chỗ cho nút × */
+.ant-modal-title {
+  padding-inline-end: 32px;
+}
+
 /* Mở dialog / drawer / xem ảnh / menu điện thoại: khóa cả html (lib/scroll-lock.ts) — antd chỉ khóa body, iPhone vẫn cuộn trang dưới */
 /* Chỉ khóa html (overflow của html áp cho cả màn hình). body để visible (đè khóa body của antd): body overflow hidden + html hidden
    thì body thành khung cuộn riêng → menu trái (sticky) mất chỗ bám, trang đang cuộn thì menu bị đẩy lên, cắt mất phần dưới */

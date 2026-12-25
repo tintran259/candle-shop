@@ -36,7 +36,7 @@ function ProductGridView({ items, api, onEdit, onCopy, review }: Props) {
               <Flex gap={6} align="center" wrap>
                 <CategoryTag id={p.categoryId} />
                 <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                  {[p.dimensions, `${p.sold} đã bán`, p.readyStock && `Có sẵn ${p.readyStock}`].filter(Boolean).join(" · ")}
+                  {[p.dimensions, `${p.sold} đã đặt`, p.readyStock && `Có sẵn ${p.readyStock}`].filter(Boolean).join(" · ")}
                 </Typography.Text>
               </Flex>
               <div style={{ marginTop: "auto", paddingTop: 4 }}>

@@ -2,6 +2,7 @@ import { Col, DatePicker, Flex, Form, Input, Modal, Row, Select, Tag } from "ant
 import dayjs, { type Dayjs } from "dayjs";
 import type { TaxonomyApi } from "@/hooks/use-taxonomy";
 import { useSaving } from "@/hooks/use-saving";
+import { useAskLeave } from "@/hooks/use-unsaved";
 import { slugify } from "@/lib/slug";
 import { taxonomyColors, type Taxonomy, type TaxonomyKind } from "@/lib/products/taxonomy";
 
@@ -14,6 +15,7 @@ type Props = { open: boolean; item?: Taxonomy; api: TaxonomyApi; kind: TaxonomyK
 // Thêm/sửa danh mục hoặc concept. Id tạo từ tên lúc thêm và giữ nguyên khi đổi tên.
 export function TaxonomyModal({ open, item, api, kind, onClose }: Props) {
   const { saving, run } = useSaving();
+  const askLeave = useAskLeave();
   const [form] = Form.useForm<Values>();
   const color = Form.useWatch("color", form) ?? "default";
   const vi = Form.useWatch("vi", form);
@@ -35,7 +37,7 @@ export function TaxonomyModal({ open, item, api, kind, onClose }: Props) {
       title={item ? `Sửa ${kind.noun}` : `Thêm ${kind.noun}`}
       okText={item ? "Lưu" : `Thêm ${kind.noun}`}
       cancelText="Hủy"
-      onCancel={() => !saving && onClose()}
+      onCancel={() => !saving && askLeave(form.isFieldsTouched(), onClose)}
       onOk={() => form.submit()}
       confirmLoading={saving}
       destroyOnHidden

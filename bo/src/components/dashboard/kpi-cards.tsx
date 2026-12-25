@@ -99,14 +99,12 @@ export function KpiCards({ kpis, days }: { kpis: DashboardStats["kpis"]; days: n
         return (
           <Col key={item.label} xs={24} sm={12} flex="1 1 220px">
             <Card style={{ height: "100%" }}>
-              <Flex vertical gap={8} style={{ height: "100%" }}>
+              <Flex vertical gap={8} className="kpi-card" style={{ height: "100%" }}>
                 <Typography.Text strong style={{ fontSize: 17 }}>
                   {item.label}
                 </Typography.Text>
                 <Flex align="center" gap={10}>
-                  <span className="big-number" style={{ fontSize: 40, lineHeight: 1.15 }}>
-                    {item.value}
-                  </span>
+                  <span className="big-number kpi-value">{item.value}</span>
                   {item.delta !== null && item.delta !== 0 && (
                     <Typography.Text type={up ? "success" : "danger"} style={{ fontSize: 20 }} aria-label={up ? "Tăng" : "Giảm"}>
                       {up ? <ArrowUpOutlined /> : <ArrowDownOutlined />}

@@ -33,6 +33,7 @@ export function useOrderFormDraft({ form, editing, customerId, products, suggest
   const [otherDraft, setOtherDraft] = useState(() => (savedDraft && customerId ? savedDraft : null));
 
   // Giá trị form từ nháp: ngày làm xong đã qua thì lấy ngày gợi ý; dòng nến có sẵn lấy lại tên, ảnh, giá hiện tại
+  // (đơn sỉ giữ giá trong nháp vì có thể đã sửa tay — giá sản phẩm đổi thì dòng có nút về giá sỉ mới)
   const fromDraft = (d: OrderDraft): Partial<OrderFormValues> => {
     const day = d.values.readyDate ? dayjs(d.values.readyDate) : undefined;
     return {
@@ -40,7 +41,7 @@ export function useOrderFormDraft({ form, editing, customerId, products, suggest
       readyDate: day && !day.isBefore(dayjs(), "day") ? day : dayjs(suggestDate()),
       lines: (d.values.lines ?? []).filter(Boolean).map((l) => {
         const p = l.kind === "product" ? products.find((x) => x.id === l.productId) : undefined;
-        return p ? { ...l, name: p.name, image: p.images[0], price: p.salePrice ?? p.price } : l;
+        return p ? { ...l, name: p.name, image: p.images[0], price: d.values.wholesale === undefined ? (p.salePrice ?? p.price) : l.price } : l;
       }),
     };
   };

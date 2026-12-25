@@ -72,13 +72,15 @@
   justify-content: center;
 }
 
+/* Phân trang không vừa một hàng thì xuống dòng, không tràn trang (vd Phiếu kho ở 768px) */
+.ant-pagination {
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 8px;
+}
+
 /* Phân trang: dòng "1–10 / 25 …" lên hàng riêng, các nút trang canh giữa một hàng — không để mũi tên rớt xuống dòng lẻ */
 @media (max-width: 575px) {
-  .ant-pagination {
-    flex-wrap: wrap;
-    justify-content: center;
-    row-gap: 8px;
-  }
   .ant-pagination .ant-pagination-total-text {
     flex-basis: 100%;
     margin-inline-end: 0;
@@ -215,6 +217,22 @@
 }
 .stat-fit .ant-statistic-content-value {
   font-size: clamp(16px, 17cqi, 1em);
+  white-space: nowrap;
+}
+
+/* Số tiền trong hàng nhãn — giá trị: không tách ₫ xuống dòng, không bị nhãn dài ép lại */
+.money {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* Số lớn của thẻ Tổng quan: thu nhỏ theo bề ngang thẻ */
+.kpi-card {
+  container-type: inline-size;
+}
+.kpi-value {
+  font-size: clamp(24px, 17cqi, 40px);
+  line-height: 1.15;
   white-space: nowrap;
 }
 

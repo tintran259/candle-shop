@@ -46,7 +46,7 @@ export function DiscountsPage() {
   const { data: savedData } = useServerPage<{ saved: number }>(
     "discount-saved",
     () => api_<{ saved: number }>("GET", "/admin/orders/discount-saved"),
-    () => ({ saved: orders.filter((o) => o.discountCode && o.status !== "cancelled").reduce((s, o) => s + o.discount, 0) }),
+    () => ({ saved: orders.filter((o) => !o.isTest && o.discountCode && o.status !== "cancelled").reduce((s, o) => s + o.discount, 0) }),
     REMOTE ? [version] : [orders],
   );
   const [filters, setFiltersState] = useState<Filters>(defaultFilters);

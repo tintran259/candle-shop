@@ -89,6 +89,14 @@ test("Cắt tên phường / quận / tỉnh khỏi ô chữ, kể cả không c
   expect(stripUnits(admins.new, "12 Bến Thành, Phường Bến Thành", area)).toBe("12 Bến Thành");
 });
 
+// Lỗi có từ trước: "88 Láng Hạ, Đống Đa" bị đoán thành Phường Láng Hạ
+test("Tên đường ngay sau số nhà không bị nhận thành phường", () => {
+  expect(detect(admins, "88 Láng Hạ, Đống Đa, Hà Nội")).not.toMatchObject({ ward: { name: "Phường Láng Hạ" } });
+  expect(detect(admins, "12 Lê Lợi Bến Thành Hồ Chí Minh")?.ward?.name).toBe("Phường Bến Thành");
+  expect(detect(admins, "chợ Bình Tây, TP.HCM")?.ward).toBeUndefined();
+  expect(detect(admins, "12A Điện Biên Phủ")?.province).toBeUndefined();
+});
+
 test("Dán & nhập tự động: ghép địa chỉ gọn + mã; lựa chọn giữ nguyên khi chữ bớt tên", () => {
   const t = tidyAddress(admins, "45 Tân Lập Đông Hòa Hồ Chí Minh");
   expect(t.address).toBe("45 Tân Lập, Phường Đông Hòa, Thành phố Hồ Chí Minh");

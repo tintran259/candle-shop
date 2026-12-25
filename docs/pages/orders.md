@@ -10,10 +10,10 @@
 
 | Trạng thái | Nghĩa | Nút bước tiếp | Hủy được |
 |---|---|---|---|
-| Chờ thanh toán (đơn trả sau: **Chờ xác nhận**) | Khách chưa trả cọc hoặc tiền / đơn trả sau chưa chốt | Xác nhận đã thanh toán (đơn trả sau: **Xác nhận đơn**, không thu tiền) | Có |
-| Đã thanh toán (đơn trả sau: **Đã xác nhận**) | Đã nhận cọc hoặc đủ tiền / đơn trả sau đã chốt. Giữ nguyên liệu | Bắt đầu làm | Có |
+| Chờ thanh toán (đơn trả sau: **Chờ xác nhận**) | Khách chưa trả cọc hoặc tiền / đơn trả sau chưa chốt | Xác nhận đã thanh toán ([xem / sửa số tiền đã nhận](#xác-nhận-tiền-đã-nhận); đơn trả sau: **Xác nhận đơn**, không thu tiền) | Có |
+| Đã thanh toán (đơn cọc, đơn trả sau: **Đã xác nhận**) | Đã nhận cọc hoặc đủ tiền / đơn trả sau đã chốt. Giữ nguyên liệu | Bắt đầu làm | Có |
 | Đang làm | Xưởng đang đổ và ủ hương | Đã làm xong | Có |
-| Chờ giao | Đã làm xong | Giao cho vận chuyển (chọn đơn vị, nhập mã vận đơn) | Có |
+| Chờ giao | Đã làm xong | Giao cho vận chuyển (chọn đơn vị, nhập mã vận đơn); đơn Shop tự giao: **Bắt đầu giao** | Có |
 | Đang giao | Bên vận chuyển đang giao | Khách đã nhận, Giao không thành | Không |
 | Giao không thành | Giao lỗi, chờ quyết định | Giao lại, Hoàn về | Không |
 | Đang hoàn về | Hàng đang về shop | Đã nhận lại hàng | Không |
@@ -27,10 +27,11 @@
 - **Tab trạng thái:** có số đếm từng trạng thái, gồm cả 3 trạng thái giao hàng lỗi. Tab không đủ chỗ thì nằm trong nút **…**. Tab của trạng thái chờ shop xử lý (Chờ thanh toán / Chờ xác nhận, Đã thanh toán, Giao không thành, Đã hoàn về) còn đơn thì có **chấm màu nhấn + chữ đậm** — cùng danh sách với số trên menu Đơn hàng (`attentionStatuses` trong `lib/orders/labels.ts`), kể cả tab nằm trong nút **…**.
 - **Trên đường dẫn:** tab, tình trạng thanh toán, sắp xếp, trang (`?status=&payment=&sort=&page=`) — tải lại hoặc gửi link vẫn giữ.
 - **Bộ lọc:** tìm theo mã đơn, mã vận đơn, tên không dấu, số điện thoại (chỉ gõ ký tự đặc biệt như `%` thì không ra đơn nào); lọc tình trạng thanh toán (Chưa thanh toán, Đã cọc, Đã thanh toán đủ, Chờ hoàn tiền, Đã hoàn tiền); khoảng ngày đặt.
+- **Đơn sỉ:** nút **Đơn sỉ** (điện thoại: **Chỉ đơn sỉ** trong bảng Lọc) chỉ hiện [đơn sỉ](#đơn-sỉ), `?wholesale=1`. Đơn sỉ có nhãn **Đơn sỉ −20%** cạnh mã đơn.
 - **Sắp xếp:** Mới đặt nhất, Sắp tới hạn làm (chỉ đơn chưa làm xong, trừ khi chọn riêng một tab trạng thái), Giá trị cao nhất.
 - **Bảng:** mã đơn, khách, sản phẩm, ngày làm xong kèm cảnh báo hạn, thanh toán, trạng thái (kèm đơn vị vận chuyển và mã vận đơn), tổng tiền. Màn hẹp: xem [common.md](./common.md#màn-hẹp).
 - **Lọc ở BE** (`GET /admin/orders/page`, `orderPageQuery` / `localOrderPage` trong `lib/orders/filters.ts`): BO chỉ nhận đơn của trang đang xem + tổng, số trên tab và thẻ thống kê từ BE; ô tìm đợi ngừng gõ 0,3 giây; đang tải giữ trang cũ (mờ đi). Đơn của trang lấy bản trong máy nếu có, nên vừa sửa / chuyển bước là bảng đổi ngay rồi tải lại trang ở nền.
-- **Chọn nhiều đơn** bằng ô đầu dòng: hiện thanh "Đã chọn N đơn" với nút **In N đơn** (phiếu đơn hoặc nhãn giao hàng), **Xuất Excel** và **Bỏ chọn**. Bấm ô chọn không mở đơn. Đổi tab hoặc bộ lọc thì bỏ chọn.
+- **Chọn nhiều đơn** bằng ô đầu dòng: hiện thanh "Đã chọn N đơn" với nút **Chuyển bước** ([mục dưới](#chuyển-bước-hàng-loạt)), **In N đơn** (phiếu đơn hoặc nhãn giao hàng), **Xuất Excel** và **Bỏ chọn**. Bấm ô chọn không mở đơn. Đổi tab hoặc bộ lọc thì bỏ chọn.
 - **Xuất Excel** ở đầu trang: xuất mọi đơn khớp bộ lọc (không chỉ trang đang xem), xem [Xuất Excel](#xuất-excel).
 - **Trên điện thoại (dưới 576px):**
   - Đầu trang: bỏ dòng mô tả; nút **Excel** (menu Xuất Excel / Tải file mẫu / Nhập Excel) + **Tạo đơn hàng** một hàng.
@@ -91,6 +92,26 @@ Thay popup Tự phối nến (bỏ trang Thủ công 22/12/2026). Nút **Nến t
 - Mã giảm giá phạm vi **Chỉ nến theo yêu cầu** chỉ tính các dòng này.
 - **Điện thoại** (< 768px): popup thành tấm trượt gần full màn hình — chỉ phần nội dung cuộn, Hủy / Thêm vào đơn cố định ở đáy (chia 1 : 2), dòng nhắc chỉ hiện khi có lỗi. Gram sáp và Tỉ lệ tinh dầu xuống hàng riêng kèm nhãn ("Gram sáp cho 1 cây", "Tỉ lệ theo gram sáp"), form sản phẩm cũng vậy.
 
+### Đơn sỉ
+
+Bán sỉ cho đại lý. Nút **Tạo đơn sỉ** ở đầu trang Đơn hàng (`?order=new-wholesale`), hoặc chọn **Bán lẻ / Bán sỉ** ở khối Sản phẩm khi tạo / sửa đơn. Đang có đơn nháp thì nút ẩn, chỉ còn **Tiếp tục đơn nháp**. Đơn sỉ thanh toán, làm, giao, giữ / trừ Kho như đơn thường và tính vào báo cáo.
+
+- **Chiết khấu** (0–90%) cho cả đơn, điền sẵn % của lần xuất [Bảng giá sỉ](./price-list.md) gần nhất trên trình duyệt này (chưa xuất lần nào: 20%). Lưu ở `Order.wholesale`, trống = đơn lẻ.
+- **Giá từng dòng** tính và làm tròn như Bảng giá sỉ (`lib/orders/wholesale.ts`):
+
+| Dòng | Giá lẻ | Giá sỉ |
+|---|---|---|
+| Nến có sẵn | Giá niêm yết, không lấy giá khuyến mãi | Giá lẻ − % |
+| Nguyên liệu bán lại | Giá nhập × đơn vị bán + % lời của Bảng giá sỉ | Giá lẻ − % |
+| Nến theo yêu cầu | Giá bạn đặt | Giữ nguyên, không trừ % |
+
+- **Sửa giá từng dòng:** gõ thẳng vào ô giá. Đổi % thì dòng đã sửa tay giữ nguyên; nút **Về giá sỉ …** trả về giá tự tính. Giá thấp hơn giá nhập thì dòng báo đỏ **Dưới giá vốn**, vẫn tạo được đơn. Đơn sỉ không báo "Lãi chỉ Y%", chỉ báo khi cả đơn lỗ.
+- **Nguyên liệu** (nút chỉ có ở đơn sỉ): sáp bán theo kg, tinh dầu theo 100 ml, hũ theo cái, số lượng là số nguyên. Dòng có `OrderItem.unit` và `recipe` = lượng trừ Kho cho 1 đơn vị, nên giữ Kho, báo thiếu, trừ lúc Bắt đầu làm và giá vốn tính chung với nến. Không tính vào công suất xưởng. Nguyên liệu chưa có giá nhập thì tự nhập giá bán.
+- **Mã giảm giá:** không dùng cùng đơn sỉ. Chuyển sang Bán sỉ thì bỏ mã; BE từ chối nếu gửi cả hai.
+- **Chuyển về Bán lẻ:** các dòng chưa sửa tay về giá bán hiện tại, dòng nguyên liệu giữ lại.
+- **Hủy đơn:** nguyên liệu bán lại luôn hoàn về Kho, kể cả khi nến đã làm xong hoặc làm hỏng (trừ hàng hoàn về bị hỏng). Đơn chỉ có nguyên liệu thì không hỏi đã làm chưa.
+- **Nhập Excel** không nhận dòng nguyên liệu: đơn có dòng này sửa trong BO.
+
 ### Vật dụng kèm đơn
 
 (23/12/2026) Khối **Vật dụng kèm đơn** ở Tạo / Sửa đơn (`components/orders/order-form/supply-fields.tsx`) cho hộp đóng gói, thiệp… đi kèm cả đơn.
@@ -115,6 +136,7 @@ Thay popup Tự phối nến (bỏ trang Thủ công 22/12/2026). Nút **Nến t
 ### Thiếu nguyên liệu
 
 - **Tạo / sửa đơn:** Kho không đủ (sau khi trừ phần đang giữ, dùng hàng có sẵn) thì cảnh báo và hỏi "Cần mua thêm …" → **Vẫn nhận đơn** / **Lưu nháp, sang Kho** (đơn đang nhập thành [đơn nháp](#đơn-nháp), chưa tạo; nhập kho xong bấm Tiếp tục đơn nháp) / **Xem lại**. Không chặn. Sửa đơn chỉ có **Vẫn lưu** / **Xem lại**. Nhập Excel không hỏi.
+- **Nến theo yêu cầu** đi cùng luồng: đặt quá số cây Kho làm được thì dòng sản phẩm ghi "Kho chỉ đủ N cây, cần mua thêm", vẫn bấm Tạo đơn được và hỏi như trên.
 - **Trang Kho** có thẻ **Cần mua cho đơn đã nhận**: tổng phần thiếu để làm hết các đơn đã xác nhận mà chưa làm; hết thiếu thì tự ẩn.
 - **Bắt đầu làm:** còn thiếu thì báo từng nguyên liệu thiếu bao nhiêu (cần, còn) kèm nút **Sang Kho nhập hàng**; không nhập ngay trong đơn. Đơn giữ nguyên trạng thái, có nhãn **Thiếu hàng**; nhập đủ rồi bấm lại Bắt đầu làm. Số còn đã trừ phần giữ cho các đơn xác nhận trước. BE vẫn kiểm lại, thiếu là chặn.
 - Code: `hooks/use-start-order.ts`, `components/orders/short-list.tsx`, `order-form/use-submit.tsx`, `components/inventory/purchase-panel.tsx`; BE nhận `allowShort`.
@@ -165,9 +187,36 @@ Nút **Sửa đơn** trên thẻ tiến trình, mở cùng form với Tạo đơ
 
 **Ngày làm xong:** lịch tô vạch theo số cây xưởng đã nhận mỗi ngày (xanh còn chỗ, cam gần đầy, đỏ vượt). Đổi sang ngày vượt công suất vẫn đổi được, có thông báo cảnh báo. Xem [Cài đặt › Xưởng](./settings.md).
 
+## Chuyển bước hàng loạt
+
+Bước nào không liên quan tới tiền và không phải nhập gì thì làm ngay ở danh sách:
+
+- **Trên dòng / thẻ đơn:** nút tên bước kế tiếp dưới trạng thái. Bấm nút không mở chi tiết đơn.
+- **Nhiều đơn:** chọn đơn › **Chuyển bước** → hộp xem trước ghi mấy đơn sang bước nào, đơn nào bỏ qua và vì sao → chạy lần lượt. Đơn bị BE từ chối không chặn các đơn sau, báo riêng ở cuối.
+
+| Làm ngay được | Phải mở đơn |
+|---|---|
+| Xác nhận đơn (trả sau), Bắt đầu làm (đủ nguyên liệu), Đã làm xong, Bắt đầu giao (Shop tự giao), Khách đã nhận (đã thu đủ) | Xác nhận đã thanh toán, Khách đã nhận khi còn thu tiền, giao qua đơn vị vận chuyển, thiếu nguyên liệu / sản phẩm đã xóa, giao lỗi |
+
+Code: `quickStep` trong `lib/orders/steps.ts`, `hooks/use-quick-steps.ts`, `components/orders/bulk-steps.tsx`.
+
+## Xác nhận tiền đã nhận
+
+Bấm **Xác nhận đã thanh toán** thì mở hộp có tổng đơn và ô **Số tiền đã nhận**, điền sẵn số đang chờ (cọc hoặc đủ). Khách chuyển khác thì sửa; hộp ghi ngay "Còn thu … khi giao", "Khách đã trả đủ" hoặc "Khách trả dư …, cần hoàn lại". Khác số dự kiến thì lịch sử ghi "Thực nhận … (dự kiến …)". Thiếu nguyên liệu ở bước này chỉ hiện nhãn **Thiếu hàng**, không hỏi lại.
+
+## Đơn thử
+
+Khối **Ghi chú** ở chi tiết đơn có công tắc **Đơn thử** (`Order.isTest`, `PATCH /admin/orders/:id/test`). Bật / tắt lúc nào cũng được, lịch sử có ghi.
+
+- **Không tính vào:** Dashboard (doanh thu, lãi, số đơn, khách mới, việc cần xử lý, lịch xưởng), số liệu khách, số Đã đặt của sản phẩm, tổng đã giảm, thẻ Còn phải thu / trễ hạn, thông báo, số trên menu, điều kiện mã giảm giá theo khách.
+- **Vẫn như đơn thường:** nằm trong danh sách và số trên tab (nhãn **Đơn thử**), giữ / trừ Kho, đếm lượt mã. Muốn hoàn Kho và trả lượt mã thì hủy đơn.
+- Đơn không xóa được, để giữ lịch sử và phiếu kho.
+
 ## Vận chuyển
 
 ### Giao cho vận chuyển
+
+Đơn **Shop tự giao**: nút là **Bắt đầu giao**, bấm là sang Đang giao luôn, không hỏi mã vận đơn và phí (trừ khi Cài đặt bắt buộc mã cho Shop tự giao). Sửa được sau ở Sửa vận chuyển. Đơn vị khác thì như dưới.
 
 Đơn Chờ giao bấm **Giao cho vận chuyển** thì mở popup:
 
@@ -352,6 +401,8 @@ Xem [Workflow mục 7](../workflow.md#7-khiếu-nại-sau-khi-giao).
 Cách chạy và độ phủ chung ở [testing.md](../testing.md).
 
 **Đã có test:**
+
+- `wholesale`, `logic/wholesale`, `e2e-be/wholesale`, `be/test/wholesale`: đơn sỉ — giá theo %, dòng sửa tay, nguyên liệu theo kg / 100 ml / cái, cảnh báo dưới vốn, nháp, sửa đơn, lọc, trừ và hoàn Kho khi hủy, gửi bù.
 
 - `be/test/orders-page.e2e-spec.ts`: trang đơn + tổng, số theo trạng thái, lọc thanh toán / trạng thái, tìm tên không dấu, số điện thoại, mã đơn; `scope=active` (đơn hủy chưa thu bị bỏ, đơn hủy còn phải hoàn vẫn giữ), lọc theo SĐT / mã đơn / id, Tổng quan (`dashboard`, `firstDays`), tổng đã giảm. `bo/e2e-be/orders.spec.ts` "Trang Đơn hàng lọc ở BE": chỉ nhận một trang, tìm mã đơn khi ngừng gõ, tab gửi trạng thái lên BE.
 

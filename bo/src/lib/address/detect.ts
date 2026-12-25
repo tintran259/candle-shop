@@ -10,6 +10,8 @@ type Span = [number, number];
 const FULL = 3;
 const SEGMENT = 2.5;
 const LOOSE = 1.5;
+// Chữ đứng ngay trước tên cho biết đó là tên đường / chợ, không phải phường: số nhà ("88 Láng Hạ"), "đường", "phố", "chợ"…
+const STREET = /(?:(?<!(?:phuong|quan)) \d+[a-z]?| duong|(?<!thanh) pho| cho| cau| hem| ngo)$/;
 
 function best<T extends Unit>(units: T[], t: Prepared, o: { loose: boolean; exclude?: Span; aliases?: (u: T) => string[] }): Hit<T> | undefined {
   let top: Hit<T> | undefined;
@@ -20,12 +22,15 @@ function best<T extends Unit>(units: T[], t: Prepared, o: { loose: boolean; excl
   for (const u of units) {
     const full = t.joined.lastIndexOf(` ${u.norm} `);
     if (full >= 0) take({ unit: u, score: FULL, pos: full, end: full + u.norm.length + 1 });
-    const names = [u.core, ...(o.aliases?.(u) ?? [])].filter((n) => n.length >= 2 && !/^\d+$/.test(n));
-    for (const name of names) {
-      const flat = name.replace(/ /g, "");
+    // Tên không xuất hiện (kể cả viết liền) thì bỏ qua ngay — hầu hết phường dừng ở đây
+    const aliases = o.aliases?.(u) ?? [];
+    for (let n = -1; n < aliases.length; n++) {
+      const name = n < 0 ? u.core : aliases[n];
+      if (name.length < 2 || (n < 0 && !Number.isNaN(Number(name)))) continue;
+      const flat = n < 0 ? u.flat : name.replace(/ /g, "");
       for (let i = t.segments.length - 1; i >= 0; i--) {
         const s = t.segments[i];
-        if (s === name || s.replace(/ /g, "") === flat) {
+        if (t.flats[i] === flat) {
           take({ unit: u, score: SEGMENT, pos: t.starts[i], end: t.starts[i] + s.length });
           break;
         }
@@ -33,7 +38,9 @@ function best<T extends Unit>(units: T[], t: Prepared, o: { loose: boolean; excl
       // Tên nhiều chữ nằm giữa câu ("123 Lê Lợi Bến Thành Hồ Chí Minh")
       if (o.loose && name.includes(" ") && name.length >= 5) {
         const at = t.joined.lastIndexOf(` ${name} `);
-        if (at >= 0) take({ unit: u, score: LOOSE, pos: at, end: at + name.length + 1 });
+        // Đường Điện Biên Phủ không phải tỉnh Điện Biên
+        if (name === "dien bien" && t.joined.startsWith(" phu ", at + name.length + 1)) continue;
+        if (at >= 0 && (o.aliases || !STREET.test(t.joined.slice(0, at)))) take({ unit: u, score: LOOSE, pos: at, end: at + name.length + 1 });
       }
     }
   }
@@ -50,12 +57,26 @@ function provinceByWard(admin: Admin, t: Prepared) {
   return found.size === 1 ? [...found][0] : undefined;
 }
 
-export type Detected = { kind: AddressKind; province?: Province; district?: District; ward?: Ward; districtScore: number };
+// Không thấy tên tỉnh: thành phố thuộc tỉnh đứng đầu một đoạn hoặc ngay sau số phường ("Phường 2, Đà Lạt") → tỉnh của nó (địa chỉ cũ).
+// Chỉ là đoán (guess): ô địa chỉ không dùng khi đang gõ. Bỏ Điện Biên Phủ vì hầu hết là tên đường
+function provinceByCity(admin: Admin, t: Prepared) {
+  const found = new Set<Province>();
+  for (const p of admin.provinces)
+    for (const d of p.districts) {
+      if (!d.norm.startsWith("thanh pho ") || d.core === "dien bien phu") continue;
+      const at = d.core.includes(" ") ? t.joined.lastIndexOf(` ${d.core} `) : -1;
+      if (t.joined.includes(` ${d.norm} `) || (at > 0 && /(?:,|phuong \d+)$/.test(t.joined.slice(0, at)))) found.add(p);
+    }
+  return found.size === 1 ? [...found][0] : undefined;
+}
+
+export type Detected = { kind: AddressKind; province?: Province; district?: District; ward?: Ward; districtScore: number; guess?: boolean };
 
 export function detectIn(admin: Admin, text: string): Detected {
   const t = prepare(text);
   const ph = best(admin.provinces, t, { loose: true, aliases: provinceAliases });
-  const province = ph?.unit ?? provinceByWard(admin, t);
+  const sure = ph?.unit ?? provinceByWard(admin, t);
+  const province = sure ?? provinceByCity(admin, t);
   if (!province) return { kind: admin.kind, districtScore: 0 };
   const exclude = span(ph);
   if (admin.kind === "new") return { kind: "new", province, ward: best(province.wards, t, { loose: true, exclude })?.unit, districtScore: 0 };
@@ -63,7 +84,7 @@ export function detectIn(admin: Admin, text: string): Detected {
   const wards = dh ? dh.unit.wards : province.wards;
   const wh = best(wards, t, { loose: !!dh, exclude });
   const district = dh?.unit ?? province.districts.find((d) => d.code === wh?.unit.district);
-  return { kind: "old", province, district, ward: wh?.unit, districtScore: dh?.score ?? 0 };
+  return { kind: "old", province, district, ward: wh?.unit, districtScore: dh?.score ?? 0, guess: !sure };
 }
 
 // Tự chọn bộ địa chỉ: có quận / huyện ghi rõ, hoặc chỉ bộ cũ nhận ra tỉnh (tỉnh đã sáp nhập: Bình Dương, Quảng Nam…) → địa chỉ cũ
@@ -75,6 +96,10 @@ export function detect(admins: Partial<Record<AddressKind, Admin>>, text: string
   if (o?.province && !n?.province) return o;
   return n ?? o;
 }
+
+// Nhận ra phường mới nhưng tên đó cũng là quận / huyện cũ và chữ không ghi rõ "Phường" ("88 Láng Hạ, Đống Đa, Hà Nội") → khách có thể đang ghi quận
+export const oldDistrict = (admins: Partial<Record<AddressKind, Admin>>, d: Detected, text: string) =>
+  d.kind === "new" && !!d.ward && !!admins.old && !prepare(text).joined.includes(` ${d.ward.norm} `) && detectIn(admins.old, text).district?.core === d.ward.core;
 
 export const areaOf = (d: Detected): Partial<AddressArea> => ({ kind: d.kind, province: d.province?.code, district: d.district?.code, ward: d.ward?.code });
 
@@ -95,13 +120,13 @@ export function compose(admin: Admin | undefined, text: string, area: Partial<Ad
 const PREFIX = new Set(["phuong", "p", "f", "ph", "quan", "q", "huyen", "h", "xa", "x", "tinh", "tp", "tx", "tt", "thanh pho", "thi xa", "thi tran", "dac khu"]);
 const numeric = (s: string) => /^\d+$/.test(s);
 
-// Bỏ tên phường / quận / tỉnh đã chọn khỏi chữ (có hay không có dấu phẩy: "45 Tân Lập Đông Hòa Hồ Chí Minh" → "45 Tân Lập"), giữ số nhà, tên đường.
-// Tên đứng ngay sau số nhà trong cùng một đoạn ("45 Tân Lập", không có "Phường") là tên đường → giữ
-export function stripUnits(admin: Admin | undefined, text: string, area: Partial<AddressArea>) {
-  if (!admin) return text;
+type Token = { start: number; end: number; seg: number; gone: boolean };
+
+// Các từ của chữ gốc kèm vị trí; gone = thuộc tên phường / quận / tỉnh đã chọn
+function unitTokens(admin: Admin, text: string, area: Partial<AddressArea>): Token[] {
   const { province, district, ward } = unitsOf(admin, area);
   const units = [ward, district, province].filter((u): u is Unit => !!u);
-  if (!units.length) return text;
+  if (!units.length) return [];
   let seg = 0;
   let prev = 0;
   const tokens = [...text.matchAll(/[^\s,;|]+/g)].map((m) => {
@@ -135,7 +160,7 @@ export function stripUnits(admin: Admin | undefined, text: string, area: Partial
       }
       const to = at + name.split(" ").length;
       const before = list[from - 1];
-      if (from === at && name !== u.norm && before && /\d/.test(before.w) && tokens[before.tok].seg === tokens[list[at].tok].seg) continue;
+      if (from === at && name !== u.norm && before && !used.has(from - 1) && /\d|^(?:duong|pho|cho|cau|hem|ngo)$/.test(before.w) && tokens[before.tok].seg === tokens[list[at].tok].seg) continue;
       const toks = new Set(list.slice(from, to).map((x) => x.tok));
       // Chỉ bỏ cả token (không cắt đôi "Q3", "TP.HCM")
       if (list.some((x, k) => toks.has(x.tok) && (k < from || k >= to))) continue;
@@ -144,6 +169,26 @@ export function stripUnits(admin: Admin | undefined, text: string, area: Partial
       break;
     }
   }
+  return tokens;
+}
+
+// Tin nhắn có địa chỉ: cắt ngay sau tên phường / quận / tỉnh cuối cùng ("…, Đà Lạt nha shop" → "…, Đà Lạt" + "nha shop"); không nhận ra → undefined.
+// Viết ngược ("TP.HCM, Quận 1, 12 Lê Lợi") thì giữ cả câu
+export function cutAfterUnits(admins: Partial<Record<AddressKind, Admin>>, text: string) {
+  const d = detect(admins, text);
+  const admin = d?.province && admins[d.kind];
+  const gone = admin ? unitTokens(admin, text, areaOf(d)).filter((t) => t.gone) : [];
+  if (!gone.length) return undefined;
+  const end = gone[gone.length - 1].end;
+  if (!/[\p{L}\d]/u.test(text.slice(0, gone[0].start)) && /^[\s,]*\d/.test(text.slice(end))) return { address: text, rest: "" };
+  return { address: text.slice(0, end), rest: text.slice(end) };
+}
+
+// Bỏ tên phường / quận / tỉnh đã chọn khỏi chữ (có hay không có dấu phẩy: "45 Tân Lập Đông Hòa Hồ Chí Minh" → "45 Tân Lập"), giữ số nhà, tên đường.
+// Tên đứng ngay sau số nhà trong cùng một đoạn ("45 Tân Lập", không có "Phường") là tên đường → giữ
+export function stripUnits(admin: Admin | undefined, text: string, area: Partial<AddressArea>) {
+  const tokens = admin ? unitTokens(admin, text, area) : [];
+  if (!tokens.some((t) => t.gone)) return text;
   let out = "";
   let last = 0;
   for (const t of tokens)

@@ -72,11 +72,13 @@ export function availableMap(map: MaterialMap, held: Map<string, number>): Mater
   return new Map([...map].map(([id, m]) => [id, { ...m, stock: m.stock - (held.get(id) ?? 0) }]));
 }
 
-export const shortages = (needs: Map<string, number>, map: MaterialMap) => [...needs].map(([id, need]) => ({ m: map.get(id)!, need })).filter(({ m, need }) => m && m.stock < need);
+// Không cần thêm (need = 0, vd cây có sẵn lấy hết) thì không thiếu, kể cả khi tồn đang âm vì đơn khác
+export const shortages = (needs: Map<string, number>, map: MaterialMap) => [...needs].map(([id, need]) => ({ m: map.get(id)!, need })).filter(({ m, need }) => m && need > 0 && m.stock < need);
 
 // Số cây làm được với số tồn hiện có (nguyên liệu hạn chế nhất); không cần nguyên liệu theo dõi tồn thì không giới hạn
 export function maxJars(needs: Map<string, number>, map: MaterialMap) {
   let n = Infinity;
   for (const [id, need] of needs) if (need > 0 && map.get(id)?.tracked !== false) n = Math.min(n, Math.floor((map.get(id)?.stock ?? 0) / need));
-  return n;
+  // Tồn âm (đơn khác đã lấy hết): 0 cây, không phải số âm
+  return Math.max(0, n);
 }

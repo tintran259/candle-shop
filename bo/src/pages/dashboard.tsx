@@ -21,6 +21,7 @@ import { dashboardRanges, dashboardSince, dashboardStats } from "@/lib/dashboard
 import { useOrdersVersion } from "@/hooks/orders-store";
 import { api } from "@/lib/api";
 import { REMOTE } from "@/lib/data-mode";
+import { realOrders } from "@/lib/orders/labels";
 import type { Order } from "@/lib/orders/types";
 import { useServerPage } from "@/lib/use-server-page";
 import { useTitle } from "@/lib/use-title";
@@ -50,7 +51,7 @@ export function DashboardPage() {
     REMOTE ? [version] : [orders],
   );
   const stats = useMemo(
-    () => data && dashboardStats(data.orders, products, categoryLabel, days, undefined, (o) => orderCost(o, source).cost, data.firstDays),
+    () => data && dashboardStats(realOrders(data.orders), products, categoryLabel, days, undefined, (o) => orderCost(o, source).cost, data.firstDays),
     [data, products, categoryLabel, days, source],
   );
   const schedule = useMemo(() => workshopSchedule(orders, settings.dailyCapacity), [orders, settings.dailyCapacity]);

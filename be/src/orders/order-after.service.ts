@@ -8,6 +8,8 @@ import { addEvent, itemDto, orderDto, rowId, stamp } from './orders.map.js';
 import { OrdersService } from './orders.service.js';
 import { keepReady, returnReady } from './ready-stock.js';
 import { assertAvailable, hasConsumed, restoreOrder } from './order-stock.js';
+import { assertProductsExist } from './order-usage.js';
+import { resaleOnly, restoreResale } from './resale.js';
 
 const CAN_CANCEL = ['pending', 'paid', 'producing', 'ready', 'returned'];
 const OUTCOME = { returned: 'Chưa làm: hoàn nguyên liệu đã trừ về Kho', stocked: 'Đã làm: giữ lại nến để bán', consumed: 'Làm dở / hỏng: không hoàn nguyên liệu' };
@@ -24,12 +26,17 @@ export class OrderAfterService {
       const o = await this.orders.load(tx, id);
       if (!CAN_CANCEL.includes(o.status)) throw new BadRequestException('Chỉ hủy được trước khi giao, hoặc sau khi hàng đã hoàn về shop.');
       const crafted = o.items.some((i) => i.custom);
-      const finished = o.status === 'ready' || (o.status === 'returned' && o.returnCondition === 'good');
-      const ask = o.status === 'producing' && (crafted || (await hasConsumed(tx, o.code)));
-      const outcome = finished ? 'stocked' : ask ? dto.outcome : undefined;
+      // Đơn chỉ có nguyên liệu bán lại: không hỏi đã làm chưa, hoàn hết về Kho (trừ hàng hoàn về bị hỏng)
+      const resale = resaleOnly(o.items);
+      const finished = !resale && (o.status === 'ready' || (o.status === 'returned' && o.returnCondition === 'good'));
+      const ask = !resale && o.status === 'producing' && (crafted || (await hasConsumed(tx, o.code)));
+      const back = resale && (['producing', 'ready'].includes(o.status) || (o.status === 'returned' && o.returnCondition === 'good'));
+      const outcome = finished ? 'stocked' : back ? 'returned' : ask ? dto.outcome : undefined;
       if (ask && !outcome) throw new BadRequestException('Chọn đã làm hay chưa để xử lý Kho.');
       if (ask && outcome !== 'returned' && outcome !== 'stocked' && (crafted || outcome !== 'consumed'))
-        throw new BadRequestException(crafted ? 'Đơn có nến theo yêu cầu: chọn hoàn nguyên liệu hoặc chuyển sang Sản phẩm hủy đơn.' : 'Đơn toàn nến có sẵn: chọn hoàn nguyên liệu, giữ lại nến hoặc không hoàn.');
+        throw new BadRequestException(
+          crafted ? 'Đơn có nến theo yêu cầu: chọn hoàn nguyên liệu hoặc chuyển sang Sản phẩm hủy đơn.' : 'Đơn toàn nến có sẵn: chọn hoàn nguyên liệu, giữ lại nến hoặc không hoàn.',
+        );
       const paid = paidAmount(o);
       if (paid > 0 && !dto.fault) throw new BadRequestException('Chọn lỗi do ai để tính tiền hoàn.');
       const fault = paid > 0 ? dto.fault : undefined;
@@ -38,6 +45,8 @@ export class OrderAfterService {
 
       const restored = outcome === 'returned' ? await restoreOrder(tx, o.code, by) : 0;
       if (outcome === 'returned') await returnReady(tx, id);
+      // Nến đã làm / làm hỏng: phần nguyên liệu bán lại trong đơn vẫn còn, hoàn riêng phần đó
+      const goods = outcome === 'stocked' || outcome === 'consumed' ? await restoreResale(tx, o, by) : { count: 0, cost: 0 };
       const kept = outcome === 'stocked' ? await keepReady(tx, o.items) : 0;
       let stocked = 0;
       if (outcome === 'stocked') {
@@ -74,11 +83,20 @@ export class OrderAfterService {
       const refundDue = fault ? (dto.refund ?? refundFor(o, fault)) : 0;
       await tx.order.update({
         where: { id },
-        data: { status: 'cancelled', cancelReason: reason, cancelOutcome: outcome ?? null, cancelFault: fault ?? null, refundDue: refundDue || null, updatedAt: new Date() },
+        data: {
+          status: 'cancelled',
+          cancelReason: reason,
+          cancelOutcome: outcome ?? null,
+          cancelFault: fault ?? null,
+          refundDue: refundDue || null,
+          // Giá vốn mất của đơn làm hỏng không gồm phần đã hoàn
+          ...(goods.cost && o.materialCost !== null && { materialCost: Math.max(0, o.materialCost - goods.cost) }),
+          updatedAt: new Date(),
+        },
       });
-      const note = [reason, outcome && OUTCOME[outcome], fault && FAULT[fault]].filter(Boolean).join(' · ');
+      const note = [reason, outcome && (resale ? 'Hoàn nguyên liệu về Kho' : OUTCOME[outcome]), goods.count && 'Nguyên liệu bán lại hoàn về Kho', fault && FAULT[fault]].filter(Boolean).join(' · ');
       await addEvent(tx, id, { status: 'cancelled', note, by });
-      return { order: orderDto(await this.orders.load(tx, id)), restored, stocked, kept };
+      return { order: orderDto(await this.orders.load(tx, id)), restored: restored + goods.count, stocked, kept };
     });
   }
 
@@ -170,6 +188,10 @@ export class OrderAfterService {
         });
         if (!items.length) throw new BadRequestException('Chọn ít nhất một cây để gửi bù.');
         if (!dto.readyDate) throw new BadRequestException('Chọn ngày làm xong của đơn gửi bù.');
+        await assertProductsExist(
+          tx,
+          items.map((x) => x.row),
+        );
         await assertAvailable(
           tx,
           items.map((x) => ({ productId: x.row.productId, recipe: x.row.recipe, quantity: x.quantity })),
@@ -215,6 +237,7 @@ export class OrderAfterService {
                   custom: row.custom,
                   craft: row.craft ?? undefined,
                   recipe: row.recipe ?? undefined,
+                  unit: row.unit,
                 })),
               },
             },

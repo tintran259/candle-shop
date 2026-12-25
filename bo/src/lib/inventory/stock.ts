@@ -1,6 +1,7 @@
 // Tiện ích kho: mức tồn, sản phẩm nào đang dùng nguyên liệu nào
 import type { Material, MaterialCategory, MovementType } from "@/lib/inventory/types";
 import type { Product } from "@/lib/products/types";
+import type { Unit } from "@/lib/units";
 
 export const categoryLabels: Record<MaterialCategory, string> = {
   vessel: "Hũ & nắp",
@@ -63,6 +64,12 @@ export function materialUsage(products: Product[], materials: Material[]) {
 }
 
 // Hũ trong Kho: các loại hũ và mã hũ của từng loại, xếp theo dung tích
+// Đơn vị thường dùng của loại nguyên liệu — tự chọn khi thêm mới
+export const categoryUnit = (c: MaterialCategory): Unit => (c === "wax" ? "g" : c === "fragrance" ? "ml" : "pcs");
+
+// Nguyên liệu trong công thức cũ không còn trong Kho (tên đã mất theo, chỉ còn mã)
+export const goneMaterial = (id: string) => `Đã xóa khỏi Kho (${id})`;
+
 export const jarTypes = (materials: Material[]) => [...new Set(materials.map((m) => m.jarType?.trim()).filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b, "vi"));
 // Bản lưu trước khi hũ có loại hũ, dung tích: "Hũ gốm trụ 150ml" → loại "Hũ gốm trụ", 150ml. Nắp chỉ lấy dung tích
 export function guessJar(name: string): Pick<Material, "jarType" | "capacity"> {

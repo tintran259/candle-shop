@@ -12,13 +12,14 @@ import { RecipeField } from "@/components/products/recipe-field";
 import { DrawerFormSkeleton } from "@/components/skeletons";
 import type { InventoryApi } from "@/hooks/use-inventory";
 import { useSaving } from "@/hooks/use-saving";
+import { useAskLeave } from "@/hooks/use-unsaved";
 import { roundQty, unitLabel } from "@/lib/units";
 import { uploadImages } from "@/lib/image";
 import { uniqueId } from "@/lib/slug";
 import type { Unit } from "@/lib/units";
 import { lotPreview, lotTotal, purchaseCost, purchaseFrom, purchaseUnits, unitPrice, type LotPrice, type Purchase } from "@/lib/costs";
-import { batchError, batchPlan, batchTotal, isMade, madeFrom, madeWith, type BatchPrice } from "@/lib/inventory/production";
-import { DEFAULT_LOW_STOCK, toMap, type Usage } from "@/lib/inventory/stock";
+import { batchError, batchPlan, batchTotal, isMade, madeFrom, type BatchPrice } from "@/lib/inventory/production";
+import { categoryUnit, DEFAULT_LOW_STOCK, toMap, type Usage } from "@/lib/inventory/stock";
 import type { Material, MaterialCategory } from "@/lib/inventory/types";
 import type { RecipeLine } from "@/lib/products/types";
 
@@ -69,6 +70,8 @@ export function MaterialDrawer({ open, material, usage, api, onClose }: Props) {
   const category = Form.useWatch("category", form);
   // Tên tự điền gần nhất từ loại hũ + dung tích — admin đã sửa tên thì không ghi đè
   const autoName = useRef(material?.jarType && material.capacity ? `${material.jarType} ${material.capacity}ml` : "");
+  // Đã tự chọn đơn vị thì đổi Loại không đổi đơn vị theo nữa (setFieldValue cũng tính là đã chạm nên không dùng isFieldTouched)
+  const unitPicked = useRef(false);
   const openingStock = Form.useWatch("stock", form);
   const opening = Form.useWatch("opening", form) as LotPrice | undefined;
   const buy = Form.useWatch("buy", form) as Purchase | undefined;
@@ -84,7 +87,6 @@ export function MaterialDrawer({ open, material, usage, api, onClose }: Props) {
   const makeUnit = makeTotal !== undefined && makeCount ? unitPrice(makeTotal, makeCount) : undefined;
   // Công thức không được chọn chính nó và thứ đang làm từ nó (tránh vòng)
   const exclude = material ? api.materials.filter((m) => m.id === material.id || madeFrom(map, m.id, material.id)).map((m) => m.id) : [];
-  const usedToMake = material ? madeWith(api.materials, material.id) : [];
 
   // Tạo mới dạng sản xuất: đủ nguyên liệu, có giá mới tạo được. 0 = chỉ lưu công thức, sản xuất sau
   const makeRule: FormRule = ({ getFieldValue }) => ({
@@ -97,10 +99,11 @@ export function MaterialDrawer({ open, material, usage, api, onClose }: Props) {
   // Phiếu kho gõ dở trong thẻ tồn: Lưu thông tin không ghi phiếu đó, đóng drawer thì mất
   const [pending, setPending] = useState(false);
   const { saving, run } = useSaving();
+  const askLeave = useAskLeave();
 
   const close = () => {
     if (saving) return;
-    if (!pending) return onClose();
+    if (!pending) return askLeave(form.isFieldsTouched(), onClose);
     modal.confirm({
       title: "Bỏ phiếu kho chưa ghi nhận?",
       content: "Đã nhập số lượng nhưng chưa bấm Ghi nhận — số tồn chưa đổi.",
@@ -175,8 +178,7 @@ export function MaterialDrawer({ open, material, usage, api, onClose }: Props) {
             material && (
               <MaterialRemove
                 material={material}
-                usageCount={usage.length}
-                usedToMake={usedToMake}
+                usage={usage}
                 onConfirm={async () => {
                   if (await run(() => api.removeMaterial(material.id), `Đã xóa ${material.name}`)) onClose();
                 }}
@@ -225,10 +227,15 @@ export function MaterialDrawer({ open, material, usage, api, onClose }: Props) {
               salePrice: material?.salePrice ?? null,
             }}
             onValuesChange={(changed: Partial<Values>) => {
+              // Nguyên liệu mới: chọn Loại thì tự chọn đơn vị thường dùng (sáp: gram, tinh dầu: mililít), trừ khi đã tự chọn đơn vị
+              const auto = !material && changed.category && !unitPicked.current ? categoryUnit(changed.category) : undefined;
+              if (auto) form.setFieldValue("unit", auto);
+              if (changed.unit) unitPicked.current = true;
+              const nextUnit = changed.unit ?? auto;
               // Đổi đơn vị khi tạo mới thì gợi ý lại ngưỡng sắp hết
-              if (!material && changed.unit) form.setFieldValue("lowStock", DEFAULT_LOW_STOCK[changed.unit]);
+              if (!material && nextUnit) form.setFieldValue("lowStock", DEFAULT_LOW_STOCK[nextUnit]);
               // Đơn vị lúc mua đi theo đơn vị Kho (g → kg, ml → lít)
-              if (changed.unit) form.setFieldValue("buy", { ...form.getFieldValue("buy"), unit: purchaseUnits[changed.unit][0].value });
+              if (nextUnit) form.setFieldValue("buy", { ...form.getFieldValue("buy"), unit: purchaseUnits[nextUnit][0].value });
               // Ô tiền đang báo lỗi thì đổi tồn ban đầu kiểm tra lại ngay — chưa báo thì chờ tới lúc bấm Thêm vào kho
               if (("stock" in changed || "opening" in changed) && form.getFieldError("opening").length) void form.validateFields(["opening"]).catch(() => undefined);
               // Hũ: điền sẵn tên theo loại hũ + dung tích ("Hũ thạch cao 150ml") khi tên còn trống hoặc đang là tên tự điền

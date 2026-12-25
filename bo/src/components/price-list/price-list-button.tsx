@@ -11,19 +11,9 @@ import { formatMoney } from "@/lib/format";
 import { categoryLabels } from "@/lib/inventory/stock";
 import { materialCategories, type MaterialCategory } from "@/lib/inventory/types";
 import { buildPriceList, DEFAULT_PHONE, instagramHandle, wholesaleOf, type PriceListOptions } from "@/lib/price-list";
+import { loadPriceListOptions, PRICE_LIST_DEFAULTS, rememberPriceListOptions } from "@/lib/price-list-options";
 import { ChipGroup, PercentPresets, SectionToggle } from "./price-list-fields";
 import { DiscountRiskAlert, MaterialRiskAlert } from "./price-list-risk";
-
-// Nhớ lựa chọn lần xuất trước trên trình duyệt này (tiện, không cần lưu DB). Đọc / ghi lỗi (chế độ riêng tư) thì dùng mặc định
-const KEY = "bo-price-list-options";
-const DEFAULTS: PriceListOptions = { title: "Bảng giá sỉ", discount: 20, products: true, materials: false, markup: 30, categories: ["wax", "vessel", "fragrance", "wick"], note: "" };
-const load = (): PriceListOptions => {
-  try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
-  } catch {
-    return DEFAULTS;
-  }
-};
 
 // Nút "Xuất bảng giá" + hộp chọn (docs/pages/price-list.md): ba khối Giá sỉ / Nội dung / Trình bày, chân hộp tóm tắt số dòng cạnh nút Tải PDF
 export function PriceListButton() {
@@ -46,26 +36,25 @@ export function PriceListButton() {
     return materialCategories.filter((c) => m.get(c)).map((c) => ({ value: c, label: categoryLabels[c], count: m.get(c)! }));
   }, [materials]);
   const active = products.filter((p) => p.status === "active");
-  const options = { ...DEFAULTS, ...values };
-  const sections = useMemo(() => (values ? buildPriceList({ ...DEFAULTS, ...values }, { products, categories, concepts, materials }) : []), [values, products, categories, concepts, materials]);
+  const options = { ...PRICE_LIST_DEFAULTS, ...values };
+  const sections = useMemo(
+    () => (values ? buildPriceList({ ...PRICE_LIST_DEFAULTS, ...values }, { products, categories, concepts, materials }) : []),
+    [values, products, categories, concepts, materials],
+  );
   const rows = sections.reduce((n, s) => n + s.rows.length, 0);
   // Ví dụ trên một giá thật (sản phẩm đầu tiên đang bán), không có thì 100.000 ₫
   const sample = active[0]?.price ?? 100_000;
 
   const exportPdf = async () => {
-    const v = { ...DEFAULTS, ...(await form.validateFields()) };
+    const v = { ...PRICE_LIST_DEFAULTS, ...(await form.validateFields()) };
     const list = buildPriceList(v, { products, categories, concepts, materials });
     if (!list.length) return message.warning("Chưa có dòng nào để xuất — bật sản phẩm hoặc chọn nhóm nguyên liệu có giá.");
-    try {
-      localStorage.setItem(KEY, JSON.stringify(v));
-    } catch {
-      /* trình duyệt chặn lưu: lần sau dùng mặc định */
-    }
+    rememberPriceListOptions(v);
     setBusy(true);
     try {
       const { downloadPriceList } = await import("./price-list-export");
       await downloadPriceList({
-        title: v.title.trim() || DEFAULTS.title,
+        title: v.title.trim() || PRICE_LIST_DEFAULTS.title,
         date: dayjs().format("DD/MM/YYYY"),
         discount: v.discount,
         note: v.note?.trim() || undefined,
@@ -119,7 +108,7 @@ export function PriceListButton() {
           </div>
         }
       >
-        <Form form={form} layout="vertical" initialValues={load()} requiredMark={false} className="pl-form">
+        <Form form={form} layout="vertical" initialValues={loadPriceListOptions()} requiredMark={false} className="pl-form">
           <section className="pl-block" aria-labelledby="pl-price">
             <h3 id="pl-price" className="pl-block-title">
               Giá sỉ

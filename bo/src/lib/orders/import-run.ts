@@ -10,7 +10,7 @@ import { refreshStores } from "@/lib/local-store";
 import { buildOrder, type DraftLine } from "@/lib/orders/create";
 import { applyEdit, type EditOrderInput } from "@/lib/orders/edit";
 import { stepsTo, type ImportOrder } from "@/lib/orders/import";
-import { createBody, editBody } from "@/lib/orders/remote";
+import { createBody, editBody } from "@/lib/orders/payload";
 import type { Order, OrderStatus } from "@/lib/orders/types";
 import type { Product } from "@/lib/products/types";
 import type { ShopSettings } from "@/lib/settings/types";

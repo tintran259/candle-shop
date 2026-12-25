@@ -1,4 +1,4 @@
-// Bố cục ở 360 / 820 / 1126 / 1400px: trang không cuộn ngang, nút và số tiền không bị cắt (docs/pages/common.md#màn-hẹp)
+// Bố cục ở 360 / 390 / 768 / 820 / 1024 / 1126 / 1400px: trang không cuộn ngang, nút và số tiền không bị cắt (docs/pages/common.md#màn-hẹp)
 import type { Page } from "@playwright/test";
 import { expect, test } from "./support/harness.mjs";
 
@@ -109,4 +109,65 @@ test("360px: Cẩm nang dạng thẻ, nút trong Chi tiết đơn và loại phi
   const labels = page.locator(".ant-drawer-open .seg-tight .ant-segmented-item-label");
   await expect(labels).toHaveText(["Nhập thêm", "Sản xuất", "Xuất kho", "Kiểm kê"]);
   for (const l of await labels.all()) expect(await l.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
+
+const PAGES = [
+  "/",
+  "/orders",
+  "/customers",
+  "/products",
+  "/discounts",
+  "/inventory",
+  "/inventory/movements",
+  "/posts",
+  "/deliveries",
+  "/cancelled-products",
+  "/suppliers",
+  "/scents",
+  "/messages",
+  "/settings",
+];
+for (const width of [768, 820, 1024])
+  test(`${width}px (máy tính bảng): menu tự thu gọn, không trang nào tràn ngang, bảng không phải vuốt, tên trang một dòng`, async ({ page, t }) => {
+    await open(page, t, width, "/");
+    for (const path of PAGES) {
+      await page.goto(path);
+      await expect(page.locator(".app-content h3").first()).toBeVisible();
+      expect(await page.evaluate(() => window.innerWidth)).toBe(width);
+      expect((await page.locator(".app-sider").boundingBox())!.width, path).toBeLessThanOrEqual(80);
+      await noPageScroll(page);
+      // Bảng có dữ liệu mẫu: chờ hiện dòng rồi mới đo
+      if (["/orders", "/customers", "/discounts", "/inventory", "/posts"].includes(path)) await expect(page.locator(".ant-table-row").first()).toBeVisible();
+      const over = await page.locator(".ant-table-content").evaluateAll((els) => els.map((el) => el.scrollWidth - el.clientWidth));
+      for (const o of over) expect.soft(o, `bảng ở ${path}`).toBeLessThanOrEqual(1);
+      expect((await page.locator(".header-title").boundingBox())!.height, path).toBeLessThan(30);
+    }
+    // Bấm Mở menu thì menu mở đủ chữ
+    await page.getByRole("button", { name: "Mở menu" }).click();
+    await expect.poll(async () => (await page.locator(".app-sider").boundingBox())!.width).toBe(256);
+  });
+
+for (const width of [390, 768, 820, 900, 1024, 1280])
+  test(`${width}px: Cài đặt — ô tên phương thức giao đủ rộng để đọc`, async ({ page, t }) => {
+    await open(page, t, width, "/settings");
+    const name = page.getByLabel("Tên phương thức").first();
+    await expect(name).toBeVisible();
+    expect((await name.boundingBox())!.width).toBeGreaterThanOrEqual(180);
+    await noPageScroll(page);
+  });
+
+test("768px: Phiếu kho nhiều trang — phân trang nằm trong khung; số tiền ở Tổng quan không tràn thẻ", async ({ page, t }) => {
+  await open(page, t, 768, "/inventory/movements");
+  const movements = Array.from({ length: 232 }, (_, i) => ({ id: `m${i}`, materialId: "bot", type: "order", change: -1, after: 1, note: "Đơn SC1", orderCode: "SC1", by: "x", at: now }));
+  await page.addInitScript((v) => localStorage.setItem("bo-inventory-v2", v), JSON.stringify({ ...inventory, movements }));
+  await page.reload();
+  const pager = page.locator(".ant-pagination");
+  await expect(pager).toBeVisible();
+  for (const li of await pager.locator("> li:visible").all()) await inside(page, li);
+  await noPageScroll(page);
+  // Phiếu trừ theo đơn chỉ ghi mã đơn một lần
+  await expect(page.getByRole("listitem").filter({ hasText: "Đơn SC1" }).first().getByText("Đơn SC1")).toHaveCount(1);
+  await page.goto("/");
+  await expect(page.locator(".kpi-value").first()).toBeVisible();
+  for (const v of await page.locator(".kpi-value").all()) expect(await v.evaluate((el) => el.getBoundingClientRect().right <= el.closest(".ant-card")!.getBoundingClientRect().right)).toBe(true);
 });

@@ -1,8 +1,11 @@
 import { EnvironmentOutlined } from "@ant-design/icons";
 import { Flex, Grid, Table, Tag, Typography, type TablePaginationConfig, type TableProps } from "antd";
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import dayjs from "dayjs";
-import { ItemStack, PaymentTag, ReadyDate, StatusTag } from "@/components/orders/order-view";
+import { useCompactTable } from "@/components/compact-columns";
+import { RowStep } from "@/components/orders/bulk-steps";
+import { ItemStack, PaymentTag, ReadyDate, StatusTag, WholesaleTag } from "@/components/orders/order-view";
+import { useQuickSteps } from "@/hooks/use-quick-steps";
 import { formatMoney } from "@/lib/format";
 import { deadline, planLabel, itemCount, providerLabels } from "@/lib/orders/labels";
 import { itemsText } from "@/lib/orders/shipping";
@@ -10,7 +13,7 @@ import type { Order } from "@/lib/orders/types";
 
 type Props = { items: Order[]; onOpen: (id: string) => void; pagination: TablePaginationConfig; selected: string[]; onSelect: (ids: string[]) => void };
 
-// Mã đơn kèm nhãn Gửi bù / Khiếu nại
+// Mã đơn kèm nhãn Gửi bù / Đơn thử / Khiếu nại
 function CodeCell({ order: o, onOpen }: { order: Order; onOpen: (id: string) => void }) {
   return (
     <Flex gap={6} align="center" wrap>
@@ -22,6 +25,8 @@ function CodeCell({ order: o, onOpen }: { order: Order; onOpen: (id: string) => 
           Gửi bù
         </Tag>
       )}
+      <WholesaleTag order={o} />
+      {o.isTest && <Tag style={{ marginInlineEnd: 0 }}>Đơn thử</Tag>}
       {!!o.complaints?.length && (
         <Tag color="volcano" style={{ marginInlineEnd: 0 }}>
           Khiếu nại
@@ -31,8 +36,8 @@ function CodeCell({ order: o, onOpen }: { order: Order; onOpen: (id: string) => 
   );
 }
 
-// Điện thoại: mỗi đơn một thẻ gọn — mã + tổng tiền, khách, sản phẩm, địa chỉ giao, trạng thái + thanh toán + hạn làm (styles/orders-list.css)
-const compactColumns = (onOpen: (id: string) => void): TableProps<Order>["columns"] => [
+// Điện thoại, máy tính bảng: mỗi đơn một thẻ gọn — mã + tổng tiền, khách, sản phẩm, địa chỉ giao, trạng thái + thanh toán + hạn làm (styles/orders-list.css)
+const compactColumns = (onOpen: (id: string) => void, step: (o: Order) => ReactNode): TableProps<Order>["columns"] => [
   {
     title: "Đơn hàng",
     key: "compact",
@@ -80,16 +85,20 @@ const compactColumns = (onOpen: (id: string) => void): TableProps<Order>["column
               )}
             </Typography.Text>
           </Flex>
+          {step(o)}
         </Flex>
       );
     },
   },
 ];
 
-// Bảng đơn hàng — bấm cả dòng để mở chi tiết, ô chọn ở đầu dòng để in nhiều đơn (điện thoại: bỏ ô chọn, mỗi đơn một ô gọn)
+// Bảng đơn hàng — bấm cả dòng để mở chi tiết, ô chọn ở đầu dòng để in / chuyển bước nhiều đơn (tới 1024px: mỗi đơn một thẻ; điện thoại bỏ ô chọn)
 function OrderTableView({ items, onOpen, pagination, selected, onSelect }: Props) {
   const screens = Grid.useBreakpoint();
-  const compact = screens.sm === false;
+  const compact = useCompactTable();
+  const phone = screens.sm === false;
+  const { labels, run } = useQuickSteps(items);
+  const step = (o: Order) => (labels.has(o.id) ? <RowStep order={o} label={labels.get(o.id)} run={run} /> : null);
   const columns: TableProps<Order>["columns"] = [
     {
       title: "Mã đơn",
@@ -169,6 +178,7 @@ function OrderTableView({ items, onOpen, pagination, selected, onSelect }: Props
               {o.shipment.trackingCode ? `${o.shipment.carrier} · ${o.shipment.trackingCode}` : o.shipment.carrier}
             </Typography.Text>
           )}
+          {step(o)}
         </Flex>
       ),
     },
@@ -188,7 +198,7 @@ function OrderTableView({ items, onOpen, pagination, selected, onSelect }: Props
   return (
     <Table
       rowKey="id"
-      columns={compact ? compactColumns(onOpen) : columns}
+      columns={compact ? compactColumns(onOpen, step) : columns}
       showHeader={!compact}
       // Điện thoại: bề ngang cố định theo màn hình — tên / sản phẩm / địa chỉ dài rút gọn "…" thay vì kéo giãn thẻ ra ngoài
       tableLayout={compact ? "fixed" : undefined}
@@ -196,7 +206,7 @@ function OrderTableView({ items, onOpen, pagination, selected, onSelect }: Props
       pagination={pagination}
       scroll={compact ? undefined : { x: "max-content" }}
       rowSelection={
-        compact
+        phone
           ? undefined
           : {
               selectedRowKeys: selected,

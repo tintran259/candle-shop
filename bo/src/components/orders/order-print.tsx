@@ -5,7 +5,7 @@ import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { getSettings, useSettings } from "@/hooks/use-settings";
 import { formatMoney } from "@/lib/format";
-import { paidAmount, providerLabels, shippingName } from "@/lib/orders/labels";
+import { paidAmount, providerLabels, shippingName, itemLabel } from "@/lib/orders/labels";
 import { carrierName, codAmount, itemsSummary } from "@/lib/orders/shipping";
 import type { Order } from "@/lib/orders/types";
 import type { Sender } from "@/lib/settings/types";
@@ -92,7 +92,7 @@ function InvoicePage({ order: o, sender }: { order: Order; sender: Sender }) {
           {sender.address && <div>{sender.address}</div>}
         </div>
         <div className="invoice-title">
-          <div>PHIẾU ĐƠN HÀNG</div>
+          <div>{o.wholesale === undefined ? "PHIẾU ĐƠN HÀNG" : "PHIẾU ĐƠN SỈ"}</div>
           <strong>{o.code}</strong>
           <div>Đặt {dayjs(o.createdAt).format("HH:mm DD/MM/YYYY")}</div>
         </div>
@@ -128,7 +128,7 @@ function InvoicePage({ order: o, sender }: { order: Order; sender: Sender }) {
             <tr key={i.id}>
               <td>{k + 1}</td>
               <td>
-                {i.name}
+                {itemLabel(i)}
                 {i.custom && <div className="print-muted">{i.custom}</div>}
               </td>
               <td className="num">{i.quantity}</td>

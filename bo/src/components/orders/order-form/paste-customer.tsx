@@ -1,9 +1,9 @@
-import { CheckCircleFilled, MinusCircleOutlined, SnippetsOutlined } from "@ant-design/icons";
-import { Button, Input, Modal, Typography } from "antd";
-import { useEffect, useMemo, useState } from "react";
+import { CheckCircleFilled, ExclamationCircleFilled, MinusCircleOutlined, SnippetsOutlined } from "@ant-design/icons";
+import { Button, Input, Modal, Radio, Typography } from "antd";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { loadAdmin, type Admin, type AddressKind } from "@/lib/address/admin";
 import { channelLabels } from "@/lib/orders/create";
-import { parseCustomer, readClipboard, type PastedCustomer } from "@/lib/orders/paste";
+import { MAX_TEXT, parseCustomer, readClipboard, type PastedCustomer } from "@/lib/orders/paste";
 
 const ROWS: { key: keyof PastedCustomer; label: string }[] = [
   { key: "name", label: "Tên khách" },
@@ -11,14 +11,17 @@ const ROWS: { key: keyof PastedCustomer; label: string }[] = [
   { key: "email", label: "Email" },
   { key: "channel", label: "Khách đặt qua" },
   { key: "address", label: "Địa chỉ giao" },
+  { key: "note", label: "Ghi chú" },
 ];
 
 const PASTE_EXAMPLE = "VD:\nNgô Thanh Vy\n0944 889 900\n12 Lê Lợi, P. Bến Thành, TP.HCM";
 
-// Hộp "Dán & nhập tự động": dán tin nhắn của khách → xem trước tên, SĐT, email, kênh, địa chỉ nhận được → điền vào form (docs/pages/address.md#dán--nhập-tự-động)
+// Hộp "Dán & nhập tự động": dán tin nhắn của khách → xem trước từng ô (nhận ra / cần kiểm tra / chưa nhận ra) → điền vào form (docs/pages/address.md#dán--nhập-tự-động)
 export function PasteCustomer({ open, onClose, onApply, withChannel }: { open: boolean; onClose: () => void; onApply: (v: PastedCustomer) => void; withChannel: boolean }) {
   const [text, setText] = useState("");
   const [admins, setAdmins] = useState<Partial<Record<AddressKind, Admin>>>({});
+  // Số người dùng chọn khi tin có nhiều số
+  const [phone, setPhone] = useState<string>();
 
   useEffect(() => {
     if (!open) return;
@@ -33,16 +36,18 @@ export function PasteCustomer({ open, onClose, onApply, withChannel }: { open: b
     };
   }, [open]);
 
-  const found = useMemo(() => {
-    const v = parseCustomer(text, admins);
-    if (!withChannel) delete v.channel;
-    return v;
-  }, [text, admins, withChannel]);
+  // Ô chữ hiện ngay, phần đọc tin chạy sau với độ ưu tiên thấp → dán / gõ không khựng
+  const shownText = useDeferredValue(text);
+  const read = useMemo(() => parseCustomer(shownText, admins), [shownText, admins]);
+  const picked = phone && read.phones.includes(phone) ? phone : undefined;
+  const found: PastedCustomer = { ...read.values, ...(picked && { phone: picked }), ...(!withChannel && { channel: undefined }) };
+  const check = { ...read.check, ...(picked && { phone: undefined }) };
   const rows = ROWS.filter((r) => withChannel || r.key !== "channel");
   const count = rows.filter((r) => found[r.key]).length;
 
   const close = () => {
     setText("");
+    setPhone(undefined);
     onClose();
   };
 
@@ -53,7 +58,7 @@ export function PasteCustomer({ open, onClose, onApply, withChannel }: { open: b
       title="Dán & nhập tự động"
       okText={count ? `Điền ${count} ô vào form` : "Điền vào form"}
       cancelText="Hủy"
-      okButtonProps={{ disabled: !count }}
+      okButtonProps={{ disabled: !count || shownText !== text }}
       onOk={() => {
         onApply(found);
         close();
@@ -61,18 +66,29 @@ export function PasteCustomer({ open, onClose, onApply, withChannel }: { open: b
       destroyOnHidden
     >
       <Typography.Paragraph type="secondary" style={{ fontSize: 13, marginBottom: 8 }}>
-        Dán tin nhắn của khách (Zalo, Facebook…) — có nhãn “Tên:”, “SĐT:”, “Địa chỉ:” hay không đều được. Chỉ điền ô nhận ra được, ô khác giữ nguyên.
+        Dán tin nhắn của khách (Zalo, Facebook…) — có nhãn “Tên:”, “SĐT:”, “Địa chỉ:” hay không đều được. Chỉ điền ô nhận ra được, phần còn lại của tin vào Ghi chú.
       </Typography.Paragraph>
       <Input.TextArea autoFocus value={text} onChange={(e) => setText(e.target.value)} autoSize={{ minRows: 4, maxRows: 10 }} placeholder={PASTE_EXAMPLE} aria-label="Tin nhắn của khách" />
+      {text.length > MAX_TEXT && <Typography.Text type="warning">Tin quá dài, chỉ đọc {MAX_TEXT} ký tự đầu.</Typography.Text>}
       <dl className="paste-preview" aria-live="polite">
-        {rows.map((r) => {
-          const v = found[r.key];
+        {rows.map(({ key, label }) => {
+          const v = found[key];
+          const doubt = v ? check[key] : undefined;
           return (
-            <div key={r.key} className={v ? "is-found" : undefined}>
+            <div key={key} className={v ? `is-found${doubt ? " is-doubt" : ""}` : undefined}>
               <dt>
-                {v ? <CheckCircleFilled aria-hidden /> : <MinusCircleOutlined aria-hidden />} {r.label}
+                {doubt ? <ExclamationCircleFilled aria-hidden /> : v ? <CheckCircleFilled aria-hidden /> : <MinusCircleOutlined aria-hidden />} {label}
               </dt>
-              <dd>{v ? (r.key === "channel" ? channelLabels[v as keyof typeof channelLabels] : v) : "Chưa nhận ra"}</dd>
+              <dd>
+                {key === "phone" && read.phones.length > 1 ? (
+                  <Radio.Group aria-label="Chọn số nhận hàng" value={found.phone} onChange={(e) => setPhone(e.target.value)} options={read.phones.map((p) => ({ value: p, label: p }))} />
+                ) : key === "channel" && v ? (
+                  channelLabels[v as keyof typeof channelLabels]
+                ) : (
+                  v || (key === "note" ? "Không có" : "Chưa nhận ra")
+                )}
+                {doubt && <span className="paste-doubt">Cần kiểm tra: {doubt}</span>}
+              </dd>
             </div>
           );
         })}

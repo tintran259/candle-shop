@@ -434,6 +434,12 @@ model Order {
   // Giá vốn nguyên liệu chốt lúc Bắt đầu làm
   materialCost     Int?
 
+  // Đơn thử: không tính vào doanh thu, báo cáo, số liệu khách / sản phẩm (docs/pages/orders.md#đơn-thử)
+  isTest Boolean @default(false)
+
+  // Đơn sỉ: % chiết khấu so với giá lẻ, null = đơn lẻ (docs/pages/orders.md#đơn-sỉ)
+  wholesale Int?
+
   // Đơn gửi bù cho khiếu nại của đơn gốc
   replacementForId   String?
   replacementForCode String?
@@ -468,6 +474,8 @@ model OrderItem {
   recipe    Json?
   // Số cây lấy từ hàng có sẵn lúc Bắt đầu làm (Product.readyStock)
   fromStock Int     @default(0)
+  // Nguyên liệu bán lại (đơn sỉ): đơn vị bán "kg" | "100 ml" | "cái"; recipe = lượng trừ Kho cho 1 đơn vị. Dòng nến để trống
+  unit      String?
 }
 
 model Payment {
@@ -601,6 +609,7 @@ model Supplier {
   icon        String?
   link        String?
   phone       String?
+  address     String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }

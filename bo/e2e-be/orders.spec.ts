@@ -88,3 +88,19 @@ test("Trang Đơn hàng lọc ở BE: chỉ nhận một trang, tìm mã đơn k
   await page.getByRole("tab", { name: new RegExp(`Đã thanh toán · ${full.counts.paid}`) }).click();
   await expect.poll(() => calls.some((u) => u.includes("status=paid"))).toBe(true);
 });
+
+test("Danh sách đơn: nút Bắt đầu làm trên dòng ghi BE; gắn nhãn Đơn thử thì đơn rời số liệu Tổng quan", async ({ page, api }) => {
+  const order = await createOrder(page, api, "0909 565 656");
+  const before = await stocks(api);
+  await page.goto("/orders");
+  await page.getByRole("button", { name: `Bắt đầu làm — đơn ${order.code}` }).click();
+  await expect.poll(async () => (await api.get<Order>(`/admin/orders/${order.id}`)).status, { timeout: 20_000 }).toBe("producing");
+  const after = await stocks(api);
+  for (const [id, qty] of Object.entries(RECIPE)) expect(after[id], id).toBe(before[id] - qty);
+
+  const inReport = async () => (await api.get<{ orders: Order[] }>("/admin/orders/dashboard?since=2020-01-01")).orders.some((o) => o.id === order.id);
+  expect(await inReport()).toBe(true);
+  await page.goto(`/orders?order=${order.id}`);
+  await drawer(page).getByRole("switch", { name: "Đơn thử" }).click();
+  await expect.poll(inReport, { timeout: 20_000 }).toBe(false);
+});

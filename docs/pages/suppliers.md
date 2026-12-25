@@ -4,13 +4,14 @@ Bán hàng › **Nguồn sỉ** (`/suppliers`, thay mục Đánh giá trên menu
 
 ## Danh sách
 
-- Mỗi nguồn một thẻ: ảnh hoặc icon (không có thì chữ cái đầu của tên), tên, mô tả (2 dòng).
+- Mỗi nguồn một thẻ: ảnh hoặc icon (không có thì chữ cái đầu của tên), tên, mô tả (2 dòng), địa chỉ.
 - Nút liên lạc ngay trên thẻ:
   - **SĐT** — bấm để gọi (`tel:`).
   - **Zalo** — mở `zalo.me/<số>` (khi có SĐT).
   - **Link** — mở trong tab mới, nút ghi tên miền gọn (vd `shopee.vn`).
+  - **Google Maps** — mở địa chỉ trên Google Maps (điện thoại tự mở app), bấm Đường đi ở đó để chỉ đường. Chỉ có khi nguồn có địa chỉ.
 - Bấm phần trên của thẻ (ảnh, tên) để sửa.
-- Ô **tìm** theo tên, mô tả, SĐT, link — không phân biệt dấu ("sap" khớp "Sáp").
+- Ô **tìm** theo tên, mô tả, địa chỉ, SĐT, link — không phân biệt dấu ("sap" khớp "Sáp").
 - Mới thêm nằm trước. Điện thoại: một cột.
 
 ## Thêm / sửa (drawer)
@@ -22,19 +23,20 @@ Bán hàng › **Nguồn sỉ** (`/suppliers`, thay mục Đánh giá trên menu
 | Hình đại diện | | **Chọn icon** (10 icon: cửa hàng, giao hàng, xưởng, bao bì / hũ, hương liệu, bấc / sáp, màu, quà / phụ kiện, web / sàn, liên hệ) hoặc **Tải ảnh** (1 ảnh, tải lên Cloudinary khi bấm Lưu, thư mục "Khác" ở Kho ảnh, tên ảnh theo tên nguồn) |
 | Link | Link **hoặc** SĐT | Không cần gõ `https://`. Kiểm tra dạng link |
 | Số điện thoại | Link **hoặc** SĐT | Số, dấu cách, `+ ( ) . -`, ít nhất 8 chữ số |
+| Địa chỉ | | Chữ tự do, tối đa 300 ký tự (kho, cửa hàng, sạp chợ). Đang nhập có link "Xem thử trên Google Maps". Không thay được link / SĐT |
 
 Thiếu cả link lẫn SĐT thì báo "Nhập link hoặc số điện thoại." ở cả hai ô. Xóa ở chân drawer (xác nhận trước).
 
 ## Dữ liệu
 
-- BE: bảng `Supplier`, API `/api/admin/suppliers` ([api.md](../api.md#nguồn-sỉ)). BO: `bo/src/hooks/use-suppliers.ts` (kho `bo-suppliers-v1`), trang `bo/src/pages/suppliers.tsx`, `bo/src/components/suppliers/`.
+- BE: bảng `Supplier` (`address` thêm bằng migration `supplier_address`), API `/api/admin/suppliers` ([api.md](../api.md#nguồn-sỉ)). BO: `bo/src/hooks/use-suppliers.ts` (kho `bo-suppliers-v1`), trang `bo/src/pages/suppliers.tsx`, `bo/src/components/suppliers/`.
 - Kho ảnh biết ảnh nguồn sỉ đang dùng ("Nguồn sỉ: <tên>"), không cho xóa nhầm. Xóa toàn bộ dữ liệu (Cài đặt) xóa cả nguồn sỉ.
 - Chế độ dữ liệu trên trình duyệt (bộ e2e) có 2 nguồn mẫu.
 
 ## Kiểm thử
 
 - BE: `be/test/suppliers.e2e-spec.ts` — thêm, link / SĐT bắt buộc một, link thêm `https://`, ảnh thay icon, sửa, xóa, xóa toàn bộ dữ liệu.
-- BO: `bo/e2e/suppliers.spec.ts` — menu thay Đánh giá, nút Gọi / Zalo / link, báo lỗi thiếu liên lạc / SĐT ngắn, thêm, tìm không dấu, sửa, xóa; điện thoại một cột, không tràn ngang.
+- BO: `bo/e2e/suppliers.spec.ts` — menu thay Đánh giá, nút Gọi / Zalo / link / Google Maps, báo lỗi thiếu liên lạc / SĐT ngắn, thêm, tìm không dấu, sửa, xóa; điện thoại một cột, không tràn ngang.
 
 ## Chưa làm
 

@@ -42,12 +42,13 @@ Bấm một thông báo để mở đúng đơn hoặc đúng bộ lọc.
 
 ## Quy ước dùng chung
 
+- <a id="form-mới-mỗi-lần-mở"></a>**Form mới mỗi lần mở:** drawer / hộp thoại có form dùng chung cho nhiều mục phải có `key` đổi mỗi lần mở (`useDrawerTarget` trong `bo/src/lib/use-open-param.ts`). Không có thì form giữ dữ liệu của mục mở trước: xem A, đóng, mở B rồi Lưu là ghi đè B. Test: `bo/e2e/fresh-forms.spec.ts`.
 - **Drawer mở theo đường dẫn:** gửi link cho người khác sẽ mở đúng đơn, đúng sản phẩm. Nút Back đóng drawer.
 - **Đóng drawer = quay lại chỗ vừa đứng** (23/12/2026, `useOpenParam` ở `lib/use-open-param.ts`): đóng là lùi một bước như nút Back, kể cả khi drawer mở từ trang khác. Vd chi tiết đơn → **Hồ sơ** khách → đóng thì về lại chi tiết đơn; Phiếu kho → nguyên liệu → đóng về Phiếu kho; Sửa đơn → Lưu → về chi tiết đơn. Mở thẳng từ link ngoài (chưa có bước trước) thì đóng chỉ bỏ drawer, ở lại danh sách. Tạo đơn xong chuyển sang chi tiết đơn bằng cách thay bước (đóng không quay lại form tạo).
 - **Phân trang trên đường dẫn:** tải lại vẫn giữ trang đang xem.
 - **Thay đổi chưa lưu:** đóng drawer sửa hoặc rời trang Cài đặt sẽ được hỏi lại.
 - **Nút Dữ liệu mẫu:** có ở nhiều trang, xóa dữ liệu trên trình duyệt và quay về dữ liệu mẫu. Sẽ bỏ khi có BE.
-- **Khung tải:** mỗi trang có skeleton đúng bố cục, chạy hết chiều rộng màn hình.
+- **Khung tải:** mỗi trang có skeleton đúng bố cục, chạy hết chiều rộng màn hình. Trang có drawer mở theo URL (Đơn hàng, Khách hàng): khung chờ và trang đã tải phải trả cùng dạng `<>{nội dung}{drawer}</>`, để danh sách tải xong không dựng lại drawer (trượt ra hai lần).
 - **Điện thoại (dưới 576px):** không trang nào cuộn ngang. Bảng Đơn hàng, Khách hàng, Mã giảm giá, đơn gần đây ở Tổng quan, Kho, Danh mục gộp cột phụ xuống dưới cột chính — mỗi dòng một ô gọn (vd đơn: mã, tổng tiền, khách, trạng thái, thanh toán, ngày làm xong), chỉ giữ công tắc và nút thao tác (`bo/src/components/compact-columns.tsx`). Bảng Đơn hàng trên điện thoại bỏ ô chọn in nhiều đơn. Màn cảm ứng nới vùng chạm của công tắc nhỏ, ô tích, nút sao chép, nút phân trang lên ~40px. Ô tiêu đề cột ghim (khi bảng cuộn ngang trên màn vừa) có nền, không lộ chữ cột khác.
 
 ## Lưu dữ liệu
@@ -58,6 +59,20 @@ Hai kiểu ghi (`bo/src/lib/local-store.ts`):
 - **Thao tác nhanh (công tắc, chuyển bước đơn, đánh dấu, kéo thứ tự):** `sync()` — giao diện đổi ngay, gửi BE ở nền; thông báo thành công chỉ hiện khi BE nhận (`afterSave`). BE từ chối thì báo lỗi và tải lại dữ liệu đúng.
 
 Mất mạng: lệnh nằm trong hàng đợi, có mạng thì tự gửi lại; thông báo thành công cũng đợi tới lúc đó.
+
+## Máy tính bảng
+
+Tới **1024px** (`bo/src/lib/use-media.ts`): menu trái tự thu gọn còn icon (bấm nút Mở menu thì mở đủ chữ), các bảng Đơn hàng, Khách hàng, Mã giảm giá, Kho, Cẩm nang thành danh sách thẻ như điện thoại (Đơn hàng vẫn giữ ô chọn để in nhiều đơn), Sản phẩm mặc định xem dạng lưới. Tên trang trên header luôn một dòng, ô tìm kiếm hẹp lại theo chỗ còn trống. Phân trang không vừa thì xuống dòng.
+
+Các hàng ở Cài đặt (Phí vận chuyển, Đơn vị vận chuyển, Mạng xã hội) đổi bố cục theo **bề ngang của khối** (`.settings-rows`, container query dưới 560px), không theo màn hình. Nút sao chép và công tắc có vùng chạm khoảng 40px (`styles/touch.css`).
+
+## Thay đổi chưa lưu
+
+Đóng form khi đang gõ dở thì hỏi **"Bỏ các thay đổi chưa lưu?"** (Bỏ thay đổi / Tiếp tục sửa); chưa sửa gì thì đóng luôn. Dùng chung `bo/src/hooks/use-unsaved.ts`:
+
+- `useAskLeave()`: drawer / hộp thoại có form (Sản phẩm, Mã giảm giá, Sửa đơn, Danh mục, Concept, Mùi hương, Nguồn sỉ, Nguyên liệu).
+- `useLeaveGuard(dirty, param?)`: trang (Cài đặt, Giao diện web, Cẩm nang) và ghi chú trong chi tiết đơn / hồ sơ khách — đóng, bấm Back, sang trang khác, đóng tab đều hỏi.
+- Tạo đơn và Thêm sản phẩm tự lưu nháp nên không hỏi.
 
 ## Màn hẹp
 

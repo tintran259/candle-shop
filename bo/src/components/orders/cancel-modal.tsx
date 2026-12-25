@@ -19,9 +19,13 @@ export function CancelModal({ open, order, onClose, onConfirm }: { open: boolean
   const crafted = hasCustomItems(order);
   const shelf = order.items.some((i) => i.productId);
   // Nến đã xong thì tự giữ lại để bán, trừ nến hoàn về bị hỏng
-  const finished = order.status === "ready" || (order.status === "returned" && order.returnCondition === "good");
+  // Chỉ có nguyên liệu bán lại: không phải làm gì, hủy thì hoàn hết về Kho
+  const goods = order.items.some((i) => i.unit);
+  const resale = goods && order.items.every((i) => i.unit);
+  const back = resale && (order.status === "producing" || order.status === "ready" || (order.status === "returned" && order.returnCondition === "good"));
+  const finished = !resale && (order.status === "ready" || (order.status === "returned" && order.returnCondition === "good"));
   // Đơn toàn nến có sẵn chỉ cần hỏi khi đã trừ Kho theo công thức
-  const ask = order.status === "producing" && (crafted || movements.some((m) => m.orderCode === order.code && m.type === "order"));
+  const ask = !resale && order.status === "producing" && (crafted || movements.some((m) => m.orderCode === order.code && m.type === "order"));
   return (
     <Modal open={open} title={`Hủy đơn ${order.code}?`} okText="Hủy đơn" okButtonProps={{ danger: true }} cancelText="Quay lại" onCancel={onClose} onOk={() => form.submit()} destroyOnHidden>
       {finished && (
@@ -30,9 +34,10 @@ export function CancelModal({ open, order, onClose, onConfirm }: { open: boolean
           showIcon
           style={{ marginBottom: 16 }}
           title="Nến đã làm xong"
-          description={`${[shelf && "Nến trưng bày cộng vào hàng có sẵn của sản phẩm.", crafted && "Nến theo yêu cầu chuyển sang Sản phẩm hủy đơn."].filter(Boolean).join(" ")} Nguyên liệu không hoàn về Kho.`}
+          description={`${[shelf && "Nến trưng bày cộng vào hàng có sẵn của sản phẩm.", crafted && "Nến theo yêu cầu chuyển sang Sản phẩm hủy đơn."].filter(Boolean).join(" ")} Nguyên liệu đã làm nến không hoàn về Kho${goods ? "; nguyên liệu bán lại trong đơn thì hoàn" : ""}.`}
         />
       )}
+      {back && <Alert type="info" showIcon style={{ marginBottom: 16 }} title="Nguyên liệu trong đơn hoàn hết về Kho" />}
       {order.status === "returned" && order.returnCondition === "damaged" && (
         <Alert type="info" showIcon style={{ marginBottom: 16 }} title="Nến đã ghi nhận hỏng" description="Không tạo sản phẩm hủy đơn, nguyên liệu không hoàn về Kho." />
       )}
@@ -40,7 +45,7 @@ export function CancelModal({ open, order, onClose, onConfirm }: { open: boolean
         form={form}
         layout="vertical"
         onValuesChange={(changed: { fault?: CancelFault }) => changed.fault && form.setFieldValue("refund", refundFor(order, changed.fault))}
-        onFinish={(v) => onConfirm({ reason: v.reason.trim(), outcome: finished ? "stocked" : v.outcome, fault: v.fault, refund: v.fault ? (v.refund ?? 0) : undefined })}
+        onFinish={(v) => onConfirm({ reason: v.reason.trim(), outcome: finished ? "stocked" : back ? "returned" : v.outcome, fault: v.fault, refund: v.fault ? (v.refund ?? 0) : undefined })}
       >
         {ask && (
           <Form.Item name="outcome" label="Bạn đã thực hiện làm sản phẩm này chưa?" rules={[{ required: true, message: "Chọn đã làm hay chưa để xử lý Kho." }]}>

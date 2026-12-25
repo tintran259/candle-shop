@@ -4,6 +4,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { roundQty, unitPrice } from '../common/costs.js';
 import { uniqueSlug } from '../common/text.js';
 import type { Prisma } from '../generated/prisma/client.js';
+import { assertMaterialFree } from '../orders/order-usage.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { CreateMaterialDto, RecipeLineDto, UpdateMaterialDto } from './materials.dto.js';
 import { materialDto, movementId, withRecipe } from './materials.map.js';
@@ -156,7 +157,7 @@ export class MaterialsService {
     });
   }
 
-  // Xóa cả lịch sử phiếu. Đang nằm trong công thức sản phẩm hoặc công thức sản xuất thì không xóa được
+  // Xóa cả lịch sử phiếu. Đang nằm trong công thức sản phẩm hoặc công thức sản xuất, hoặc đơn chưa làm cần tới thì không xóa được
   async remove(id: string) {
     await this.find(this.prisma, id);
     const [products, made] = await Promise.all([
@@ -165,6 +166,7 @@ export class MaterialsService {
     ]);
     const users = [...made.map((m) => m.name), ...products.map((p) => p.name)];
     if (users.length) throw new ConflictException(`Đang dùng trong công thức của ${users.join(', ')} — bỏ khỏi công thức trước khi xóa.`);
+    await assertMaterialFree(this.prisma, id);
     await this.prisma.material.delete({ where: { id } });
   }
 }

@@ -10,6 +10,8 @@ export type Supplier = {
   // Link (Shopee, Facebook, web…) hoặc SĐT — ít nhất một
   link?: string;
   phone?: string;
+  // Chữ tự do (kho, cửa hàng, sạp chợ…), mở trên Google Maps
+  address?: string;
   createdAt: string;
 };
 
@@ -44,6 +46,7 @@ export const mockSuppliers: Supplier[] = [
     icon: "factory",
     link: "https://shopee.vn/sapminhlong",
     phone: "0901 234 567",
+    address: "12 Hải Thượng Lãn Ông, Phường Chợ Lớn, TP.HCM",
     createdAt: "2026-11-20T03:00:00.000Z",
   },
   {

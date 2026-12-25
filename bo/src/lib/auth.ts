@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { API_URL } from "@/lib/api-url";
-import { watchSlow } from "@/lib/notify";
+import { watchSlow } from "@/lib/server-wake";
 
 // Đăng nhập BO bằng PIN 6 số qua BE (POST /api/auth/login, docs/api.md#đăng-nhập). Một người dùng, không phân quyền.
 // BE trả token: gửi kèm mọi API (Authorization: Bearer). Ghi nhớ thì giữ 30 ngày trong localStorage, không thì sessionStorage (12 giờ).

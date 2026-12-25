@@ -1,6 +1,7 @@
 import { RightOutlined } from "@ant-design/icons";
-import { Button, Flex, Grid, Table, Tag, Typography, type TablePaginationConfig, type TableProps } from "antd";
+import { Button, Flex, Table, Tag, Typography, type TablePaginationConfig, type TableProps } from "antd";
 import dayjs from "dayjs";
+import { useCompactTable } from "@/components/compact-columns";
 import { memo } from "react";
 import { CustomerAvatar, SegmentTag } from "@/components/customers/customer-view";
 import { spentText } from "@/lib/customers/filters";
@@ -11,7 +12,7 @@ type Props = { items: CustomerListRow[]; onOpen: (id: string) => void; paginatio
 
 // Bảng khách hàng — bấm cả dòng để mở hồ sơ
 function CustomerTableView({ items, onOpen, pagination }: Props) {
-  const compact = Grid.useBreakpoint().sm === false;
+  const compact = useCompactTable();
   // Điện thoại: tên, số điện thoại, nhóm, số đơn, đã chi gộp một ô — không phải vuốt ngang
   const compactColumns: TableProps<CustomerListRow>["columns"] = [
     {

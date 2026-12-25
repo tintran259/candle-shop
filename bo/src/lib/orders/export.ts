@@ -1,5 +1,5 @@
 import dayjs from "dayjs";
-import { paidAmount, planLabel } from "@/lib/orders/labels";
+import { paidAmount, planLabel, itemLabel } from "@/lib/orders/labels";
 import { carrierName } from "@/lib/orders/shipping";
 import type { Order, OrderItem, OrderStatus } from "@/lib/orders/types";
 import { downloadXlsx, type XlsxCell, type XlsxColor, type XlsxSheet } from "@/lib/xlsx";
@@ -49,7 +49,7 @@ const sheetDate = (o: Order) => {
 };
 
 // Nến có sẵn: tên + nốt hương của sản phẩm; nến theo yêu cầu: mùi là phần cuối mô tả ("… · Vanilla 70% + Lavender 30%")
-const itemName = (i: OrderItem, info: ProductInfo) => (i.productId ? (info.get(i.productId)?.name ?? i.name) : i.name);
+const itemName = (i: OrderItem, info: ProductInfo) => (i.productId ? (info.get(i.productId)?.name ?? i.name) : itemLabel(i));
 const itemScent = (i: OrderItem, info: ProductInfo) => (i.productId ? info.get(i.productId)?.scent : i.custom?.split(" · ").pop());
 
 const LIST_SHEET = "Danh sách";

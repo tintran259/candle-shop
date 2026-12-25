@@ -136,7 +136,7 @@ export function createLocalStore<T>(key: string, fallback: T, migrate?: (saved: 
         () =>
           request().then((apply) => {
             settle(true);
-            const done = apply === "reload" ? reloadWhenIdle() : apply && set(apply(get()));
+            const done = apply === "reload" ? reloadWhenIdle() : typeof apply === "function" ? void set(apply(get())) : undefined;
             bumpWrites();
             return done;
           }),
@@ -175,7 +175,8 @@ export function createLocalStore<T>(key: string, fallback: T, migrate?: (saved: 
         async () => {
           const apply = await request();
           if (apply === "reload") await reloadWhenIdle();
-          else if (state !== undefined) set((apply || change)(state));
+          // BE trả nội dung khác hàm (vd { deleted: 1 } khi xóa) thì dùng change
+          else if (state !== undefined) set((typeof apply === "function" ? apply : change)(state));
           bumpWrites();
           resolve();
         },

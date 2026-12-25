@@ -1,7 +1,7 @@
 import { CheckCircleFilled, SnippetsOutlined } from "@ant-design/icons";
 import { App, Button, Col, Flex, Form, Input, Row, Segmented, Select, Typography, type FormInstance } from "antd";
 import type { NamePath } from "antd/es/form/interface";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { isComplete, KIND_HINT, KIND_LABEL, loadAdmin, unitsOf, type Admin, type AddressArea, type AddressKind, type Unit } from "@/lib/address/admin";
 import { areaOf, compose, covers, detect, stripUnits } from "@/lib/address/detect";
 import { words } from "@/lib/address/text";
@@ -52,7 +52,7 @@ export function AddressInput({ id, value = "", onChange, area, areaNow, onArea, 
     const d = detect(admins, v);
     // Đọc mã thẳng từ form (areaNow): area (useWatch) còn là mã cũ một nhịp → đơn mới / khách khác sẽ dính tỉnh, phường của khách trước
     const now = v.trim() ? areaNow() : undefined;
-    const saved = now && (!d?.province || covers(now, areaOf(d))) ? now : undefined;
+    const saved = now && (!d?.province || d.guess || covers(now, areaOf(d))) ? now : undefined;
     // Mã vừa được điền từ ngoài (khác mã đang theo dõi) là tự điền, không phải chọn tay → không khóa bộ địa chỉ cho lần gõ / dán sau
     const chosen = !!saved && area?.kind === saved.kind && area.ward === saved.ward;
     const s = saved ?? (d?.province ? areaOf(d) : { kind: "new" as const });
@@ -111,7 +111,7 @@ export function AddressInput({ id, value = "", onChange, area, areaNow, onArea, 
     const d = ready ? detect(admins, t, forced) : undefined;
     let s = sel;
     if (!t.trim()) s = { kind: forced ?? "new" };
-    else if (d?.province && !covers(sel, areaOf(d))) s = areaOf(d);
+    else if (d?.province && (!d.guess || (cut && !sel.province)) && !covers(sel, areaOf(d))) s = areaOf(d);
     if (s !== sel) {
       setSel(s);
       setPicked(false);
@@ -166,6 +166,10 @@ export function AddressInput({ id, value = "", onChange, area, areaNow, onArea, 
   const loading = !admin && !failed;
   const old = kind === "old";
   const span = old ? 8 : 12;
+  // Chỉ dựng lại khi đổi tỉnh / quận, không phải mỗi phím gõ
+  const provinces = useMemo(() => unitOptions(admin?.provinces), [admin]);
+  const districts = useMemo(() => unitOptions(province?.districts), [province]);
+  const wards = useMemo(() => unitOptions((old ? district : province)?.wards), [old, district, province]);
 
   return (
     <div className="address-input">
@@ -208,7 +212,7 @@ export function AddressInput({ id, value = "", onChange, area, areaNow, onArea, 
             placeholder="Tỉnh / Thành phố"
             aria-label="Tỉnh / Thành phố"
             value={province?.code}
-            options={unitOptions(admin?.provinces)}
+            options={provinces}
             onChange={(code?: number) => pick({ kind, province: code })}
             style={{ width: "100%" }}
           />
@@ -223,7 +227,7 @@ export function AddressInput({ id, value = "", onChange, area, areaNow, onArea, 
               placeholder="Quận / Huyện"
               aria-label="Quận / Huyện"
               value={district?.code}
-              options={unitOptions(province?.districts)}
+              options={districts}
               onChange={(code?: number) => pick({ kind, province: sel.province, district: code })}
               style={{ width: "100%" }}
             />
@@ -239,7 +243,7 @@ export function AddressInput({ id, value = "", onChange, area, areaNow, onArea, 
             aria-label="Phường / Xã"
             status={province && !ward ? "warning" : undefined}
             value={ward?.code}
-            options={unitOptions((old ? district : province)?.wards)}
+            options={wards}
             onChange={(code?: number) => pick({ ...sel, ward: code })}
             style={{ width: "100%" }}
           />

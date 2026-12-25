@@ -1,4 +1,4 @@
-import { App, Button, Col, Drawer, Flex, Grid, Result, Row, Typography } from "antd";
+import { App, Button, Col, Drawer, Flex, Grid, Result, Row, Tag, Typography } from "antd";
 import { useDeferredValue, useState } from "react";
 import { CancelModal } from "@/components/orders/cancel-modal";
 import { PrintMenu } from "@/components/orders/order-print";
@@ -14,8 +14,10 @@ import { releaseDiscount } from "@/hooks/use-discounts";
 import { consumedCount, restoreOrder } from "@/hooks/use-inventory";
 import { keepReady, returnReady } from "@/hooks/use-products";
 import { REMOTE } from "@/lib/data-mode";
+import { WholesaleTag } from "@/components/orders/order-view";
 import type { Order } from "@/lib/orders/types";
 import { afterSave } from "@/lib/local-store";
+import { useDrawerTarget } from "@/lib/use-open-param";
 
 // open: có id đơn trên URL. Đang tải → khung xương; tải xong mà không có đơn → báo không tìm thấy
 type Props = { open: boolean; order?: Order; api: OrdersApi; onClose: () => void; onEdit?: (id: string) => void };
@@ -26,6 +28,8 @@ export function OrderDrawer({ open, order, api, onClose, onEdit }: Props) {
   const { message } = App.useApp();
   const screens = Grid.useBreakpoint();
   const [cancelOpen, setCancelOpen] = useState(false);
+  // Mỗi lần mở hộp Hủy đơn là một form mới (lý do, lỗi do ai, tiền hoàn của đơn trước không nằm lại)
+  const { key: cancelKey } = useDrawerTarget(cancelOpen ? (order?.id ?? null) : null);
   const width = screens.xl ? 1080 : screens.lg ? 920 : "100%";
   // Mở đơn mới: drawer trượt ra ngay với khung xương, nội dung chi tiết (nặng) render sau ở chế độ
   // ưu tiên thấp — React chia nhỏ việc render nên không chặn hiệu ứng trượt. Mở lại đúng đơn cũ thì hiện ngay.
@@ -46,6 +50,8 @@ export function OrderDrawer({ open, order, api, onClose, onEdit }: Props) {
             <Typography.Text type="secondary" style={{ fontWeight: 400 }}>
               · {order.customer.name}
             </Typography.Text>
+            <WholesaleTag order={order} />
+            {order.isTest && <Tag>Đơn thử</Tag>}
           </Flex>
         )
       }
@@ -81,6 +87,7 @@ export function OrderDrawer({ open, order, api, onClose, onEdit }: Props) {
 
       {order && (
         <CancelModal
+          key={cancelKey}
           open={cancelOpen}
           order={order}
           onClose={() => setCancelOpen(false)}
@@ -96,7 +103,11 @@ export function OrderDrawer({ open, order, api, onClose, onEdit }: Props) {
             api.cancel(order.id, input);
             if (order.discountCode && !REMOTE) releaseDiscount(order.discountCode);
             setCancelOpen(false);
-            const parts = [stocked && `${stocked} sản phẩm thủ công chuyển sang Sản phẩm hủy đơn`, kept && `${kept} cây trưng bày cộng vào hàng có sẵn`].filter(Boolean);
+            const parts = [
+              stocked && `${stocked} sản phẩm thủ công chuyển sang Sản phẩm hủy đơn`,
+              kept && `${kept} cây trưng bày cộng vào hàng có sẵn`,
+              outcome === "stocked" && order.items.some((i) => i.unit) && "nguyên liệu bán lại hoàn về Kho",
+            ].filter(Boolean);
             if (parts.length) afterSave(() => message.success(`Đã hủy đơn ${order.code}, ${parts.join(", ")}`));
             else afterSave(() => message.success(restored ? `Đã hủy đơn ${order.code}, hoàn ${restored} nguyên liệu về Kho` : `Đã hủy đơn ${order.code}`));
           }}

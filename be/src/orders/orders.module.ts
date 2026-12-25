@@ -7,6 +7,7 @@ import type { AuthedRequest } from '../auth/auth.guard.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SettingsModule } from '../settings/settings.module.js';
 import {
+  AdvanceDto,
   CancelDto,
   ComplaintDto,
   CreateOrderDto,
@@ -21,6 +22,7 @@ import {
   ReturnDto,
   ScheduleDto,
   ShipDto,
+  TestDto,
 } from './orders.dto.js';
 import { OrderAfterService } from './order-after.service.js';
 import { OrderDuplicateService } from './order-duplicate.service.js';
@@ -93,8 +95,8 @@ export class OrdersController {
 
   @Post(':id/advance')
   @HttpCode(200)
-  advance(@Param('id') id: string, @Req() req: AuthedRequest) {
-    return this.flow.advance(id, by(req));
+  advance(@Param('id') id: string, @Body() body: AdvanceDto, @Req() req: AuthedRequest) {
+    return this.flow.advance(id, by(req), body?.received);
   }
 
   @Post(':id/ship')
@@ -152,6 +154,12 @@ export class OrdersController {
   @Patch(':id/internal-note')
   setInternalNote(@Param('id') id: string, @Body() body: NoteDto, @Req() req: AuthedRequest) {
     return this.flow.setInternalNote(id, body.internalNote, by(req));
+  }
+
+  // Đơn thử: không tính vào doanh thu, báo cáo; Kho và các bước vẫn như đơn thường
+  @Patch(':id/test')
+  setTest(@Param('id') id: string, @Body() body: TestDto, @Req() req: AuthedRequest) {
+    return this.flow.setTest(id, body.isTest, by(req));
   }
 
   @Post(':id/cancel')

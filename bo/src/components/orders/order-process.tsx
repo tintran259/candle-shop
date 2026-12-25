@@ -3,17 +3,16 @@ import { Alert, App, Button, Divider, Flex, Grid, Steps, Tag, Typography } from 
 import dayjs from "dayjs";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { DuplicateModal } from "@/components/orders/duplicate-modal";
-import { ComplaintModal } from "@/components/orders/order-complaint";
-import { DeliveryFailModal, ReceiveBackModal, ResendModal, ShipModal } from "@/components/orders/order-delivery";
+import { OrderDialogs, type OrderDialog } from "@/components/orders/order-dialogs";
 import { ShortList } from "@/components/orders/short-list";
 import type { OrdersApi } from "@/hooks/use-orders";
 import { useSettings } from "@/hooks/use-settings";
-import { useStartOrder } from "@/hooks/use-start-order";
+import { useStartCheck } from "@/hooks/use-start-order";
 import { formatMoney } from "@/lib/format";
 import { canCancelDuplicate } from "@/lib/orders/duplicates";
 import { orderEditable } from "@/lib/orders/edit";
 import { cancelOutcomeLabels, canCancel, deadline, isDeliveryIssue, nextActionOf, nextStatus, remaining, returnConditionLabels, statusMeta, statusOf, stepLabels } from "@/lib/orders/labels";
+import { selfShipment, waitingPayment } from "@/lib/orders/steps";
 import { orderFlow, type Order } from "@/lib/orders/types";
 import { radius } from "@/theme";
 import { dot, stepTime } from "@/components/orders/process-steps";
@@ -31,8 +30,8 @@ export function OrderProcess({ order, api, onCancel, onEdit }: Props) {
   // Điện thoại: 6 bước nằm ngang gọn (chỉ ngày), nút xếp lưới — styles/order-process.css
   const mobile = Grid.useBreakpoint().sm === false;
   const { settings } = useSettings();
-  const { lacking, unheld, start } = useStartOrder(order);
-  const [dialog, setDialog] = useState<"fail" | "back" | "resend" | "complaint" | "ship" | "duplicate" | null>(null);
+  const { gone, lacking, start } = useStartCheck()(order);
+  const [dialog, setDialog] = useState<OrderDialog | null>(null);
   const meta = statusOf(order.status, order);
   const to = nextStatus(order.status);
   const action = nextActionOf(order);
@@ -48,18 +47,18 @@ export function OrderProcess({ order, api, onCancel, onEdit }: Props) {
 
   const goNext = () => {
     if (!to) return;
-    if (to === "paid") {
-      // Tiền đã về thì vẫn cho xác nhận, nhưng báo trước đơn này không giữ đủ nguyên liệu
-      if (unheld.length)
-        return modal.confirm({
-          title: "Không đủ nguyên liệu để giữ cho đơn này",
-          content: <ShortList items={unheld} />,
-          okText: "Vẫn xác nhận",
-          cancelText: "Quay lại",
-          onOk: () => proceed(),
-        });
-    }
+    // Xem / sửa số tiền thực nhận. Thiếu nguyên liệu ở bước này chỉ hiện nhãn "Thiếu hàng", không hỏi lại (đã hỏi lúc tạo, chặn lúc làm)
+    if (to === "paid" && waitingPayment(order)?.amount) return setDialog("received");
     if (to === "producing") {
+      if (gone.length)
+        return modal.confirm({
+          title: "Sản phẩm trong đơn đã bị xóa",
+          content: `${gone.join(", ")} không còn công thức nên không trừ được Kho và không tính được giá vốn. Sửa đơn, chọn sản phẩm khác hoặc Nến theo yêu cầu rồi bấm lại.`,
+          okText: "Sửa đơn",
+          okButtonProps: { disabled: !onEdit },
+          cancelText: "Để sau",
+          onOk: () => onEdit?.(),
+        });
       // Thiếu nguyên liệu: chỉ báo thiếu gì rồi dẫn sang Kho, đơn giữ nguyên trạng thái. Nhập đủ thì bấm lại
       if (lacking.length)
         return modal.confirm({
@@ -69,10 +68,15 @@ export function OrderProcess({ order, api, onCancel, onEdit }: Props) {
           cancelText: "Để sau",
           onOk: () => void navigate("/inventory"),
         });
-      return start(proceed);
+      return proceed(start());
     }
-    // Giao cho vận chuyển: chọn đơn vị và nhập mã vận đơn
-    if (to === "shipping") return setDialog("ship");
+    // Shop tự giao: đi luôn. Giao cho vận chuyển: chọn đơn vị và nhập mã vận đơn
+    if (to === "shipping") {
+      const shipment = selfShipment(order, settings.carriers);
+      if (!shipment) return setDialog("ship");
+      api.ship(order.id, shipment);
+      return afterSave(() => message.success(`Đơn ${order.code}: ${statusMeta.shipping.label}`));
+    }
     if (to === "completed" && left > 0)
       return modal.confirm({
         title: "Khách đã nhận và đã thu đủ tiền?",
@@ -245,54 +249,7 @@ export function OrderProcess({ order, api, onCancel, onEdit }: Props) {
         />
       )}
 
-      <DeliveryFailModal
-        open={dialog === "fail"}
-        order={order}
-        max={settings.maxDeliveryAttempts}
-        onClose={close}
-        onConfirm={(reason) => {
-          api.failDelivery(order.id, reason, settings.maxDeliveryAttempts);
-          close();
-          afterSave(() => message.warning(`Đã ghi nhận giao không thành đơn ${order.code}`));
-        }}
-      />
-      <ReceiveBackModal
-        open={dialog === "back"}
-        order={order}
-        onClose={close}
-        onConfirm={(condition, note, returnFee) => {
-          api.receiveReturn(order.id, condition, note, returnFee);
-          close();
-          afterSave(() => message.success(`Đơn ${order.code}: ${statusMeta.returned.label}`));
-        }}
-      />
-      {dialog === "complaint" && <ComplaintModal open order={order} api={api} onClose={close} />}
-      {dialog === "duplicate" && <DuplicateModal order={order} onClose={close} />}
-      <ShipModal
-        open={dialog === "ship"}
-        order={order}
-        orders={api.orders}
-        carriers={settings.carriers}
-        onClose={close}
-        onConfirm={(shipment) => {
-          api.ship(order.id, shipment);
-          close();
-          afterSave(() => message.success(`Đơn ${order.code}: ${statusMeta.shipping.label}`));
-        }}
-      />
-      <ResendModal
-        open={dialog === "resend"}
-        order={order}
-        orders={api.orders}
-        carriers={settings.carriers}
-        fee={settings.resendFee}
-        onClose={close}
-        onConfirm={(fee, shipment) => {
-          api.resend(order.id, fee, shipment);
-          close();
-          afterSave(() => message.success(`Đã gửi lại đơn ${order.code} qua ${shipment.carrier}`));
-        }}
-      />
+      <OrderDialogs dialog={dialog} order={order} api={api} onClose={close} />
     </section>
   );
 }

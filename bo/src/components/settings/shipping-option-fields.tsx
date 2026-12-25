@@ -21,7 +21,7 @@ export function ShippingOptionFields() {
         ]}
       >
         {(fields, { add, remove }, { errors }) => (
-          <Flex vertical gap={8}>
+          <Flex vertical className="settings-rows" gap={8}>
             <div className="ship-row ship-head" aria-hidden>
               <span>Dùng</span>
               <span>Tên phương thức</span>

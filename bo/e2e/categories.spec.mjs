@@ -32,6 +32,9 @@ test("Danh mục: thêm/sửa/sắp xếp/ẩn, chặn xóa khi còn sản phẩ
   await sleep(500);
   ok("B2 Chặn tên trùng", (await ev("document.querySelector('.ant-modal .ant-form-item-explain-error')?.innerText")) === "Đã có danh mục tên này.");
   await click(`[...document.querySelectorAll('.ant-modal-footer button')][0]`);
+  await sleep(400);
+  // Đang gõ dở mà bấm Hủy thì hỏi lại
+  await clickText("button", "Bỏ thay đổi");
   await sleep(600);
 
   // Kéo bằng chuột: tay nắm của Hương gỗ (dòng 4) lên chỗ Trái cây (dòng 3)

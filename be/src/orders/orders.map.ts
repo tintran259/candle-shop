@@ -28,6 +28,7 @@ export const itemDto = (orderId: string, i: OrderItem) => ({
   craft: opt(i.craft),
   recipe: opt(i.recipe as { materialId: string; quantity: number }[] | null),
   ...(i.fromStock && { fromStock: i.fromStock }),
+  ...(i.unit && { unit: i.unit }),
 });
 
 export function orderDto(o: OrderRow) {
@@ -102,6 +103,8 @@ export function orderDto(o: OrderRow) {
           by: c.by,
         }))
       : undefined,
+    ...(o.isTest && { isTest: true }),
+    ...(o.wholesale !== null && { wholesale: o.wholesale }),
     replacementFor: o.replacementForId ? { id: o.replacementForId, code: o.replacementForCode ?? '' } : undefined,
     history: o.events.map((e) => ({ at: e.at.toISOString(), ...(e.kind && { kind: e.kind }), status: e.status, note: opt(e.note), by: e.by })),
     createdAt: o.createdAt.toISOString(),

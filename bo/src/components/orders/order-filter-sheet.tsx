@@ -42,6 +42,11 @@ export function OrderFilterSheet({ open, onClose, filters, onChange, count }: Pr
           options={(Object.keys(paymentStateMeta) as PaymentState[]).map((k) => ({ value: k, label: paymentStateMeta[k].label }))}
         />
       </Field>
+      <Field label="Loại đơn">
+        <Button type={filters.wholesale ? "primary" : "default"} ghost={filters.wholesale} aria-pressed={!!filters.wholesale} onClick={() => set({ wholesale: !filters.wholesale || undefined })}>
+          Chỉ đơn sỉ
+        </Button>
+      </Field>
       <Field label="Ngày đặt">
         <Flex gap={8} wrap>
           {PRESETS.map((p) => (

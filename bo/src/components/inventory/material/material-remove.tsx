@@ -1,27 +1,20 @@
-import { DeleteOutlined } from "@ant-design/icons";
-import { Button, Popconfirm } from "antd";
+import { RemoveButton } from "@/components/remove-button";
+import { useOrders } from "@/hooks/use-orders";
+import type { Usage } from "@/lib/inventory/stock";
 import type { Material } from "@/lib/inventory/types";
+import { materialBlock } from "@/lib/orders/usage";
 
-// Nút Xóa ở chân drawer Nguyên liệu: hỏi lại, báo nếu đang dùng trong công thức / để sản xuất nguyên liệu khác
-export function MaterialRemove({ material, usageCount, usedToMake, onConfirm }: { material: Material; usageCount: number; usedToMake: Material[]; onConfirm: () => void }) {
-  const warn = [
-    usageCount ? `Đang dùng trong công thức của ${usageCount} sản phẩm — khách đặt sẽ không trừ được nguyên liệu này.` : "",
-    usedToMake.length ? `Đang dùng để sản xuất ${usedToMake.map((m) => m.name).join(", ")} — xóa thì không sản xuất được nữa.` : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
+// Nút Xóa ở chân drawer Nguyên liệu: đang nằm trong công thức hoặc đơn chưa làm cần tới thì không xóa được, chỉ báo đang dùng ở đâu
+export function MaterialRemove({ material, usage, onConfirm }: { material: Material; usage: Usage[]; onConfirm: () => void }) {
+  const { orders } = useOrders();
+  const names = usage.map((u) => u.label);
+  const inRecipe = names.length ? `Đang dùng ở công thức: ${names.slice(0, 5).join(", ")}${names.length > 5 ? ` và ${names.length - 5} mục khác` : ""} — bỏ khỏi công thức trước khi xóa.` : undefined;
   return (
-    <Popconfirm
+    <RemoveButton
       title={`Xóa “${material.name}” khỏi kho?`}
-      description={warn || "Xóa cả lịch sử nhập xuất. Không thể hoàn tác."}
-      okText="Xóa"
-      okButtonProps={{ danger: true }}
-      cancelText="Hủy"
+      description="Xóa cả lịch sử nhập xuất. Không thể hoàn tác."
+      blocked={inRecipe ?? materialBlock(orders, material.id)}
       onConfirm={onConfirm}
-    >
-      <Button danger type="text" icon={<DeleteOutlined />}>
-        Xóa
-      </Button>
-    </Popconfirm>
+    />
   );
 }

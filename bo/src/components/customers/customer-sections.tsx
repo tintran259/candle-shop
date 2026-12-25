@@ -8,11 +8,12 @@ import { InfoRow } from "@/components/info-row";
 import { ItemThumb, StatusTag } from "@/components/orders/order-view";
 import type { CustomersApi } from "@/hooks/use-customers";
 import { useDiscounts } from "@/hooks/use-discounts";
+import { useLeaveGuard } from "@/hooks/use-unsaved";
 import { conditionText, discountStatus, statusMeta, valueText } from "@/lib/discounts/labels";
 import { tagSuggestions } from "@/lib/customers/mock";
 import { favoriteItems, phoneKey, type CustomerRow } from "@/lib/customers/stats";
 import { formatMoney } from "@/lib/format";
-import { itemCount } from "@/lib/orders/labels";
+import { itemCount, itemLabel } from "@/lib/orders/labels";
 import { afterSave } from "@/lib/local-store";
 
 // Các khối trong hồ sơ khách (customer-drawer.tsx)
@@ -73,7 +74,7 @@ export function OrdersSection({ row }: { row: CustomerRow }) {
                   <StatusTag status={o.status} order={o} />
                 </Flex>
                 <Typography.Text type="secondary" ellipsis style={{ fontSize: 12 }}>
-                  {dayjs(o.createdAt).format("DD/MM/YYYY")} · {itemCount(o)} sản phẩm · {o.items.map((i) => i.name).join(", ")}
+                  {dayjs(o.createdAt).format("DD/MM/YYYY")} · {itemCount(o)} sản phẩm · {o.items.map(itemLabel).join(", ")}
                 </Typography.Text>
               </Flex>
               <Typography.Text strong className="tabular" style={{ whiteSpace: "nowrap", opacity: o.status === "cancelled" ? 0.6 : 1 }}>
@@ -99,7 +100,7 @@ export function FavoritesSection({ row }: { row: CustomerRow }) {
             <ItemThumb item={item} size={44} />
             <Flex vertical style={{ flex: 1, minWidth: 0 }}>
               <Typography.Text strong ellipsis>
-                {item.name}
+                {itemLabel(item)}
               </Typography.Text>
               {item.custom && (
                 <Typography.Text type="secondary" ellipsis style={{ fontSize: 12 }}>
@@ -180,6 +181,8 @@ export function NotesSection({ row, api }: { row: CustomerRow; api: CustomersApi
   const [tags, setTags] = useState(c.tags);
   const [note, setNote] = useState(c.note ?? "");
   const dirty = note.trim() !== (c.note ?? "") || tags.join("|") !== c.tags.join("|");
+  // Đóng hồ sơ khi nhãn / ghi chú chưa lưu thì hỏi lại
+  useLeaveGuard(dirty, "customer");
   const options = [...new Set([...tagSuggestions, ...c.tags])].map((t) => ({ value: t, label: t }));
 
   return (

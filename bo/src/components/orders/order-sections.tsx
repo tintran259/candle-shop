@@ -1,5 +1,6 @@
+import { itemLabel } from "@/lib/orders/labels";
 import { GiftOutlined } from "@ant-design/icons";
-import { App, Button, Divider, Flex, Image, Input, Tag, Typography } from "antd";
+import { App, Button, Divider, Flex, Image, Input, Switch, Tag, Typography } from "antd";
 import { Tooltip } from "@/components/tooltip";
 import dayjs from "dayjs";
 import { Link } from "react-router";
@@ -8,12 +9,14 @@ import { FormSection } from "@/components/form/form-section";
 import { ItemThumb } from "@/components/orders/order-view";
 import { useInventory } from "@/hooks/use-inventory";
 import { useStockHold } from "@/hooks/use-stock-hold";
+import { useLeaveGuard } from "@/hooks/use-unsaved";
 import { orderCost } from "@/lib/costs";
 import { orderProfit } from "@/lib/orders/money";
 import { resolutionLabels } from "@/lib/orders/complaint";
 import type { OrdersApi } from "@/hooks/use-orders";
 import { unitLabel } from "@/lib/units";
 import { formatMoney, formatNumber } from "@/lib/format";
+import { goneMaterial } from "@/lib/inventory/stock";
 import type { Order } from "@/lib/orders/types";
 import { imageUrl } from "@/lib/image";
 import { afterSave } from "@/lib/local-store";
@@ -47,7 +50,7 @@ export function ItemsSection({ order }: { order: Order }) {
     recipe
       .map((r) => {
         const m = materials.find((x) => x.id === r.materialId);
-        return m ? `${m.name} ${formatNumber(r.quantity)} ${unitLabel[m.unit]}` : r.materialId;
+        return m ? `${m.name} ${formatNumber(r.quantity)} ${unitLabel[m.unit]}` : goneMaterial(r.materialId);
       })
       .join(" · ");
   return (
@@ -58,7 +61,8 @@ export function ItemsSection({ order }: { order: Order }) {
             <ItemThumb item={i} size={52} />
             <Flex vertical style={{ flex: 1, minWidth: 0 }}>
               <Flex gap={6} align="center" wrap>
-                <Typography.Text strong>{i.name}</Typography.Text>
+                <Typography.Text strong>{itemLabel(i)}</Typography.Text>
+                {i.unit && <Tag>Nguyên liệu</Tag>}
                 {i.custom && <Tag color="orange">Theo yêu cầu</Tag>}
               </Flex>
               {i.custom && (
@@ -66,7 +70,7 @@ export function ItemsSection({ order }: { order: Order }) {
                   {i.custom}
                 </Typography.Text>
               )}
-              {i.recipe && i.recipe.length > 0 && (
+              {!i.unit && i.recipe && i.recipe.length > 0 && (
                 <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                   Công thức 1 hũ: {recipeText(i.recipe)}
                 </Typography.Text>
@@ -114,11 +118,11 @@ export function ItemsSection({ order }: { order: Order }) {
             </Flex>
           )}
           {order.shippingCost !== undefined && (
-            <Flex justify="space-between">
+            <Flex justify="space-between" gap={12}>
               <Tooltip title="Phí vận chuyển khách trả là tiền thu hộ để trả bên vận chuyển, không phải doanh thu. Phần shop trả thêm thì trừ vào lãi.">
                 <Typography.Text type="secondary">Phí trả đơn vị vận chuyển · khách trả {formatMoney(result.carrier + result.shipping)}</Typography.Text>
               </Tooltip>
-              <Typography.Text className="tabular">{formatMoney(result.carrier)}</Typography.Text>
+              <Typography.Text className="tabular money">{formatMoney(result.carrier)}</Typography.Text>
             </Flex>
           )}
           {result.shipping !== 0 && (
@@ -149,6 +153,8 @@ export function NotesSection({ order, api }: Props) {
   const { message } = App.useApp();
   const [draft, setDraft] = useState(order.internalNote ?? "");
   const changed = draft.trim() !== (order.internalNote ?? "");
+  // Đóng chi tiết đơn khi ghi chú chưa lưu thì hỏi lại
+  useLeaveGuard(changed, "order");
 
   return (
     <FormSection title="Ghi chú">
@@ -184,6 +190,22 @@ export function NotesSection({ order, api }: Props) {
           </Button>
         </Flex>
       )}
+      <Flex justify="space-between" align="center" gap={12} style={{ marginTop: 16 }}>
+        <div>
+          <Typography.Text strong>Đơn thử</Typography.Text>
+          <Typography.Text type="secondary" style={{ display: "block", fontSize: 12 }}>
+            Không tính vào doanh thu, báo cáo, số liệu khách. Kho vẫn trừ như đơn thường — hủy đơn để hoàn.
+          </Typography.Text>
+        </div>
+        <Switch
+          aria-label="Đơn thử"
+          checked={!!order.isTest}
+          onChange={(on) => {
+            api.setTest(order.id, on);
+            afterSave(() => message.success(on ? `Đơn ${order.code} là đơn thử, không tính vào báo cáo` : `Đơn ${order.code} tính lại vào báo cáo`));
+          }}
+        />
+      </Flex>
     </FormSection>
   );
 }

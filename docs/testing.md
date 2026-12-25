@@ -58,10 +58,12 @@ Bộ nhỏ ở `bo/e2e-be/`, chạy BO **chế độ API** với BE thật — b
 | `monitoring.spec.ts` | BO build với Sentry DSN giả: API trả 500 ngay lần tải đầu → gửi lỗi lên Sentry (chặn gói ở `sentry.invalid`); 400 không gửi; gói không có tên / SĐT khách |
 | `save-errors.spec.ts` | BE trả 500 khi lưu Nguồn sỉ / Mã giảm giá / Cài đặt: báo "Chưa lưu được", không báo thành công, form giữ nguyên; BE chậm + bấm đúp chỉ gửi một lần |
 | `session.spec.ts` | Cài đặt › Đăng xuất mọi thiết bị → về trang đăng nhập, token cũ bị 401, đăng nhập lại dùng được |
-| `slow-server.spec.ts` | Request quá 5 giây (giả lập BE đang khởi động) → hiện "Máy chủ đang khởi động…", trả lời xong thì ẩn |
+| `slow-server.spec.ts` | BE ngủ → hiện "Máy chủ đang khởi động…", chạy lại thì ẩn; request bị treo thì vẫn ẩn và tự tải lại dữ liệu; một request nặng mà BE vẫn chạy thì không báo |
 | `inventory.spec.ts` | Kho › Thêm thành phẩm Sản xuất kèm mẻ đầu (hai lệnh: tạo tồn 0 → sản xuất), BE sản xuất chậm 4 giây: trong lúc chờ khối Cần nhập thêm không nháy nguyên liệu vừa tạo là "Hết hàng"; BE xong thì tồn 10 |
 | `requests.spec.ts` | BO không tải mọi đơn (chỉ `?scope=active`); mở Đơn hàng / Khách hàng / Phiếu kho / Tổng quan mỗi trang gọi danh sách một lần, không có lượt GET trùng; đổi tab trạng thái gọi đúng một lần, có vòng quay đang tải |
 | `short-stock.spec.ts` | Thiếu sáp: vẫn nhận đơn, Bắt đầu làm báo thiếu và dẫn sang Kho (có thẻ Cần mua), nhập xong bấm lại thì Đang làm, tồn đúng; Lưu nháp, sang Kho: chưa tạo đơn, mở lại nháp tạo được |
+| `wholesale.spec.ts` | Tạo đơn sỉ có nguyên liệu, đổi %, lọc, Bắt đầu làm trừ Kho theo kg, hủy hoàn lại |
+| `drawer-once.spec.ts` | Từ Dashboard bấm đơn, mở hồ sơ khách bằng link, danh sách về chậm 1,5 giây: drawer chỉ dựng một lần |
 | `customers.spec.ts` | Khách hàng lọc ở BE: chỉ nhận một trang, tìm không dấu khi ngừng gõ |
 
 ## Cấu trúc
@@ -74,6 +76,9 @@ Bộ nhỏ ở `bo/e2e-be/`, chạy BO **chế độ API** với BE thật — b
 | `e2e/flows/` | Luồng dùng chung: dựng kho từ trống (E2E 1) cho `inventory` |
 | `e2e/support/harness.mjs` | Bộ hàm dùng chung: đăng nhập sẵn, nạp dữ liệu mẫu, `t.click`, `t.viewport`, `t.shot`… |
 | `e2e/support/custom-candle.mjs` | Chọn công thức (Hũ / Sáp / Tinh dầu / Nguyên liệu khác) trong form sản phẩm và popup Nến theo yêu cầu: `fillFormula`, `addCustomCandle`, `choose` |
+| `e2e/bulk-steps.spec.ts`, `logic/order-steps` | Chuyển bước trên dòng / hàng loạt, sửa số tiền đã nhận, Bắt đầu giao (Shop tự giao), chuyến tự kết thúc, đơn thử |
+| `e2e/unsaved.spec.ts` | Hỏi khi đóng form / rời trang đang sửa dở; chưa sửa gì thì không hỏi |
+| `e2e/layout-narrow.spec.ts` | Không cuộn ngang ở các khổ điện thoại, máy tính bảng (768 / 820 / 1024) và máy tính |
 | `e2e/fixtures/` | Bản lưu kho kiểu cũ, để kiểm tra dữ liệu cũ vẫn đọc được |
 
 ## Độ phủ theo trang

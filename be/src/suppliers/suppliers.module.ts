@@ -1,4 +1,4 @@
-// Nguồn sỉ nguyên liệu (docs/pages/suppliers.md): danh bạ nơi mua sỉ — tên, mô tả, ảnh hoặc icon, link hoặc SĐT (ít nhất một).
+// Nguồn sỉ nguyên liệu (docs/pages/suppliers.md): danh bạ nơi mua sỉ — tên, mô tả, ảnh hoặc icon, link hoặc SĐT (ít nhất một), địa chỉ.
 // Chỉ lưu thông tin liên lạc, chưa nối với Kho (nguyên liệu, phiếu nhập)
 import {
   BadRequestException,
@@ -49,6 +49,7 @@ class SupplierDto {
     message: 'Số điện thoại chỉ gồm số, dấu cách, + ( ) . -',
   })
   phone?: string;
+  @IsOptional() @IsString() @MaxLength(300) address?: string;
 }
 
 const opt = <T>(v: T | null) => v ?? undefined;
@@ -60,6 +61,7 @@ const toDto = (s: Supplier) => ({
   icon: opt(s.icon),
   link: opt(s.link),
   phone: opt(s.phone),
+  address: opt(s.address),
   createdAt: s.createdAt.toISOString(),
 });
 
@@ -105,6 +107,7 @@ export class SuppliersService {
       icon: image ? null : icon,
       link,
       phone,
+      address: dto.address?.trim().replace(/\s+/g, ' ') || null,
     };
   }
 

@@ -22,6 +22,17 @@ it('thêm, kiểm tra link / SĐT, sửa, xóa; chưa đăng nhập thì 401', a
     .post('/api/admin/suppliers', { name: '  ', phone: '0901234567' })
     .expect(400);
   await t.post('/api/admin/suppliers', { name: 'A', phone: '123' }).expect(400);
+  // Địa chỉ không thay được link / SĐT; tối đa 300 ký tự
+  await t
+    .post('/api/admin/suppliers', { name: 'A', address: '12 Lê Lợi' })
+    .expect(400);
+  await t
+    .post('/api/admin/suppliers', {
+      name: 'A',
+      phone: '0901234567',
+      address: 'a'.repeat(301),
+    })
+    .expect(400);
   await t
     .post('/api/admin/suppliers', { name: 'A', link: 'không phải link' })
     .expect(400);
@@ -40,6 +51,7 @@ it('thêm, kiểm tra link / SĐT, sửa, xóa; chưa đăng nhập thì 401', a
       description: 'Sáp đậu nành, giao 2 ngày',
       icon: 'factory',
       link: 'shopee.vn/sapminhlong',
+      address: ' 12 Hải Thượng Lãn Ông,\nPhường Chợ Lớn, TP.HCM ',
     })
     .expect(201);
   expect(wax.body).toMatchObject({
@@ -48,6 +60,7 @@ it('thêm, kiểm tra link / SĐT, sửa, xóa; chưa đăng nhập thì 401', a
     description: 'Sáp đậu nành, giao 2 ngày',
     icon: 'factory',
     link: 'https://shopee.vn/sapminhlong',
+    address: '12 Hải Thượng Lãn Ông, Phường Chợ Lớn, TP.HCM',
   });
   expect(wax.body.phone).toBeUndefined();
   await t
@@ -92,6 +105,7 @@ it('thêm, kiểm tra link / SĐT, sửa, xóa; chưa đăng nhập thì 401', a
   );
   expect(after).toMatchObject({ phone: '0909 999 999' });
   expect(after.link).toBeUndefined();
+  expect(after.address).toBeUndefined();
   expect(after.icon).toBeUndefined();
   await t
     .put('/api/admin/suppliers/khong-co', { name: 'X', phone: '0901234567' })

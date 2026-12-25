@@ -3,7 +3,7 @@ import type { Discount, DiscountCustomer } from '../generated/prisma/client.js';
 import { normalizeCode } from '../discounts/discounts.module.js';
 import { formatMoney, vnDay } from './money.js';
 
-export type Line = { kind: 'product' | 'custom'; price: number; quantity: number };
+export type Line = { kind: 'product' | 'custom' | 'material'; price: number; quantity: number };
 type Code = Discount & { customers: DiscountCustomer[] };
 type Previous = { status: string; discountCode: string | null };
 

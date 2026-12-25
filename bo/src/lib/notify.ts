@@ -11,23 +11,8 @@ export const notifyError = (text: string) => showError(text);
 // Mất kết nối khi đang lưu: waiting = số thay đổi chưa gửi được; 0 = đã gửi hết
 export const notifyOffline = (waiting: number) => showOffline(waiting);
 
-// Máy chủ chậm trả lời (BE gói Free trên Render ngủ khi lâu không dùng, khởi động lại mất ~30–60 giây):
-// request nào quá SLOW_MS chưa xong thì hiện thông báo chờ, mọi request chậm xong thì ẩn
-const SLOW_MS = 5000;
-let slow = 0;
-export async function watchSlow<T>(request: Promise<T>): Promise<T> {
-  let late = false;
-  const timer = setTimeout(() => {
-    late = true;
-    if (slow++ === 0) showSlow(true);
-  }, SLOW_MS);
-  try {
-    return await request;
-  } finally {
-    clearTimeout(timer);
-    if (late && --slow === 0) showSlow(false);
-  }
-}
+// Bật / tắt thông báo máy chủ đang khởi động (server-wake.ts)
+export const notifySlow = (on: boolean) => showSlow(on);
 
 const SLOW_KEY = "server-slow";
 const OFFLINE_KEY = "offline";

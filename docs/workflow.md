@@ -82,11 +82,11 @@ Admin bấm **Tạo đơn hàng** rồi điền:
 
 **Ai làm:** admin.
 
-Bấm **Xác nhận đã thanh toán**. Khoản thu đang chờ chuyển thành thành công. Đơn sang **Đã thanh toán**.
+Bấm **Xác nhận đã thanh toán**. Hộp hiện số tiền đang chờ, sửa được nếu khách chuyển khác. Đơn sang **Đã thanh toán** (đơn cọc ghi **Đã xác nhận**).
 
 **Giữ nguyên liệu:** từ lúc nhận cọc hoặc đủ tiền, đơn giữ nguyên liệu. Tồn Kho chưa đổi, nhưng đơn khác không dùng được phần này. Trang Kho hiện "Đang giữ … · Dùng được …".
 
-Nếu không còn đủ để giữ, hệ thống báo trước và admin chọn **Vẫn xác nhận** hoặc quay lại, vì tiền đã về thì không nên chặn.
+Không còn đủ để giữ thì đơn mang nhãn **Thiếu hàng**, không hỏi lại: đã hỏi lúc tạo đơn và sẽ chặn lúc Bắt đầu làm.
 
 ### Bước 3. Bắt đầu làm
 
@@ -111,7 +111,7 @@ Bấm **Đã làm xong**. Đơn sang **Chờ giao**.
 
 1. Đóng gói, bấm **In** ở chi tiết đơn để in phiếu đơn bỏ vào hộp và nhãn giao hàng dán ngoài. Nhiều đơn thì chọn trên danh sách tab Chờ giao rồi in một lần.
 2. Tạo đơn trên app đơn vị vận chuyển, nhập số tiền thu hộ (COD) đúng bằng số khách còn phải trả.
-3. Bấm **Giao cho vận chuyển**, chọn đơn vị và nhập mã vận đơn. Đơn sang **Đang giao**. Từ đây không hủy trực tiếp được nữa.
+3. Bấm **Giao cho vận chuyển**, chọn đơn vị và nhập mã vận đơn (đơn Shop tự giao chỉ cần bấm **Bắt đầu giao**). Đơn sang **Đang giao**. Từ đây không hủy trực tiếp được nữa.
 
 Khách hỏi đơn tới đâu: mở đơn, bấm **Tra cứu** hoặc sao chép mã vận đơn. Chi tiết ở [Đơn hàng › Vận chuyển](./pages/orders.md#vận-chuyển).
 

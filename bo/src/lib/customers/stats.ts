@@ -2,7 +2,7 @@
 // Danh sách khách: BE tính sẵn ở GET /admin/customers/page (be/src/customers/customer-page.ts, giữ cùng quy tắc). Drawer hồ sơ vẫn tính ở đây (cần danh sách đơn).
 import dayjs from "dayjs";
 import type { Customer } from "@/lib/customers/types";
-import { failedDeliveries, paidAmount } from "@/lib/orders/labels";
+import { failedDeliveries, paidAmount, itemLabel } from "@/lib/orders/labels";
 import type { Order, OrderItem } from "@/lib/orders/types";
 
 export const phoneKey = (phone: string) => phone.replace(/\D/g, "");
@@ -56,8 +56,8 @@ export function groupOrdersByPhone(orders: Order[]) {
 
 export function customerStats(customer: Customer, ordersByPhone: Map<string, Order[]>, today = dayjs()): CustomerStats {
   const orders = [...(ordersByPhone.get(phoneKey(customer.phone)) ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  // Đơn gửi bù khiếu nại không tính là một lần mua
-  const valid = orders.filter((o) => o.status !== "cancelled" && !o.replacementFor);
+  // Đơn thử không tính vào số liệu, vẫn hiện trong danh sách đơn của khách. Đơn gửi bù khiếu nại không tính là một lần mua
+  const valid = orders.filter((o) => o.status !== "cancelled" && !o.replacementFor && !o.isTest);
   const spent = valid.reduce((s, o) => s + paidAmount(o), 0);
   const lastOrderAt = valid[0]?.createdAt;
   const addresses = [...new Set(valid.map((o) => o.shippingAddress))];
@@ -72,8 +72,8 @@ export function customerStats(customer: Customer, ordersByPhone: Map<string, Ord
   return {
     orders,
     orderCount: valid.length,
-    cancelled: orders.length - valid.length,
-    failedDeliveries: failedDeliveries(orders),
+    cancelled: orders.filter((o) => !o.isTest).length - valid.length,
+    failedDeliveries: failedDeliveries(orders.filter((o) => !o.isTest)),
     spent,
     average: valid.length ? Math.round(spent / valid.length) : 0,
     lastOrderAt,
@@ -89,7 +89,7 @@ export function favoriteItems(stats: CustomerStats, limit = 3) {
   for (const o of stats.orders) {
     if (o.status === "cancelled") continue;
     for (const i of o.items) {
-      const key = i.productId ?? `custom:${i.custom ?? i.name}`;
+      const key = i.productId ?? `custom:${i.custom ?? itemLabel(i)}`;
       count.set(key, { item: i, quantity: (count.get(key)?.quantity ?? 0) + i.quantity });
     }
   }

@@ -8,8 +8,9 @@ import { create, edit } from "@/hooks/order-write";
 import { ordersStore } from "@/hooks/orders-store";
 import { upsert, useLocalStore } from "@/lib/local-store";
 import { orderAction, shipBody } from "@/lib/orders/remote";
-import { cancelOutcomeLabels, faultLabels, nextStatus, refundFor, remaining, returnConditionLabels } from "@/lib/orders/labels";
+import { cancelOutcomeLabels, faultLabels, refundFor, returnConditionLabels } from "@/lib/orders/labels";
 import { recordComplaint } from "@/lib/orders/complaint";
+import { addLog, advanced, shipped } from "@/lib/orders/steps";
 import { shipmentNote, shipmentText } from "@/lib/orders/shipping";
 import type { CancelFault, CancelOutcome, ComplaintResolution, Order, OrderEvent, OrderStatus, Refund, ReturnCondition, Shipment } from "@/lib/orders/types";
 import { staffName } from "@/lib/auth";
@@ -43,41 +44,39 @@ const patchWait = (id: string, fn: (o: Order) => Order, request: () => Promise<O
     async () => upsert(await request()),
   );
 
-const log = (o: Order, status: OrderStatus, note?: string, kind: OrderEvent["kind"] = "status") => [...o.history, { at: now(), kind, status, note, by: staffName() }];
+const log = (o: Order, status: OrderStatus, note?: string, kind?: OrderEvent["kind"]) => addLog(o, staffName(), status, note, kind);
 
-// Ghi nhận đã thu phần còn lại
-const collect = (o: Order): Order => {
-  const amount = remaining(o);
-  if (!amount) return o;
-  const payment = { id: `pay-${Date.now()}`, provider: "cod" as const, amount, status: "success" as const, createdAt: now() };
-  return { ...o, payments: [...o.payments, payment], history: log(o, o.status, `Thu nốt ${amount.toLocaleString("vi-VN")} ₫ khi giao`, "payment") };
-};
+// Bắt đầu làm: BE trừ Kho, lấy nến có sẵn của sản phẩm
+const afterStart = () => Promise.all([reloadInventory(), reloadProducts()]);
+const statusNow = (id: string) => store.get().find((o) => o.id === id)?.status;
 
-// Chuyển sang bước kế tiếp; xác nhận thanh toán thì đánh dấu giao dịch đang chờ là thành công.
-// Khách đã nhận nghĩa là đã thu đủ. extra: trường ghi kèm, vd giá vốn chốt lúc Bắt đầu làm
-const advance = (id: string, extra?: Partial<Order>) => {
-  const from = store.get().find((o) => o.id === id)?.status;
-  return patch(
+// Chuyển sang bước kế tiếp. received: số tiền thực nhận khi xác nhận đã thanh toán
+const advance = (id: string, extra?: Partial<Order>, received?: number) =>
+  patch(
     id,
-    (current) => {
-      const to = nextStatus(current.status);
-      if (!to) return current;
-      const o = to === "completed" ? collect(current) : current;
-      const payments = to === "paid" ? o.payments.map((p) => (p.status === "pending" ? { ...p, status: "success" as const } : p)) : o.payments;
-      return { ...o, ...extra, status: to, payments, history: log(o, to) };
-    },
-    () => orderAction(id, "POST", "advance"),
-    from === "paid" ? reloadInventory : undefined,
+    (o) => advanced(o, staffName(), extra, received),
+    () => orderAction(id, "POST", "advance", { received }),
+    statusNow(id) === "paid" ? afterStart : undefined,
   );
-};
 
 // Giao cho vận chuyển (Chờ giao → Đang giao) kèm đơn vị và mã vận đơn
 const ship = (id: string, shipment: Shipment) =>
   patch(
     id,
-    (o) => (o.status === "ready" ? { ...o, status: "shipping", shipment, shippingCost: (o.shippingCost ?? 0) + (shipment.cost ?? 0), history: log(o, "shipping", shipmentNote(shipment)) } : o),
+    (o) => shipped(o, staffName(), shipment),
     () => orderAction(id, "POST", "ship", shipBody(shipment)),
   );
+
+// Chuyển bước hàng loạt: chờ BE nhận từng đơn, bị từ chối thì ném lỗi để báo đúng đơn nào (hooks/use-quick-steps.ts)
+export const advanceWait = async (id: string, extra?: Partial<Order>, shipment?: Shipment) => {
+  const starting = statusNow(id) === "paid";
+  await patchWait(
+    id,
+    (o) => (shipment ? shipped(o, staffName(), shipment) : advanced(o, staffName(), extra)),
+    () => (shipment ? orderAction(id, "POST", "ship", shipBody(shipment)) : orderAction(id, "POST", "advance", {})),
+  );
+  if (starting) void afterStart();
+};
 
 // Sửa đơn vị / mã vận đơn của lượt giao hiện tại
 const updateShipment = (id: string, shipment: Shipment) =>
@@ -238,6 +237,15 @@ const reschedule = (id: string, readyDate: string) =>
     () => orderAction(id, "PATCH", "ready-date", { readyDate }),
   );
 
+// Gắn / bỏ nhãn đơn thử: báo cáo, số liệu khách và số Đã đặt của sản phẩm đổi theo
+const setTest = (id: string, isTest: boolean) =>
+  patch(
+    id,
+    (o) => ({ ...o, isTest: isTest || undefined, history: log(o, o.status, isTest ? "Đánh dấu đơn thử, không tính vào báo cáo" : "Bỏ nhãn đơn thử, tính lại vào báo cáo", "edit") }),
+    () => orderAction(id, "PATCH", "test", { isTest }),
+    reloadProducts,
+  );
+
 const setInternalNote = (id: string, internalNote: string) =>
   patch(
     id,
@@ -269,6 +277,7 @@ export function useOrders() {
       resend,
       reschedule,
       setInternalNote,
+      setTest,
       reset,
     }),
     [orders, loading],

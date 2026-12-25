@@ -1,7 +1,8 @@
 import { EditOutlined } from "@ant-design/icons";
-import { Button, Flex, Grid, Progress, Switch, Table, Tag, Typography, type TablePaginationConfig, type TableProps } from "antd";
+import { Button, Flex, Progress, Switch, Table, Tag, Typography, type TablePaginationConfig, type TableProps } from "antd";
 import { memo } from "react";
 import dayjs from "dayjs";
+import { useCompactTable } from "@/components/compact-columns";
 import type { DiscountsApi } from "@/hooks/use-discounts";
 import { conditionText, discountStatus, periodHint, periodText, statusMeta, valueText } from "@/lib/discounts/labels";
 import type { Discount } from "@/lib/discounts/types";
@@ -11,7 +12,7 @@ import { brand } from "@/theme";
 type Props = { items: Discount[]; api: DiscountsApi; onEdit: (id: string) => void; pagination: TablePaginationConfig };
 
 function DiscountTableView({ items, api, onEdit, pagination }: Props) {
-  const compact = Grid.useBreakpoint().sm === false;
+  const compact = useCompactTable();
   // Điện thoại: mã, ưu đãi, trạng thái, lượt dùng gộp một ô; công tắc và nút sửa cỡ thường (dễ chạm) ở cột bên phải
   const compactColumns: TableProps<Discount>["columns"] = [
     {

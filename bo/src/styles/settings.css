@@ -1,4 +1,8 @@
-/* Trang Cài đặt: hàng phương thức giao + khung xem trước */
+/* Trang Cài đặt: hàng phương thức giao + khung xem trước.
+   Bố cục đổi theo bề ngang của chính khối (container), không theo màn hình: máy tính bảng có menu + cột xem trước nên khối hẹp như điện thoại */
+.settings-rows {
+  container-type: inline-size;
+}
 .ship-row {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 160px 110px 32px;
@@ -41,11 +45,11 @@
   padding: 20px;
   background: #fff;
 }
-@media (max-width: 575px) {
+@container (max-width: 559px) {
   .ship-head {
     display: none;
   }
-  /* Điện thoại: mỗi phương thức là một khối, công tắc + tên ở trên, phí + ngày ở dưới */
+  /* Khối hẹp: mỗi phương thức là một khối, công tắc + tên ở trên, phí + ngày ở dưới */
   .ship-row {
     grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr) 32px;
     grid-template-areas:

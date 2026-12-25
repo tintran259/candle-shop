@@ -4,16 +4,17 @@ import { MoreLink } from "@/components/more-link";
 import { useStockHold } from "@/hooks/use-stock-hold";
 import { useOrders } from "@/hooks/use-orders";
 import { attention } from "@/lib/dashboard/stats";
+import { realOrders } from "@/lib/orders/labels";
 import { formatMoneyShort, formatNumber } from "@/lib/format";
 
 // Việc cần xử lý ngay: có việc thì số đỏ, kèm link tới đúng danh sách
 export function AttentionCards() {
   const { orders } = useOrders();
   const { held } = useStockHold();
-  const a = attention(orders);
+  const a = attention(realOrders(orders));
   const phone = Grid.useBreakpoint().sm === false;
   const items = [
-    { label: "Đơn trễ hạn", value: formatNumber(a.late), urgent: a.late > 0, to: "/orders?sort=ready-soon", link: "Xem đơn" },
+    { label: "Đơn trễ hạn", value: formatNumber(a.late), urgent: a.late > 0, to: "/orders?late=1&sort=ready-soon", link: "Xem đơn" },
     { label: "Giao lỗi cần xử lý", value: formatNumber(a.issues), urgent: a.issues > 0, to: `/orders?status=${a.issueStatus ?? "delivery_failed"}`, link: "Xem đơn" },
     {
       label: "Chờ hoàn tiền",

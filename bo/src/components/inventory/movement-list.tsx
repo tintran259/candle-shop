@@ -72,7 +72,8 @@ export function MovementList({ items, materials, showMaterial, onOpenMaterial, o
                     ` · Mẻ ${mv.batch}`
                   ))}
               </Typography.Text>
-              {mv.note && <Typography.Text style={{ fontSize: 13 }}>{keepMoney(mv.note)}</Typography.Text>}
+              {/* Phiếu trừ theo đơn ghi chú đúng mã đơn đã hiện ở dòng trên → bỏ, không lặp */}
+              {mv.note && mv.note !== `Đơn ${mv.orderCode}` && <Typography.Text style={{ fontSize: 13 }}>{keepMoney(mv.note)}</Typography.Text>}
               {mv.totalCost !== undefined && (
                 <Typography.Text type="secondary" className="tabular" style={{ fontSize: 12 }}>
                   {mv.type === "make" ? `Chi phí mẻ ${formatMoney(mv.totalCost)}` : mv.totalCost === 0 ? "Không mất tiền (hàng tặng, mẫu thử)" : `Tiền lô ${formatMoney(mv.totalCost)}`}

@@ -103,6 +103,18 @@ describe('Hàng có sẵn', () => {
     expect(await ready()).toBe(1);
   });
 
+  it('Cây có sẵn lấy hết: tạo và Bắt đầu làm được dù Kho đang thiếu vì đơn xác nhận trước', async () => {
+    await create(4, { allowShort: true }); // giữ 400 g, Kho có 250 g → còn dùng được −150 g
+    await t.prisma.product.update({ where: { id: 'nen-cam' }, data: { readyStock: 1 } });
+    const b = await create(1);
+    const started = (await advance(b).expect(200)).body;
+    expect(started.items[0].fromStock).toBe(1);
+    expect(await stock()).toBe(250);
+    expect(await ready()).toBe(0);
+    // Hết cây có sẵn thì vẫn chặn như cũ
+    await t.post('/api/admin/orders', order(1)).expect(409);
+  });
+
   it('Đang làm: làm dở / hỏng thì không cộng; sửa sản phẩm không gửi readyStock thì giữ số cũ', async () => {
     const a = await create(1);
     await advance(a).expect(200);

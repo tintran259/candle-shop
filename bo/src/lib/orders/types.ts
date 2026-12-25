@@ -48,6 +48,8 @@ export type OrderItem = {
   recipe?: RecipeLine[];
   // Số cây lấy từ hàng có sẵn lúc Bắt đầu làm
   fromStock?: number;
+  // Nguyên liệu bán lại (đơn sỉ): đơn vị bán "kg" | "100 ml" | "cái"; recipe = lượng trừ Kho cho 1 đơn vị. Dòng nến không có
+  unit?: string;
 };
 
 export type Payment = {
@@ -154,6 +156,10 @@ export type Order = {
   materialCost?: number;
   // Khiếu nại sau khi giao
   complaints?: Complaint[];
+  // Đơn thử: không tính vào doanh thu, báo cáo, số liệu khách / sản phẩm
+  isTest?: boolean;
+  // Đơn sỉ: % chiết khấu so với giá lẻ (giá từng dòng đã trừ). Không có = đơn lẻ
+  wholesale?: number;
   // Đơn gửi bù cho đơn gốc này: giá 0 ₫, không tính vào số đơn, doanh thu, khách hàng
   replacementFor?: { id: string; code: string };
   history: OrderEvent[];

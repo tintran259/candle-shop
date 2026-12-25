@@ -104,7 +104,7 @@ test("Giá vốn: chi tiết đơn ước tính rồi chốt khi Bắt đầu l�
   await expect(costs).toContainText("ước tính");
   await expect(costs).toContainText("98.400");
   await expect(costs).toContainText("901.600");
-  await page.getByRole("button", { name: "Bắt đầu làm" }).click();
+  await page.locator(".ant-drawer-open").getByRole("button", { name: "Bắt đầu làm" }).click();
   await expect(costs).toContainText("đã chốt");
   expect((await stored(page, "bo-orders-v4")).find((o) => o.id === "a").materialCost).toBe(98_400);
 });

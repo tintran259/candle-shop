@@ -1,13 +1,14 @@
 import { ArrowLeftOutlined, DeleteOutlined, ExportOutlined } from "@ant-design/icons";
 import { Alert, App, Button, Card, Col, Flex, Input, Popconfirm, Result, Row, Tabs, Tag, Typography } from "antd";
-import { useEffect, useState } from "react";
-import { Link, useBlocker, useNavigate, useParams } from "react-router";
+import { useState } from "react";
+import { Link, useNavigate, useParams } from "react-router";
 import { MarkdownEditor } from "@/components/posts/markdown-editor";
 import { PostGuide, TEMPLATE } from "@/components/posts/post-guide";
 import { PostPreview } from "@/components/posts/post-preview";
 import { PostSide } from "@/components/posts/post-side";
 import { SettingsSkeleton } from "@/components/skeletons";
 import { usePosts } from "@/hooks/use-posts";
+import { useLeaveGuard } from "@/hooks/use-unsaved";
 import { uploadError } from "@/lib/image";
 import { LIMITS, MIN_WORDS, newPost, readMinutes, SITE_URL, slugify, wordCount, type Post } from "@/lib/posts/types";
 import { useTitle } from "@/lib/use-title";
@@ -38,7 +39,7 @@ export function PostPage() {
 }
 
 function PostEditor({ saved, posts }: { saved?: Post; posts: ReturnType<typeof usePosts> }) {
-  const { message, modal } = App.useApp();
+  const { message } = App.useApp();
   const navigate = useNavigate();
   const [post, setPost] = useState<Post>(() => saved ?? newPost());
   const [busy, setBusy] = useState(false);
@@ -47,20 +48,7 @@ function PostEditor({ saved, posts }: { saved?: Post; posts: ReturnType<typeof u
   useTitle(post.title ? `Bài: ${post.title}` : "Bài mới");
   const change = (p: Partial<Post>) => setPost((x) => ({ ...x, ...p }));
 
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && !busy && currentLocation.pathname !== nextLocation.pathname);
-  useEffect(() => {
-    if (blocker.state !== "blocked") return;
-    // Mỗi lần vẽ lại blocker là đối tượng mới → đóng hộp cũ khi mở lại, luôn chỉ một hộp hỏi
-    const ask = modal.confirm({
-      title: "Bỏ các thay đổi chưa lưu?",
-      okText: "Bỏ thay đổi",
-      okButtonProps: { danger: true },
-      cancelText: "Tiếp tục sửa",
-      onOk: () => blocker.proceed(),
-      onCancel: () => blocker.reset(),
-    });
-    return () => ask.destroy();
-  }, [blocker, modal]);
+  useLeaveGuard(dirty && !busy);
 
   const slug = slugify(post.slug || post.title);
   const clash = posts.posts.find((x) => x.id !== post.id && x.slug === slug);

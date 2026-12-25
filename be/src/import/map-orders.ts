@@ -52,6 +52,8 @@ export function mapOrders(orderList: J[], now: Date) {
     returnNote: str(o.returnNote) ?? null,
     resendFee: int(o.resendFee) ?? null,
     materialCost: int(o.materialCost) ?? null,
+    isTest: o.isTest === true,
+    wholesale: int(o.wholesale) ?? null,
     replacementForId: str(o.replacementFor?.id) ?? null,
     replacementForCode: str(o.replacementFor?.code) ?? null,
     createdAt: date(o.createdAt) ?? now,
@@ -70,6 +72,7 @@ export function mapOrders(orderList: J[], now: Date) {
       custom: str(i.custom) ?? null,
       craft: i.craft ?? undefined,
       recipe: i.recipe ?? undefined,
+      unit: str(i.unit) ?? null,
     })),
   );
   const payments = orderList.flatMap((o) =>

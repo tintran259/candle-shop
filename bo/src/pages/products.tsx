@@ -21,6 +21,7 @@ import { applyFilters, defaultFilters, type ProductFilters, type ViewMode } from
 import { discountPercent } from "@/lib/products/labels";
 import { useDrawerTarget, useOpenParam } from "@/lib/use-open-param";
 import { usePageQuery } from "@/lib/use-page-query";
+import { useTablet } from "@/lib/use-media";
 import { useTitle } from "@/lib/use-title";
 import { defaultShippingFee } from "@/lib/settings/types";
 import { PriceListButton } from "@/components/price-list/price-list-button";
@@ -35,6 +36,7 @@ export function ProductsPage() {
   const { draft } = useProductDraft();
   const screens = Grid.useBreakpoint();
   const phone = screens.sm === false;
+  const tablet = useTablet();
   // ?category= / ?concept= từ trang Danh mục / Concept: mở sẵn bộ lọc theo mục đó
   const [params] = useSearchParams();
   const [filters, setFiltersState] = useState<ProductFilters>(() => ({ ...defaultFilters, categoryId: params.get("category") ?? undefined, conceptId: params.get("concept") ?? undefined }));
@@ -61,8 +63,8 @@ export function ProductsPage() {
   const copyTo = useCallback((id: string) => setEditing(`copy:${id}`), [setEditing]);
 
   const { products } = api;
-  // Mobile mặc định xem dạng lưới cho dễ bấm
-  const mode: ViewMode = view ?? (screens.md === false ? "grid" : "table");
+  // Điện thoại, máy tính bảng mặc định xem dạng lưới: bảng 8 cột không vừa
+  const mode: ViewMode = view ?? (tablet ? "grid" : "table");
   // Đóng drawer thì URL bỏ ?edit= ngay — giữ mục cũ (cùng key) để drawer trượt ra có hiệu ứng
   const { shown, key: drawerKey } = useDrawerTarget(editing);
   const current = shown && shown !== "new" ? products.find((p) => p.id === shown) : undefined;

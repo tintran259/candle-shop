@@ -79,4 +79,8 @@
     flex: 1 1 0;
     min-width: 0;
   }
+  /* Đơn sỉ có ba nút: rộng theo chữ, thiếu chỗ thì xuống hàng */
+  .order-line-add:has(> :nth-child(3)) > .ant-btn {
+    flex: 1 1 auto;
+  }
 }

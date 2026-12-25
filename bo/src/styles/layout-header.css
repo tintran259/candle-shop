@@ -1,10 +1,19 @@
 /* Phần chung tách từ layout.css: ô tìm kiếm header, dòng bấm được, dòng thông báo, gợi ý phím tắt */
+/* Tên trang trên header: luôn một dòng */
+.header-title {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 /* Ô tìm kiếm trên header — trông như input, bấm mở bảng tìm nhanh */
 .search-trigger {
   display: flex;
   align-items: center;
   gap: 8px;
+  /* Hẹp dần theo chỗ còn lại, nhường cho tên trang */
+  flex: 0 1 300px;
   width: 300px;
+  min-width: 120px;
   height: 36px;
   padding: 0 6px 0 14px;
   border: 1px solid transparent;

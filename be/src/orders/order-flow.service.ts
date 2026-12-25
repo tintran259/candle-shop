@@ -47,13 +47,22 @@ export class OrderFlowService {
 
   // Bước kế tiếp. Xác nhận thanh toán: khoản đang chờ thành công. Bắt đầu làm: trừ Kho, chốt giá vốn.
   // Khách đã nhận: ghi đã thu phần còn lại. Chờ giao → Đang giao dùng ship() (cần đơn vị, mã vận đơn)
-  advance(id: string, by: string) {
+  // received: số tiền thực nhận khi xác nhận thanh toán, khách trả thiếu / dư so với khoản đang chờ
+  advance(id: string, by: string, received?: number) {
     return this.run(
       id,
       ['pending', 'paid', 'producing', 'shipping'],
       async (tx, o) => {
         const to = FLOW[FLOW.indexOf(o.status) + 1];
-        if (to === 'paid') await tx.payment.updateMany({ where: { orderId: id, status: 'pending' }, data: { status: 'success' } });
+        if (to === 'paid') {
+          const waiting = o.payments.find((p) => p.status === 'pending');
+          if (received !== undefined && !waiting) throw new BadRequestException('Đơn không có khoản nào đang chờ thanh toán.');
+          if (received !== undefined && waiting && received !== waiting.amount) {
+            await tx.payment.update({ where: { id: waiting.id }, data: { amount: received } });
+            await addEvent(tx, id, { status: o.status, kind: 'payment', note: `Thực nhận ${formatMoney(received)} (dự kiến ${formatMoney(waiting.amount)})`, by });
+          }
+          await tx.payment.updateMany({ where: { orderId: id, status: 'pending' }, data: { status: 'success' } });
+        }
         if (to === 'producing') return { data: { status: to, materialCost: await consumeOrder(tx, o, by) }, event: { status: to } };
         if (to === 'completed') {
           const left = remaining(o);
@@ -225,6 +234,15 @@ export class OrderFlowService {
       id,
       ['pending', 'paid', 'producing'],
       async (_tx, o) => (o.readyDate === readyDate ? {} : { data: { readyDate }, event: { kind: 'schedule', note: `Ngày làm xong mới: ${viDate(readyDate)}` } }),
+      by,
+    );
+  }
+
+  setTest(id: string, isTest: boolean, by: string) {
+    return this.run(
+      id,
+      Object.keys(LABEL) as Status[],
+      async (_tx, o) => (o.isTest === isTest ? {} : { data: { isTest }, event: { kind: 'edit', note: isTest ? 'Đánh dấu đơn thử, không tính vào báo cáo' : 'Bỏ nhãn đơn thử, tính lại vào báo cáo' } }),
       by,
     );
   }

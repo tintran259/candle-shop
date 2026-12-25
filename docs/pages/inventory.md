@@ -110,7 +110,8 @@ Thành phẩm xưởng tự làm từ nguyên liệu khác trong Kho, vd hũ g�
   - Tổng chia cho số lượng ra giá mỗi đơn vị, rồi gộp vào giá bình quân của thành phẩm như một lô nhập.
 - **Chặn khi:** thiếu nguyên liệu, nguyên liệu chưa có giá (lúc chọn Theo giá nguyên liệu), Tự nhập mà chưa ghi tiền, nguyên liệu trong công thức đã bị xóa.
 - Thành phẩm sản xuất luôn theo dõi tồn. Vẫn Nhập thêm được nếu có lúc mua ngoài, giá bình quân gộp chung. Đổi lại thành Nguyên liệu thì bỏ công thức, số tồn giữ nguyên.
-- Bảng kho ghi "Tự sản xuất" dưới tên. Xóa một nguyên liệu đang dùng để sản xuất thì cảnh báo tên thành phẩm.
+- Bảng kho ghi "Tự sản xuất" dưới tên.
+- **Xóa nguyên liệu:** đang nằm trong công thức sản phẩm / sản xuất, hoặc trong nến theo yêu cầu / vật dụng của đơn chưa làm thì không xóa được; hộp Xóa chỉ báo đang dùng ở đâu (BE cũng trả 409).
 - **Đã dùng bao nhiêu thạch cao để làm hũ:** xem các phiếu Sản xuất (số âm) trong lịch sử kho của thạch cao, mỗi phiếu ghi làm thành phẩm nào, bao nhiêu cái, mã mẻ.
 
 ## Lượng tiêu hao mỗi cây
@@ -141,6 +142,8 @@ Làm tròn tới 0,1 g / ml (9,6 ml giữ 9,6). Mọi ô lượng tính theo g /
 ## Chưa có
 
 - Hệ số hao hụt khi đổ.
+
+**Đơn vị theo loại:** lúc thêm nguyên liệu, đổi Loại thì Đơn vị tự đổi theo, trừ khi đã tự chọn Đơn vị. **Nguyên liệu đã xóa** mà công thức cũ còn dùng thì hiện "Đã xóa khỏi Kho (mã)". Tồn âm thì ghi "Kho không đủ làm cây nào", không ra số âm.
 
 ## Kiểm thử
 

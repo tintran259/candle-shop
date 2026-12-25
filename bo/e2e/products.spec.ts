@@ -90,7 +90,14 @@ test("Công tắc trên bảng: nổi bật, đang bán", async ({ page }) => {
   expect(list.find((p) => p.id === "lavender-dream").status).toBe("active");
 });
 
+// Đơn mẫu còn đang mở thì không xóa được sản phẩm (remove-guards.spec.ts)
+const clearOrders = async (page) => {
+  await page.evaluate(() => localStorage.setItem("bo-orders-v4", "[]"));
+  await page.reload();
+};
+
 test("Thao tác hàng loạt: ẩn, hiện, xóa", async ({ page }) => {
+  await clearOrders(page);
   const check = (name) => rows(page).filter({ hasText: name }).locator(".ant-checkbox-input");
   await check("Brown Relac").check();
   await check("Citrus Bloom").check();
@@ -248,6 +255,7 @@ test("Sản phẩm cũ chưa có công thức: có nhãn, sửa không bắt bu�
 });
 
 test("Sửa: đổi ảnh chính, xóa sản phẩm trong drawer", async ({ page }) => {
+  await clearOrders(page);
   await page.goto("/products?edit=moon-morning");
   const d = drawer(page);
   await expect(d.getByText("Sửa sản phẩm")).toBeVisible();

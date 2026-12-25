@@ -1,5 +1,5 @@
 import { formatMoney } from "@/lib/format";
-import { itemCount, remaining } from "@/lib/orders/labels";
+import { itemCount, itemLabel, remaining } from "@/lib/orders/labels";
 import type { Order, Shipment } from "@/lib/orders/types";
 
 // "Giao Hàng Nhanh · mã vận đơn GHN123"
@@ -24,7 +24,7 @@ export const trackingOwner = (orders: Order[], code: string, selfId?: string) =>
 export const codAmount = (o: Order) => remaining(o);
 
 // "2× Moon Morning, 1× Nến theo yêu cầu"
-export const itemsText = (o: Pick<Order, "items">) => o.items.map((i) => `${i.quantity}× ${i.name}`).join(", ");
+export const itemsText = (o: Pick<Order, "items">) => o.items.map((i) => `${i.quantity}× ${itemLabel(i)}`).join(", ");
 
 // "3 sản phẩm: 2× Moon Morning, 1× Nến theo yêu cầu"
 export const itemsSummary = (o: Order) => `${itemCount(o)} sản phẩm: ${itemsText(o)}`;

@@ -4,6 +4,7 @@ import { ConflictException } from '@nestjs/common';
 import type { Material, Prisma } from '../generated/prisma/client.js';
 import { movementId } from '../materials/materials.map.js';
 import { roundQty } from '../common/costs.js';
+import { assertProductsExist } from './order-usage.js';
 import { readyFor, toMake } from './ready-stock.js';
 import { suppliesFromDb, supplyNeeds } from './supplies.js';
 
@@ -50,11 +51,12 @@ async function needsOf(tx: Tx, where: Prisma.OrderWhereInput) {
   return (await linesNeeds(tx, [...items, ...orders.flatMap((o) => supplyNeeds(suppliesFromDb(o.supplies)))])).needs;
 }
 
+// Không cần thêm (need = 0, vd cây có sẵn lấy hết) thì không thiếu, kể cả khi phần còn dùng được đang âm vì đơn khác
 const shortages = (needs: Map<string, number>, materials: Material[], held?: Map<string, number>): Shortage[] =>
   materials.flatMap((m) => {
     const need = needs.get(m.id) ?? 0;
     const available = m.stock - (held?.get(m.id) ?? 0);
-    return need > available ? [{ materialId: m.id, name: m.name, need, available }] : [];
+    return need > 0 && need > available ? [{ materialId: m.id, name: m.name, need, available }] : [];
   });
 
 const shortText = (list: Shortage[], materials: Material[]) =>
@@ -71,7 +73,8 @@ export async function assertAvailable(tx: Tx, lines: NeedLine[], excludeId?: str
 
 // Bắt đầu làm: đủ tồn (không kể phần giữ cho đơn xác nhận trước) thì trừ, mỗi nguyên liệu một phiếu. Trả giá vốn nguyên liệu chốt theo giá nhập lúc này
 export async function consumeOrder(tx: Tx, order: { id: string; code: string }, by: string) {
-  const items = await tx.orderItem.findMany({ where: { orderId: order.id }, orderBy: { sortOrder: 'asc' }, select: { id: true, productId: true, custom: true, recipe: true, quantity: true } });
+  const items = await tx.orderItem.findMany({ where: { orderId: order.id }, orderBy: { sortOrder: 'asc' }, select: { id: true, name: true, productId: true, custom: true, recipe: true, quantity: true } });
+  await assertProductsExist(tx, items);
   const row = await tx.order.findUnique({ where: { id: order.id }, select: { supplies: true } });
   const supplies = supplyNeeds(suppliesFromDb(row?.supplies));
   // Cây có sẵn lấy trước: không trừ nguyên liệu, nhưng giá vốn vẫn tính đủ (đơn hủy cũ không chịu phần này)

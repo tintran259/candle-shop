@@ -1,3 +1,5 @@
+import { candleCount } from "@/lib/capacity";
+import { itemLabel } from "@/lib/orders/labels";
 import { Alert, App, Flex, Form, Input, InputNumber, Modal, Radio, Typography } from "antd";
 import dayjs, { type Dayjs } from "dayjs";
 import { ImageUpload } from "@/components/form/image-upload";
@@ -41,7 +43,9 @@ export function ComplaintModal({ open, order, api, onClose }: Props) {
   const quantities = (Form.useWatch("quantities", form) ?? {}) as Record<string, number>;
   const readyDate = Form.useWatch("readyDate", form) as Dayjs | undefined;
   const picks = order.items.map((i) => ({ itemId: i.id, quantity: Math.max(0, Math.round(quantities[i.id] ?? i.quantity)) }));
-  const candles = picks.reduce((s, p) => s + p.quantity, 0);
+  const count = picks.reduce((s, p) => s + p.quantity, 0);
+  // Nguyên liệu bán lại không chiếm công suất xưởng
+  const candles = candleCount(picks.map((p) => ({ ...order.items.find((i) => i.id === p.itemId)!, quantity: p.quantity })));
   // Nến gửi bù làm lại từ đầu: kiểm tra nguyên liệu như đơn mới
   const short = shortages(
     linesNeeds(
@@ -55,7 +59,7 @@ export function ComplaintModal({ open, order, api, onClose }: Props) {
   const { saving, run } = useSaving();
 
   const finish = async (v: Values) => {
-    if (v.resolution === "resend" && !candles) return message.error("Chọn ít nhất một cây để gửi bù.");
+    if (v.resolution === "resend" && !count) return message.error("Chọn ít nhất một cây để gửi bù.");
     if (v.resolution === "resend" && short.length) return message.error(`Kho không đủ ${short.map(({ m }) => m.name).join(", ")} để làm nến gửi bù.`);
     const replacement = v.resolution === "resend" ? buildReplacement(order, picks, { readyDate: v.readyDate.format("YYYY-MM-DD"), reason: v.reason.trim(), by: staffName() }, api.orders) : undefined;
     const work = async () => {
@@ -129,7 +133,7 @@ export function ComplaintModal({ open, order, api, onClose }: Props) {
               <Flex key={i.id} gap={12} align="center">
                 <ItemThumb item={i} size={40} />
                 <Flex vertical style={{ flex: 1, minWidth: 0 }}>
-                  <Typography.Text strong>{i.name}</Typography.Text>
+                  <Typography.Text strong>{itemLabel(i)}</Typography.Text>
                   {i.custom && (
                     <Typography.Text type="secondary" ellipsis style={{ fontSize: 12 }}>
                       {i.custom}

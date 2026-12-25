@@ -1,18 +1,37 @@
 // Sản xuất trong xưởng: định mức × số lượng, thiếu nguyên liệu, thiếu giá, chặn vòng (docs/pages/inventory.md#sản-xuất)
 import { expect, test } from "@playwright/test";
-import { batchError, batchNeeds, batchPlan, batchTotal, isMade, madeFrom, madeWith } from "@/lib/inventory/production";
+import { batchError, batchNeeds, batchPlan, batchTotal, isMade, madeFrom } from "@/lib/inventory/production";
 import { toMap } from "@/lib/inventory/stock";
 import type { Material } from "@/lib/inventory/types";
 
 const mat = (id: string, over: Partial<Material> = {}): Material => ({ id, name: id, category: "other", unit: "g", tracked: true, stock: 0, lowStock: 0, updatedAt: "2026-11-01", ...over });
 const plaster = mat("thach-cao", { name: "Thạch cao", stock: 12_000, unitCost: 40 });
 const dye = mat("mau", { name: "Màu pha", unit: "ml", stock: 500, unitCost: 200 });
-const jar = mat("hu-gom", { name: "Hũ gốm", unit: "pcs", recipe: [{ materialId: "thach-cao", quantity: 350 }, { materialId: "mau", quantity: 2 }] });
+const jar = mat("hu-gom", {
+  name: "Hũ gốm",
+  unit: "pcs",
+  recipe: [
+    { materialId: "thach-cao", quantity: 350 },
+    { materialId: "mau", quantity: 2 },
+  ],
+});
 
 test.describe("Định mức × số lượng", () => {
   test("Cộng dồn từng nguyên liệu, bỏ dòng trống", () => {
-    expect([...batchNeeds(jar.recipe!, 20)]).toEqual([["thach-cao", 7000], ["mau", 40]]);
-    expect([...batchNeeds([{ materialId: "a", quantity: 1 }, { materialId: "a", quantity: 2 }, { materialId: "", quantity: 5 }], 3)]).toEqual([["a", 9]]);
+    expect([...batchNeeds(jar.recipe!, 20)]).toEqual([
+      ["thach-cao", 7000],
+      ["mau", 40],
+    ]);
+    expect([
+      ...batchNeeds(
+        [
+          { materialId: "a", quantity: 1 },
+          { materialId: "a", quantity: 2 },
+          { materialId: "", quantity: 5 },
+        ],
+        3,
+      ),
+    ]).toEqual([["a", 9]]);
     expect(isMade(jar)).toBe(true);
     expect(isMade(plaster)).toBe(false);
   });
@@ -57,6 +76,5 @@ test.describe("Công thức không được vòng", () => {
     expect(madeFrom(map, "hu-gom", "thach-cao")).toBe(true);
     expect(madeFrom(map, "nap", "thach-cao")).toBe(true);
     expect(madeFrom(map, "thach-cao", "hu-gom")).toBe(false);
-    expect(madeWith([plaster, dye, jar, lid], "thach-cao").map((m) => m.id)).toEqual(["hu-gom"]);
   });
 });

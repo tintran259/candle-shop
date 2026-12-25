@@ -13,7 +13,7 @@ Sản phẩm trưng bày **không có số tồn thành phẩm**. Khách đặt 
 - **Thẻ thống kê:** Sản phẩm, Đang bán, Đang giảm giá, Nổi bật.
 - **Bộ lọc:** trạng thái (Tất cả, Đang bán, Tạm ẩn), tìm theo tên hoặc slug không dấu, danh mục, kích thước.
 - **Sắp xếp:** mới nhất, bán chạy, nổi bật trước, giá tăng dần, giá giảm dần.
-- **Đã bán:** BE đếm từ đơn mỗi lần đọc: số cây trên các đơn chưa hủy, không tính đơn gửi bù và nến theo yêu cầu. Hủy / sửa đơn thì đổi ngay.
+- **Đã đặt** (trước ghi "Đã bán"): BE đếm từ đơn mỗi lần đọc: số cây trên các đơn chưa hủy (gồm cả đơn chưa làm xong), không tính đơn gửi bù và nến theo yêu cầu. Hủy / sửa đơn thì đổi ngay.
 - **Kiểu xem:** bảng hoặc lưới. Điện thoại mặc định lưới.
 - **Trên từng dòng:** bật/tắt bán, bật/tắt nổi bật, **Nhân bản**, sửa. Xóa nằm trong drawer sửa hoặc khi chọn nhiều.
 - **Chọn nhiều:** hiện, ẩn hoặc xóa hàng loạt.
@@ -44,7 +44,7 @@ Giá bán (hoặc giá giảm nếu có) so với giá vốn công thức 1 cây
 | Phân loại & đặc tính | Danh mục, concept, nốt hương, kích thước, thời gian cháy, trọng lượng | **Nốt hương** tự điền tên tinh dầu đã chọn ở phần Công thức (bỏ chữ "Tinh dầu" đầu tên, nhiều nhất đứng trước, không ghi %, vd "Lavender, Vanilla"); sửa tay thì giữ chữ đã sửa, nút **Dùng tên tinh dầu** điền lại. Không còn Độ thơm (Nhẹ / Vừa / Đậm, bỏ 04/12/2026). Danh mục bắt buộc, lấy từ trang [Danh mục](./categories.md), sản phẩm mới chọn sẵn danh mục đầu tiên đang hiện. Concept (dịp lễ) không bắt buộc, chọn nhiều, lấy từ trang [Concept](./concepts.md). Không còn ô Nhỏ / Vừa / Lớn — xem mục Cỡ lọc. Loại sáp tự suy ra |
 | Hình ảnh | Nhiều ảnh, ảnh đầu là ảnh chính | Bắt buộc ít nhất 1 ảnh |
 | Hiển thị | Đang bán, nhãn Mới, Nổi bật | Tắt Đang bán thì ẩn khỏi web |
-| Số liệu | Đánh giá, số đã bán | Chỉ xem khi sửa |
+| Số liệu | Đánh giá, số đã đặt | Chỉ xem khi sửa |
 
 ## Công thức
 
@@ -102,12 +102,20 @@ Giống [đơn nháp](./orders.md#đơn-nháp): form **Thêm sản phẩm** tự
 - **Đổi công thức:** đơn đã bắt đầu làm không đổi, đơn chưa làm dùng công thức mới.
 - **Sản phẩm cũ chưa có công thức:** vẫn bán được nhưng không giữ, không trừ Kho, có nhãn "Chưa có công thức". Sửa sản phẩm để thêm.
 
+## Xóa sản phẩm
+
+- **Còn đơn đang mở** (chưa Hoàn tất / Đã hủy) thì không xóa được, cả khi xóa hàng loạt: hộp Xóa chỉ báo mã đơn, BE trả 409. Lý do: nến có sẵn không chụp công thức trên đơn, sản phẩm mất thì đơn không trừ được Kho và giá vốn thành 0 ₫. Muốn ngừng bán thì tắt **Đang bán**.
+- Đơn đã xong giữ tên, giá, giá vốn đã chốt nên xóa sản phẩm không ảnh hưởng.
+- Đơn cũ lỡ mất sản phẩm: **Bắt đầu làm** và **gửi bù** bị chặn, báo tên sản phẩm; Sửa đơn để chọn sản phẩm khác.
+- Code: BE `orders/order-usage.ts`, BO `lib/orders/usage.ts`, nút dùng chung `components/remove-button.tsx`. Test: BE `order-usage`, BO `remove-guards`, BE thật `product-remove`.
+
 ## Hàng có sẵn
 
 Số cây đã làm xong còn ở shop (`Product.readyStock`), hiện "Có sẵn N cây" ở danh sách, sửa được ở ô **Có sẵn (cây)** trong drawer.
 
 - **Tăng** khi hủy đơn đã làm xong (nến trưng bày), hoặc khi tạo sản phẩm từ nến hủy đơn (điền sẵn số cây).
 - **Bắt đầu làm** lấy hàng có sẵn trước: phần đó không trừ nguyên liệu, số đã lấy ghi ở `OrderItem.fromStock`. Giá vốn của đơn vẫn tính đủ theo công thức, vì đơn hủy cũ không chịu phần này.
+- Cây có sẵn đủ cả đơn thì không cần nguyên liệu: tạo đơn và Bắt đầu làm không báo thiếu, kể cả khi Kho đang âm vì đơn khác.
 - Hủy đơn chưa làm, hủy do nhập trùng thì trả lại đúng số đã lấy.
 - Chỉ dùng trong BO, web không hiện. Code: BE `orders/ready-stock.ts`, BO `lib/orders/materials.ts`.
 

@@ -328,3 +328,11 @@
   color: #131313;
   font-weight: 500;
 }
+.paste-preview .is-doubt dt,
+.paste-doubt {
+  color: #8a4b00;
+}
+.paste-doubt {
+  display: block;
+  font-weight: 400;
+}

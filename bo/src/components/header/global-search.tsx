@@ -72,7 +72,9 @@ export function GlobalSearch({ compact }: { compact: boolean }) {
       ) : (
         <button type="button" className="search-trigger" aria-label={`Tìm kiếm (${shortcut})`} aria-haspopup="dialog" onClick={() => setOpen(true)}>
           <SearchOutlined aria-hidden />
-          <span style={{ flex: 1, textAlign: "left" }}>Tìm đơn, sản phẩm, mã…</span>
+          <span className="text-ellipsis" style={{ flex: 1, textAlign: "left" }}>
+            Tìm đơn, sản phẩm, mã…
+          </span>
           <kbd className="kbd">{shortcut}</kbd>
         </button>
       )}

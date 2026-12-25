@@ -12,6 +12,7 @@ import { formatNumber } from "@/lib/format";
 import { familyName, productsOfScent, SCENT_FAMILIES, type Scent } from "@/lib/scents/types";
 import { useTitle } from "@/lib/use-title";
 import { PageHeader } from "@/components/page-header";
+import { useDrawerTarget } from "@/lib/use-open-param";
 
 const plain = (s = "") =>
   s
@@ -33,6 +34,8 @@ export function ScentsPage() {
   const [show, setShow] = useState<Show>("all");
   // undefined: drawer đóng; null: thêm mới
   const [editing, setEditing] = useState<Scent | null | undefined>(undefined);
+  // Mỗi lần mở là một form mới, không giữ dữ liệu của mục mở trước
+  const { key: drawerKey } = useDrawerTarget(editing === undefined ? null : (editing?.id ?? "new"));
   const phone = Grid.useBreakpoint().sm === false;
   const [sheet, setSheet] = useState(false);
   const oilNames = useMemo(() => new Map(materials.map((m) => [m.id, m.name])), [materials]);
@@ -205,7 +208,7 @@ export function ScentsPage() {
         </Card>
       )}
 
-      <ScentDrawer open={editing !== undefined} scent={editing ?? null} onClose={() => setEditing(undefined)} />
+      <ScentDrawer key={drawerKey} open={editing !== undefined} scent={editing ?? null} onClose={() => setEditing(undefined)} />
     </Flex>
   );
 }

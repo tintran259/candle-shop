@@ -20,7 +20,7 @@ export function CarrierFields() {
         ]}
       >
         {(fields, { add, remove }, { errors }) => (
-          <Flex vertical gap={8}>
+          <Flex vertical className="settings-rows" gap={8}>
             <div className="carrier-row ship-head" aria-hidden>
               <span>Dùng</span>
               <span>Tên đơn vị</span>

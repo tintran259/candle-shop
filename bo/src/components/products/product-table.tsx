@@ -1,10 +1,12 @@
-import { CopyOutlined, DeleteOutlined, EditOutlined, EyeInvisibleOutlined, EyeOutlined, StarFilled, StarOutlined } from "@ant-design/icons";
-import { Button, Flex, Popconfirm, Switch, Table, Tag, Typography, type TablePaginationConfig, type TableProps } from "antd";
+import { CopyOutlined, EditOutlined, EyeInvisibleOutlined, EyeOutlined, StarFilled, StarOutlined } from "@ant-design/icons";
+import { Button, Flex, Switch, Table, Tag, Typography, type TablePaginationConfig, type TableProps } from "antd";
 import { Tooltip } from "@/components/tooltip";
 import { memo, useState } from "react";
 import { CategoryTag } from "@/components/products/category-tag";
 import { ConceptTags } from "@/components/products/concept-select";
 import { PriceFlag, PriceText, ProductBadges, ProductThumb, RatingText, RecipeTag } from "@/components/products/product-view";
+import { ProductRemove } from "@/components/products/product-remove";
+import { useSaving } from "@/hooks/use-saving";
 import type { ProductsApi } from "@/hooks/use-products";
 import type { ProductReview } from "@/lib/products/pricing";
 import { formatNumber } from "@/lib/format";
@@ -16,6 +18,7 @@ type Props = { items: Product[]; api: ProductsApi; onEdit: (id: string) => void;
 
 // Bảng sản phẩm: chọn nhiều để ẩn/hiện/xóa hàng loạt; bật/tắt bán và nổi bật ngay trên dòng
 function ProductTableView({ items, api, onEdit, onCopy, pagination, review }: Props) {
+  const { saving, run } = useSaving();
   const [selected, setSelected] = useState<string[]>([]);
   // Bỏ các id không còn trong danh sách đang lọc
   const picked = selected.filter((id) => items.some((p) => p.id === id));
@@ -76,12 +79,12 @@ function ProductTableView({ items, api, onEdit, onCopy, pagination, review }: Pr
         </Flex>
       ),
     },
-    { title: "Đánh giá", key: "rating", responsive: ["lg"], render: (_, p) => <RatingText product={p} /> },
+    { title: "Đánh giá", key: "rating", responsive: ["xl"], render: (_, p) => <RatingText product={p} /> },
     {
-      title: "Đã bán",
+      title: <Tooltip title="Số cây trên các đơn chưa hủy, gồm cả đơn chưa làm xong">Đã đặt</Tooltip>,
       dataIndex: "sold",
       align: "right",
-      responsive: ["lg"],
+      responsive: ["xl"],
       render: (v: number) => <span className="tabular">{formatNumber(v)}</span>,
     },
     {
@@ -133,21 +136,14 @@ function ProductTableView({ items, api, onEdit, onCopy, pagination, review }: Pr
           <Button size="small" icon={<EyeInvisibleOutlined />} onClick={() => api.patch(picked, { status: "hidden" })}>
             Ẩn
           </Button>
-          <Popconfirm
+          <ProductRemove
+            ids={picked}
             title={`Xóa ${picked.length} sản phẩm?`}
-            description="Không thể hoàn tác. Đơn hàng cũ vẫn giữ thông tin sản phẩm."
-            okText="Xóa"
-            okButtonProps={{ danger: true }}
-            cancelText="Hủy"
-            onConfirm={() => {
-              api.remove(picked);
-              setSelected([]);
+            button={{ size: "small", loading: saving }}
+            onConfirm={async () => {
+              if (await run(() => api.remove(picked), `Đã xóa ${picked.length} sản phẩm`)) setSelected([]);
             }}
-          >
-            <Button size="small" danger icon={<DeleteOutlined />}>
-              Xóa
-            </Button>
-          </Popconfirm>
+          />
           <Button size="small" type="text" onClick={() => setSelected([])}>
             Bỏ chọn
           </Button>

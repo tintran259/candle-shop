@@ -71,6 +71,7 @@ export function CustomersPage() {
   const row = useMemo(() => (openCustomer ? { customer: openCustomer, stats: customerStats(openCustomer, groupOrdersByPhone(own)) } : undefined), [openCustomer, own]);
   const drawer = <CustomerDrawer open={!!openId} row={row} api={api} loading={loading || ownLoading} onClose={() => setOpenId(null)} />;
 
+  // Khung chờ và trang đã tải cùng đặt drawer ở vị trí thứ hai của Fragment → React giữ nguyên drawer khi danh sách tải xong (không trượt ra hai lần)
   if (loading || !data)
     return (
       <>
@@ -106,46 +107,47 @@ export function CustomersPage() {
   ];
 
   return (
-    <Flex vertical gap={phone ? 12 : 16}>
-      <Flex justify="space-between" align="flex-end" wrap gap={phone ? 12 : 16}>
-        <div>
-          <Typography.Title level={3} style={{ marginBottom: phone ? 0 : 4 }}>
-            Khách hàng
-          </Typography.Title>
-          {!phone && <Typography.Text type="secondary">Khách có tài khoản và khách đặt không đăng nhập, gộp theo số điện thoại.</Typography.Text>}
-        </div>
-        <Flex gap={8} wrap className="page-actions">
-          {!REMOTE && (
-            <Popconfirm title="Khôi phục dữ liệu mẫu?" description="Nhãn, ghi chú và trạng thái chặn trên trình duyệt này sẽ mất." okText="Khôi phục" cancelText="Hủy" onConfirm={api.reset}>
-              <Button icon={<ReloadOutlined />}>Dữ liệu mẫu</Button>
-            </Popconfirm>
-          )}
-          <Button icon={<DownloadOutlined />} disabled={!total} onClick={exportAll}>
-            Xuất Excel
-          </Button>
+    <>
+      <Flex vertical gap={phone ? 12 : 16}>
+        <Flex justify="space-between" align="flex-end" wrap gap={phone ? 12 : 16}>
+          <div>
+            <Typography.Title level={3} style={{ marginBottom: phone ? 0 : 4 }}>
+              Khách hàng
+            </Typography.Title>
+            {!phone && <Typography.Text type="secondary">Khách có tài khoản và khách đặt không đăng nhập, gộp theo số điện thoại.</Typography.Text>}
+          </div>
+          <Flex gap={8} wrap className="page-actions">
+            {!REMOTE && (
+              <Popconfirm title="Khôi phục dữ liệu mẫu?" description="Nhãn, ghi chú và trạng thái chặn trên trình duyệt này sẽ mất." okText="Khôi phục" cancelText="Hủy" onConfirm={api.reset}>
+                <Button icon={<ReloadOutlined />}>Dữ liệu mẫu</Button>
+              </Popconfirm>
+            )}
+            <Button icon={<DownloadOutlined />} disabled={!total} onClick={exportAll}>
+              Xuất Excel
+            </Button>
+          </Flex>
         </Flex>
+
+        <StatStrip stats={stats} label="Tổng quan khách hàng" />
+
+        <Card styles={{ body: { padding: phone ? 12 : 16 } }}>
+          <CustomerToolbar filters={filters} onChange={setFilters} count={count} tags={tags} total={total} />
+        </Card>
+
+        {/* Đổi nhóm / bộ lọc / trang: giữ danh sách cũ, phủ vòng quay đang tải */}
+        <Card styles={{ body: { padding: 12 } }} aria-busy={pageLoading}>
+          <Spin spinning={pageLoading} delay={120}>
+            {items.length ? (
+              <CustomerTable items={items} onOpen={setOpenId} pagination={pagination} />
+            ) : (
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Không có khách khớp bộ lọc.">
+                <Button onClick={() => setFilters(defaultCustomerFilters)}>Xóa bộ lọc</Button>
+              </Empty>
+            )}
+          </Spin>
+        </Card>
       </Flex>
-
-      <StatStrip stats={stats} label="Tổng quan khách hàng" />
-
-      <Card styles={{ body: { padding: phone ? 12 : 16 } }}>
-        <CustomerToolbar filters={filters} onChange={setFilters} count={count} tags={tags} total={total} />
-      </Card>
-
-      {/* Đổi nhóm / bộ lọc / trang: giữ danh sách cũ, phủ vòng quay đang tải */}
-      <Card styles={{ body: { padding: 12 } }} aria-busy={pageLoading}>
-        <Spin spinning={pageLoading} delay={120}>
-          {items.length ? (
-            <CustomerTable items={items} onOpen={setOpenId} pagination={pagination} />
-          ) : (
-            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Không có khách khớp bộ lọc.">
-              <Button onClick={() => setFilters(defaultCustomerFilters)}>Xóa bộ lọc</Button>
-            </Empty>
-          )}
-        </Spin>
-      </Card>
-
       {drawer}
-    </Flex>
+    </>
   );
 }

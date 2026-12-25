@@ -3,7 +3,7 @@
 import { API_URL } from "@/lib/api-url";
 import { getSession, logout } from "@/lib/auth";
 import { reportError } from "@/lib/monitoring";
-import { watchSlow } from "@/lib/notify";
+import { watchSlow } from "@/lib/server-wake";
 
 export class ApiError extends Error {
   constructor(
@@ -35,20 +35,37 @@ const TIMEOUT_MS = 90_000;
 export async function api<T = unknown>(method: Method, path: string, body?: unknown): Promise<T> {
   const token = getSession()?.token;
   const key = method !== "GET" && writeKey ? `${writeKey.base}:${writeKey.n++}` : undefined;
+  // Yêu cầu đọc bị treo khi máy chủ khởi động lại thì hủy và gửi lại một lần. Yêu cầu ghi không gửi lại ở đây (write-queue.ts lo)
+  const send = async (resend: boolean): Promise<Response> => {
+    const abort = new AbortController();
+    setTimeout(() => abort.abort(), TIMEOUT_MS);
+    let hung = false;
+    const onHung = () => {
+      hung = true;
+      abort.abort();
+    };
+    try {
+      return await watchSlow(
+        fetch(`${API_URL}${path}`, {
+          method,
+          headers: {
+            ...(body !== undefined && { "Content-Type": "application/json" }),
+            ...(token && { Authorization: `Bearer ${token}` }),
+            ...(key && { "Idempotency-Key": key }),
+          },
+          body: body === undefined ? undefined : JSON.stringify(body),
+          signal: abort.signal,
+        }),
+        resend ? onHung : undefined,
+      );
+    } catch (e) {
+      if (hung) return send(false);
+      throw e;
+    }
+  };
   let res: Response;
   try {
-    res = await watchSlow(
-      fetch(`${API_URL}${path}`, {
-        method,
-        headers: {
-          ...(body !== undefined && { "Content-Type": "application/json" }),
-          ...(token && { Authorization: `Bearer ${token}` }),
-          ...(key && { "Idempotency-Key": key }),
-        },
-        body: body === undefined ? undefined : JSON.stringify(body),
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-      }),
-    );
+    res = await send(method === "GET");
   } catch {
     throw new ApiError(0, "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.");
   }

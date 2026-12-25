@@ -3,7 +3,7 @@ import { unitLabel } from "@/lib/units";
 import { belowCost, type PriceCheck } from "@/lib/pricing";
 import { formatMoney, formatNumber } from "@/lib/format";
 import { lineTotal, type DiscountResult, type DraftLine, type OrderTotals } from "@/lib/orders/create";
-import { statusOf } from "@/lib/orders/labels";
+import { itemLabel, statusOf } from "@/lib/orders/labels";
 import type { shortages } from "@/lib/orders/materials";
 import type { Order } from "@/lib/orders/types";
 import type { Supply } from "@/lib/orders/supplies";
@@ -50,7 +50,8 @@ export function OrderSummary({ lines, totals, discount, order, lockItems, paid, 
           {lines.map((l, i) => (
             <Flex key={i} role="listitem" justify="space-between" gap={12} style={{ fontSize: 13 }}>
               <Typography.Text ellipsis style={{ fontSize: 13, minWidth: 0 }}>
-                {l.kind === "custom" ? "Nến theo yêu cầu" : (l.name ?? "Chưa chọn sản phẩm")} × {l.quantity ?? 0}
+                {l.kind === "custom" ? "Nến theo yêu cầu" : l.name ? itemLabel({ name: l.name, unit: l.unit }) : l.kind === "material" ? "Chưa chọn nguyên liệu" : "Chưa chọn sản phẩm"} ×{" "}
+                {l.quantity ?? 0}
               </Typography.Text>
               <Typography.Text className="tabular" style={{ fontSize: 13, whiteSpace: "nowrap" }}>
                 {formatMoney(lineTotal(l))}

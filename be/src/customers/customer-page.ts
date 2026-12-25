@@ -53,6 +53,7 @@ async function statsByPhone(prisma: PrismaService, now: number) {
       customerPhone: true,
       status: true,
       replacementForId: true,
+      isTest: true,
       createdAt: true,
       payments: { where: { status: 'success' }, select: { amount: true } },
       _count: { select: { events: { where: { status: 'delivery_failed' } } } },
@@ -61,6 +62,8 @@ async function statsByPhone(prisma: PrismaService, now: number) {
   });
   const map = new Map<string, typeof orders>();
   for (const o of orders) {
+    // Đơn thử không tính vào số liệu khách
+    if (o.isTest) continue;
     const key = phoneKey(o.customerPhone);
     map.set(key, [...(map.get(key) ?? []), o]);
   }

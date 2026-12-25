@@ -1,5 +1,5 @@
 import { Alert, App, Col, Flex, Form, Input, Row, Select, Typography, type FormInstance } from "antd";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { AddressField } from "@/components/form/address-input";
 import { loadAdmin } from "@/lib/address/admin";
 import { tidyAddress } from "@/lib/address/detect";
@@ -30,18 +30,25 @@ type Props = {
 export function CustomerFields({ form, customers, fromCustomer, editing, profile, phone, previous }: Props) {
   const { message } = App.useApp();
   const [pasting, setPasting] = useState(false);
+  // Form vẽ lại mỗi phím gõ: danh sách khách chỉ dựng lại khi kho khách đổi
+  const customerOptions = useMemo(() => customers.map((c) => ({ value: c.id, search: `${c.name} ${c.phone} ${phoneKey(c.phone)}`, label: `${c.name} · ${c.phone}` })), [customers]);
+  const filterCustomer = useMemo(() => searchFilter(fold), []);
   // Điền các ô nhận ra được; địa chỉ ghép gọn "số nhà, tên đường, Phường …, Tỉnh …" + mã (ô địa chỉ hiện số nhà + các ô chọn)
   const apply = async (v: PastedCustomer) => {
     const admins = await Promise.all([loadAdmin("new"), loadAdmin("old")])
       .then(([n, o]) => ({ new: n, old: o }))
       .catch(() => ({}));
     const addr = v.address ? tidyAddress(admins, v.address) : undefined;
+    // Phần dư của tin nối vào Ghi chú của khách, không đè chữ đã có (ô ghi chú tối đa 300 ký tự)
+    const old = (form.getFieldValue("note") as string | undefined)?.trim() ?? "";
+    const note = v.note && !old.includes(v.note) ? [old, v.note].filter(Boolean).join("\n").slice(0, 300) : undefined;
     const values: Partial<OrderFormValues> = {
       ...(v.name && { name: v.name }),
       ...(v.phone && { phone: v.phone, customerId: undefined }),
       ...(v.email && { email: v.email }),
       ...(v.channel && !editing && { channel: v.channel }),
       ...(addr && { address: addr.address, area: addr.area }),
+      ...(note && { note }),
     };
     form.setFieldsValue(values);
     form.validateFields(Object.keys(values).filter((k) => k !== "customerId" && k !== "area") as (keyof OrderFormValues)[]).catch(() => undefined);
@@ -61,8 +68,8 @@ export function CustomerFields({ form, customers, fromCustomer, editing, profile
           allowClear
           showSearch
           placeholder="Tìm theo tên hoặc số điện thoại…"
-          filterOption={searchFilter(fold)}
-          options={customers.map((c) => ({ value: c.id, search: `${c.name} ${c.phone} ${phoneKey(c.phone)}`, label: `${c.name} · ${c.phone}` }))}
+          filterOption={filterCustomer}
+          options={customerOptions}
           onChange={(id?: string) => id && form.setFieldsValue(fromCustomer(id))}
         />
       </Form.Item>

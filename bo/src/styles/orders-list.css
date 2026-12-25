@@ -7,8 +7,8 @@
   border: 1px solid #eee5da;
 }
 
-/* Điện thoại: thẻ đơn trong danh sách — ô bảng sát lề hơn */
-@media (max-width: 575px) {
+/* Điện thoại, máy tính bảng: thẻ đơn trong danh sách — ô bảng sát lề hơn */
+@media (max-width: 1024px) {
   .ant-table-cell:has(> .order-card) {
     padding: 12px 8px !important;
     overflow: hidden;
@@ -32,4 +32,14 @@
   border-radius: 50%;
   background: #b5652e;
   box-shadow: 0 0 0 3px #fbf1e8;
+}
+
+/* Nút bước kế tiếp trên dòng: gọn để bảng vừa khổ laptop hẹp; trên thẻ (tới 1024px) cao đủ để chạm */
+.row-step.ant-btn {
+  padding-inline: 6px;
+}
+@media (max-width: 1024px) {
+  .row-step.ant-btn {
+    height: 40px;
+  }
 }

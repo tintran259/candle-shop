@@ -128,12 +128,13 @@ export function TaxonomyTable({ api, kind, count, onEdit }: Props) {
     },
     {
       key: "actions",
-      width: 96,
+      width: 112,
       render: (_, c) => {
         const n = count(c.id);
         const kids = childCount(c.id);
         return (
-          <Flex gap={compact ? 0 : 4} justify="flex-end">
+          // Sửa và Xóa cách nhau để không chạm nhầm trên màn hình cảm ứng
+          <Flex gap={16} justify="flex-end">
             <Button type="text" icon={<EditOutlined />} aria-label={`Sửa ${c.name.vi}`} onClick={() => onEdit(c.id)} />
             {kids ? (
               <Tooltip title={`Còn ${kids} ${kind.noun} con. Chuyển ${kind.noun} con sang mục khác hoặc xóa chúng trước.`}>
@@ -167,7 +168,7 @@ export function TaxonomyTable({ api, kind, count, onEdit }: Props) {
     compactColumns(cols, "name", [], ["sort", "hidden", "actions"])!.map((c) => {
       if (c.key === "sort") return { ...c, width: 32 };
       if (c.key === "hidden") return { ...c, width: 60, title: "Web" };
-      if (c.key === "actions") return { ...c, width: 76 };
+      if (c.key === "actions") return { ...c, width: 96 };
       const head = cols!.find((x) => x.key === "name")!;
       const season = cols!.find((x) => x.key === "season");
       return {

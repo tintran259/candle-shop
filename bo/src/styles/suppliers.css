@@ -57,6 +57,17 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.supplier-card-address {
+  display: flex;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ant-color-text-secondary);
+  overflow-wrap: anywhere;
+}
+.supplier-card-address > .anticon {
+  margin-top: 3px;
+}
 .supplier-card-actions {
   display: flex;
   flex-wrap: wrap;

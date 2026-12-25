@@ -34,7 +34,7 @@ export function rememberOrders(list: Order[]) {
 // Bảo đảm các đơn theo id có trong kho (chi tiết đơn mở từ link, đơn đã giao trong chuyến) — thiếu thì tải từ BE
 export function useEnsureOrders(ids: (string | null | undefined)[]) {
   const { data, loading } = useLocalStore(base);
-  const missing = REMOTE && !loading ? ids.filter((id): id is string => !!id && id !== "new" && !data.some((o) => o.id === id)) : [];
+  const missing = REMOTE && !loading ? ids.filter((id): id is string => !!id && !id.startsWith("new") && !data.some((o) => o.id === id)) : [];
   const key = [...new Set(missing)].join(",");
   useEffect(() => {
     if (!key) return;

@@ -137,9 +137,9 @@ export function DeliveryPlanner({ carrier }: { carrier: string }) {
   );
   const stat = { value: { fontSize: stacked ? 17 : 22 } };
 
-  // Điện thoại: Điểm xuất phát lên trên Chọn đơn (chọn một lần, danh sách đơn dài ở dưới)
+  // Mọi màn hình cùng thứ tự: 1. Điểm xuất phát (chọn một lần) → 2. Chọn đơn → 3. Lộ trình. Máy tính: bước 1, 2 cột trái, lộ trình cột phải
   const pickerCard = (
-    <Card size={size} title={`${stacked ? 2 : 1}. Chọn đơn (${chosen.length})`} styles={stacked ? undefined : { body: { maxHeight: 560, overflow: "auto" } }}>
+    <Card size={size} title={`2. Chọn đơn (${chosen.length})`} extra={!stacked && planButton} styles={stacked ? undefined : { body: { maxHeight: 560, overflow: "auto" } }}>
       <OrderPicker
         orders={candidates}
         day={day}
@@ -156,7 +156,7 @@ export function DeliveryPlanner({ carrier }: { carrier: string }) {
     </Card>
   );
   const startCard = (
-    <Card size={size} title={`${stacked ? 1 : 2}. Điểm xuất phát`}>
+    <Card size={size} title="1. Điểm xuất phát">
       <Flex vertical gap={12}>
         <Radio.Group
           value={mode}
@@ -174,7 +174,6 @@ export function DeliveryPlanner({ carrier }: { carrier: string }) {
           <Typography.Text>Quay về điểm xuất phát</Typography.Text>
         </Flex>
         {chosen.length > MAX_STOPS && <Alert type="warning" showIcon title={`Mỗi chuyến tối đa ${MAX_STOPS} đơn — bỏ bớt ${chosen.length - MAX_STOPS} đơn.`} />}
-        {!stacked && planButton}
       </Flex>
     </Card>
   );
@@ -207,13 +206,17 @@ export function DeliveryPlanner({ carrier }: { carrier: string }) {
       ) : (
         <Row gutter={[16, 16]}>
           <Col xs={24} lg={11}>
-            {pickerCard}
-          </Col>
-          <Col xs={24} lg={13}>
             <Flex vertical gap={16}>
               {startCard}
-              {resultCard}
+              {pickerCard}
             </Flex>
+          </Col>
+          <Col xs={24} lg={13}>
+            {resultCard ?? (
+              <Card title="3. Lộ trình ngắn nhất">
+                <Typography.Text type="secondary">Chọn đơn rồi bấm Lập lộ trình — thứ tự giao hiện ở đây.</Typography.Text>
+              </Card>
+            )}
           </Col>
         </Row>
       )}

@@ -1,7 +1,7 @@
 // Số liệu Dashboard tính từ đơn trong BO. Khi có BE thay bằng API thống kê, giữ nguyên quy tắc ở docs/pages/dashboard.md.
 import dayjs, { type Dayjs } from "dayjs";
 import { goodsValue } from "@/lib/costs";
-import { deadline, isDeliveryIssue, isReplacement } from "@/lib/orders/labels";
+import { deadline, isDeliveryIssue, isReplacement, itemLabel } from "@/lib/orders/labels";
 import { orderMoney, orderProfit, type MoneyEntry } from "@/lib/orders/money";
 import type { Order, OrderStatus } from "@/lib/orders/types";
 import type { Product } from "@/lib/products/types";
@@ -144,12 +144,12 @@ export function dashboardStats(
     for (const item of o.items) {
       const value = item.price * item.quantity;
       const product = item.productId ? byId.get(item.productId) : undefined;
-      const type = item.custom ? "Theo yêu cầu" : product ? categoryLabel(product.categoryId) : "Khác";
+      const type = item.unit ? "Nguyên liệu" : item.custom ? "Theo yêu cầu" : product ? categoryLabel(product.categoryId) : "Khác";
       types.set(type, (types.get(type) ?? 0) + value);
-      const id = item.custom ? CUSTOM : (item.productId ?? item.name);
+      const id = item.custom ? CUSTOM : (item.productId ?? itemLabel(item));
       const row = sales.get(id) ?? {
         id,
-        name: item.custom ? "Nến theo yêu cầu" : (product?.name ?? item.name),
+        name: item.custom ? "Nến theo yêu cầu" : (product?.name ?? itemLabel(item)),
         image: item.custom ? undefined : (product?.images[0] ?? item.image),
         sold: 0,
         revenue: 0,

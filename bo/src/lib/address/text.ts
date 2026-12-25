@@ -30,7 +30,8 @@ const ABBR: [RegExp, string][] = [
 export const expand = (s: string) => ABBR.reduce((acc, [re, to]) => acc.replace(re, to), fold(s));
 
 // Đoạn (theo dấu phẩy, chấm phẩy, xuống dòng, " - ") đã chuẩn hóa + chuỗi nối có dấu cách hai đầu để tìm theo từ
-export type Prepared = { segments: string[]; starts: number[]; joined: string };
+// flats: đoạn bỏ dấu cách ("hochiminh"), tính một lần để so với hàng nghìn phường không phải làm lại
+export type Prepared = { segments: string[]; flats: string[]; starts: number[]; joined: string };
 
 export function prepare(text: string): Prepared {
   const segments = expand(text)
@@ -43,5 +44,5 @@ export function prepare(text: string): Prepared {
     starts.push(joined.length);
     joined += `${s} , `;
   }
-  return { segments, starts, joined };
+  return { segments, flats: segments.map((s) => s.replace(/ /g, "")), starts, joined };
 }

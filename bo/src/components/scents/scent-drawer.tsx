@@ -7,6 +7,7 @@ import { useInventory } from "@/hooks/use-inventory";
 import { useProducts } from "@/hooks/use-products";
 import { useScents } from "@/hooks/use-scents";
 import { useSaving } from "@/hooks/use-saving";
+import { useAskLeave } from "@/hooks/use-unsaved";
 import { ASPECT } from "@/lib/crop";
 import { emptyScent, LIMITS, productsOfScent, SCENT_FAMILIES, scentSlug, type Scent, type ScentFamily } from "@/lib/scents/types";
 
@@ -37,6 +38,8 @@ export function ScentDrawer({ open, scent, onClose }: { open: boolean; scent: Sc
   const { products } = useProducts();
   const [form] = Form.useForm<Values>();
   const { saving, run } = useSaving();
+  const askLeave = useAskLeave();
+  const close = () => !saving && askLeave(form.isFieldsTouched(), onClose);
   const narrow = Grid.useBreakpoint().sm === false;
   const name = Form.useWatch("name", form) ?? "";
   const slug = Form.useWatch("slug", form) ?? "";
@@ -92,7 +95,7 @@ export function ScentDrawer({ open, scent, onClose }: { open: boolean; scent: Sc
   return (
     <Drawer
       open={open}
-      onClose={() => !saving && onClose()}
+      onClose={close}
       title={scent ? "Sửa mùi hương" : "Thêm mùi hương"}
       size={narrow ? "100%" : 640}
       destroyOnHidden
@@ -120,7 +123,7 @@ export function ScentDrawer({ open, scent, onClose }: { open: boolean; scent: Sc
             </>
           }
           secondary={
-            <Button onClick={onClose} disabled={saving}>
+            <Button onClick={close} disabled={saving}>
               Hủy
             </Button>
           }

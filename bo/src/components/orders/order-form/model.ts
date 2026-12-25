@@ -2,6 +2,7 @@
 import dayjs, { type Dayjs } from "dayjs";
 import type { AddressArea } from "@/lib/address/admin";
 import { toLines, type DraftLine, type OrderChannel } from "@/lib/orders/create";
+import type { Discount } from "@/lib/discounts/types";
 import type { Order, PaymentPlan, PaymentProvider, ShippingMethod } from "@/lib/orders/types";
 import { toDrafts, type SupplyDraft } from "@/lib/orders/supplies";
 
@@ -28,6 +29,9 @@ export type OrderFormValues = {
   area?: AddressArea;
   channel: OrderChannel;
   lines: DraftLine[];
+  // Đơn sỉ: % chiết khấu đang tính vào giá các dòng (không có = bán lẻ), và ô nhập % (có lúc trống khi đang gõ)
+  wholesale?: number;
+  wholesaleInput?: number | null;
   // Vật dụng kèm đơn (hộp, thiệp…) — nguyên liệu trong Kho + lượng
   supplies?: SupplyDraft[];
   shippingMethod: ShippingMethod;
@@ -56,6 +60,8 @@ export const fromOrder = (order: Order): Partial<OrderFormValues> => ({
   address: order.shippingAddress,
   area: order.shippingArea,
   lines: toLines(order.items),
+  wholesale: order.wholesale,
+  wholesaleInput: order.wholesale,
   supplies: toDrafts(order.supplies),
   shippingMethod: order.shippingMethod,
   carrierId: order.shipment?.carrierId ?? order.carrier?.id,
@@ -68,3 +74,13 @@ export const fromOrder = (order: Order): Partial<OrderFormValues> => ({
   note: order.note,
   internalNote: order.internalNote,
 });
+
+// Sửa đơn giữ mã cũ: mã đã hợp lệ lúc đặt nên bỏ qua hạn dùng và số lượt (đơn này đã tính một lượt), chỉ kiểm tra lại đơn tối thiểu và phạm vi
+export const discountPool = (discounts: Discount[], order?: Order) =>
+  order?.discountCode
+    ? discounts.map((d) =>
+        d.code === order.discountCode
+          ? { ...d, active: true, startsAt: "2000-01-01", endsAt: undefined, usageLimit: undefined, perCustomerLimit: undefined, firstOrderOnly: false, customerIds: undefined }
+          : d,
+      )
+    : discounts;

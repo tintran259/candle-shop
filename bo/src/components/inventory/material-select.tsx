@@ -3,7 +3,8 @@ import { memo, useMemo, type CSSProperties } from "react";
 import { unitLabel } from "@/lib/units";
 import { formatNumber } from "@/lib/format";
 import { fold } from "@/lib/search";
-import { categoryLabels, levelMeta, materialLevel } from "@/lib/inventory/stock";
+import { useInventory } from "@/hooks/use-inventory";
+import { categoryLabels, goneMaterial, levelMeta, materialLevel } from "@/lib/inventory/stock";
 import { materialCategories, type Material } from "@/lib/inventory/types";
 
 type Props = {
@@ -58,6 +59,10 @@ export const MaterialSelect = memo(function MaterialSelect({ value, onChange, ma
         .filter((g) => g.options.length),
     [materials],
   );
+  // Công thức cũ trỏ tới nguyên liệu không có trong danh sách (đã xóa / thôi theo dõi tồn): hiện chữ thay vì mã
+  const all = useInventory().materials;
+  const lost = !!value && !materials.some((m) => m.id === value);
+  const shown = lost ? [{ value, label: all.find((m) => m.id === value)?.name ?? goneMaterial(value), search: value, disabled: true }, ...options] : options;
   return (
     <Select<string>
       id={id}
@@ -71,7 +76,7 @@ export const MaterialSelect = memo(function MaterialSelect({ value, onChange, ma
       filterOption={filterOption}
       // Ô hẹp (điện thoại, cạnh ô Lượng): danh sách vẫn rộng tối thiểu 320px để đọc được tên + số tồn
       popupMatchSelectWidth={320}
-      options={options}
+      options={shown}
       optionRender={(o) => {
         const m = (o.data as Partial<Option>).material;
         return m ? <OptionRow m={m} /> : o.label;

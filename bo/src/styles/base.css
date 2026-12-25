@@ -70,6 +70,12 @@ body {
 .shell-content {
   padding: 88px 24px 24px;
 }
+/* Máy tính bảng: menu thu gọn còn icon (lib/use-media.ts) */
+@media (max-width: 1024px) {
+  .shell-sider {
+    width: 80px;
+  }
+}
 @media (max-width: 767px) {
   .shell-sider {
     display: none;

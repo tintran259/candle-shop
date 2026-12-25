@@ -33,6 +33,8 @@ Trong khối Giá sỉ (khi bật Nến thơm), `price-list-risk.tsx` + `discoun
 
 Ví dụ (chiết khấu 25%, lời 30%): nến 925.000 ₫ → sỉ 694.000 ₫; sáp đậu nành giá nhập 90 ₫/g → lẻ 117.000 ₫/kg, sỉ 88.000 ₫/kg.
 
+% chiết khấu và % lời của lần xuất gần nhất được dùng để điền giá khi [tạo đơn sỉ](./orders.md#đơn-sỉ) (`lib/price-list-options.ts`, nhớ trên trình duyệt này).
+
 ## File PDF
 
 Kiểu **menu**, tông thương hiệu: dải đầu **nâu chủ đạo của logo `#866142`** (chữ kem, tương phản ~4,4–4,7 : 1), màu nhấn nâu cam `#b5652e` cho giá sỉ. A4 dọc.

@@ -31,6 +31,7 @@ import { failedDeliveries, shippingName } from "@/lib/orders/labels";
 import type { Order } from "@/lib/orders/types";
 import { brand } from "@/theme";
 import { afterSave } from "@/lib/local-store";
+import { useDrawerTarget } from "@/lib/use-open-param";
 
 const digits = (s: string) => s.replace(/\D/g, "");
 
@@ -56,6 +57,7 @@ export function CustomerSection({ order, api }: { order: Order; api: OrdersApi }
   // Sửa đơn vị / mã vận đơn khi hàng còn trên đường
   const { settings } = useSettings();
   const [shipEdit, setShipEdit] = useState(false);
+  const { key: shipKey } = useDrawerTarget(shipEdit ? order.id : null);
   const shipEditable = ["shipping", "delivery_failed", "returning"].includes(order.status);
   const { shipment } = order;
 
@@ -225,6 +227,7 @@ export function CustomerSection({ order, api }: { order: Order; api: OrdersApi }
       </Flex>
       {shipment && (
         <ShipModal
+          key={shipKey}
           open={shipEdit}
           order={order}
           orders={api.orders}

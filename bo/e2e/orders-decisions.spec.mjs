@@ -78,10 +78,13 @@ test("E2E 16 — 6 quyết định: công thức, giữ nguyên liệu, thu đ�
 
   await open("pend");
   await btn("Xác nhận đã thanh toán");
-  const popup = (await text(".ant-modal-confirm")).join(" ");
+  const popup = await ev("[...document.querySelectorAll('.ant-modal')].at(-1)?.innerText ?? ''");
   await shot("d16-short.png");
-  ok("Hold: xác nhận tiền báo thiếu nguyên liệu giữ", popup.includes("Không đủ nguyên liệu để giữ"), popup.slice(0, 120));
-  await confirmBtn("Quay lại");
+  // Thiếu nguyên liệu chỉ hiện nhãn, không hỏi lại; hộp này để xem / sửa số tiền
+  ok("Hold: đơn chờ thanh toán hiện nhãn Thiếu hàng", (await ev(`document.querySelector('${D}').innerText`)).includes("Thiếu hàng"));
+  ok("Xác nhận tiền: xem số tiền trước khi ghi", popup.includes("Số tiền đã nhận"), popup.slice(0, 120));
+  await click("[...document.querySelectorAll('.ant-modal-footer button')][0]");
+  await sleep(500);
   ok("Hold: Quay lại không đổi trạng thái", (await order("pend")).status === "pending");
 
   await go(base + "/orders?order=new", 2800);

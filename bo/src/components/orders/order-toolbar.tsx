@@ -1,5 +1,5 @@
-import { SearchOutlined } from "@ant-design/icons";
-import { Button, DatePicker, Flex, Grid, Input, Select } from "antd";
+import { CloseOutlined, SearchOutlined } from "@ant-design/icons";
+import { Button, DatePicker, Flex, Grid, Input, Select, Tag } from "antd";
 import dayjs from "dayjs";
 import { useState } from "react";
 import { FilterButton } from "@/components/filter-sheet";
@@ -15,7 +15,7 @@ export function OrderToolbar({ filters, onChange, count }: Props) {
   const mobile = Grid.useBreakpoint().sm === false;
   const [sheet, setSheet] = useState(false);
   const set = (patch: Partial<OrderFilters>) => onChange({ ...filters, ...patch });
-  const dirty = filters.q || filters.payment || filters.range;
+  const dirty = filters.q || filters.payment || filters.range || filters.late || filters.wholesale;
   const search = (
     <Input
       allowClear
@@ -28,10 +28,18 @@ export function OrderToolbar({ filters, onChange, count }: Props) {
     />
   );
 
+  // Mở từ thẻ Đơn trễ hạn ở Tổng quan: nhãn bộ lọc, bấm × để xem lại mọi đơn
+  const late = filters.late && (
+    <Tag closable color="error" onClose={() => set({ late: undefined })} closeIcon={<CloseOutlined aria-label="Bỏ lọc trễ hạn" />} style={{ marginInlineEnd: 0, paddingBlock: 4 }}>
+      Chỉ đơn trễ hạn
+    </Tag>
+  );
+
   if (mobile) {
     const n = activeFilters(filters);
     return (
-      <Flex gap={8} align="center">
+      <Flex gap={8} align="center" wrap={!!late}>
+        {late && <div style={{ flexBasis: "100%" }}>{late}</div>}
         {search}
         <FilterButton active={n} onClick={() => setSheet(true)} />
         <OrderFilterSheet open={sheet} onClose={() => setSheet(false)} filters={filters} onChange={onChange} count={count} />
@@ -42,6 +50,7 @@ export function OrderToolbar({ filters, onChange, count }: Props) {
   return (
     <Flex wrap gap={12} align="center">
       {search}
+      {late}
       <Select<PaymentState>
         allowClear
         placeholder="Thanh toán"
@@ -51,6 +60,9 @@ export function OrderToolbar({ filters, onChange, count }: Props) {
         options={(Object.keys(paymentStateMeta) as PaymentState[]).map((k) => ({ value: k, label: paymentStateMeta[k].label }))}
         style={{ flex: "1 1 150px", maxWidth: 220 }}
       />
+      <Button type={filters.wholesale ? "primary" : "default"} ghost={filters.wholesale} aria-pressed={!!filters.wholesale} onClick={() => set({ wholesale: !filters.wholesale || undefined })}>
+        Đơn sỉ
+      </Button>
       <DatePicker.RangePicker
         aria-label="Ngày đặt"
         placeholder={["Đặt từ ngày", "Đến ngày"]}

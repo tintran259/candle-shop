@@ -20,10 +20,13 @@ export const BO_ORDER_NOTE = "Tạo đơn tại BO";
 // Kênh khách đặt nếu đơn tạo tại BO, không thì undefined (đơn khách tự đặt trên web)
 export const boChannel = (note?: string) => (note?.startsWith(BO_ORDER_NOTE) ? note.slice(BO_ORDER_NOTE.length).replace(/^ · /, "") : undefined);
 
-// Một dòng trong form: nến có sẵn (productId) hoặc nến theo yêu cầu (công thức từ Kho + mô tả + giá tự đặt)
+// Một dòng trong form: nến có sẵn (productId), nến theo yêu cầu (công thức từ Kho + mô tả + giá tự đặt)
+// hoặc nguyên liệu bán lại trong đơn sỉ (materialId + đơn vị bán, lib/orders/wholesale.ts)
 export type DraftLine = {
-  kind: "product" | "custom";
+  kind: "product" | "custom" | "material";
   productId?: string;
+  materialId?: string;
+  unit?: string;
   name?: string;
   image?: string;
   custom?: string;
@@ -106,6 +109,8 @@ export type CreateOrderInput = {
   lines: DraftLine[];
   supplies?: Supply[];
   discount: DiscountResult;
+  // Đơn sỉ: % chiết khấu
+  wholesale?: number;
   paymentPlan: PaymentPlan;
   paymentMethod: PaymentProvider;
   // Đã nhận tiền (cọc / đủ) lúc tạo đơn → đơn "Đã thanh toán"
@@ -123,19 +128,21 @@ export const toItems = (lines: DraftLine[], stamp: string): OrderItem[] =>
   lines.map((l, i) => ({
     id: `${stamp}-${i}`,
     productId: l.kind === "product" ? l.productId : undefined,
-    name: l.kind === "product" ? (l.name ?? "") : l.name || "Nến theo yêu cầu",
+    name: l.kind === "custom" ? l.name || "Nến theo yêu cầu" : (l.name ?? ""),
     image: l.kind === "product" ? l.image : undefined,
     price: Math.round(l.price ?? 0),
     quantity: Math.round(l.quantity ?? 1),
     custom: l.kind === "custom" ? l.custom?.trim() : undefined,
-    recipe: l.kind === "custom" ? l.recipe : undefined,
+    recipe: l.kind === "product" ? undefined : l.recipe,
+    ...(l.kind === "material" && { unit: l.unit }),
   }));
 
 // Dòng trên đơn → dòng trong form (sửa đơn)
 export const toLines = (items: OrderItem[]): DraftLine[] =>
   items.map((i) => ({
-    kind: i.custom ? "custom" : "product",
+    kind: i.unit ? "material" : i.custom ? "custom" : "product",
     productId: i.productId,
+    ...(i.unit && { unit: i.unit, materialId: i.recipe?.[0]?.materialId }),
     name: i.name,
     image: i.image,
     custom: i.custom,
@@ -170,6 +177,7 @@ export function buildOrder(input: CreateOrderInput, orders: Order[]): Order {
     subtotal: totals.subtotal,
     discount: totals.discount,
     discountCode: input.discount.discount?.code,
+    ...(input.wholesale !== undefined && { wholesale: input.wholesale }),
     shippingFee: totals.shippingFee,
     total: totals.total,
     paymentPlan: input.paymentPlan,

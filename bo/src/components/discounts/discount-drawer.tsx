@@ -1,5 +1,5 @@
 import { DeleteOutlined, ThunderboltOutlined } from "@ant-design/icons";
-import { App, Button, Col, DatePicker, Drawer, Flex, Form, Grid, Input, InputNumber, Popconfirm, Radio, Row, Segmented, Select, Typography } from "antd";
+import { Button, Col, DatePicker, Drawer, Flex, Form, Grid, Input, InputNumber, Popconfirm, Radio, Row, Segmented, Select, Typography } from "antd";
 import { DrawerFooter, DrawerStatus } from "@/components/drawer-footer";
 import dayjs from "dayjs";
 import { useDeferredValue, useState } from "react";
@@ -10,6 +10,7 @@ import { FormSection, SwitchField } from "@/components/form/form-section";
 import { MoneyInput } from "@/components/money-input";
 import { DrawerFormSkeleton } from "@/components/skeletons";
 import { useSaving } from "@/hooks/use-saving";
+import { useAskLeave } from "@/hooks/use-unsaved";
 import { useCustomers } from "@/hooks/use-customers";
 import type { DiscountsApi } from "@/hooks/use-discounts";
 import { normalizeCode, randomCode, scopeLabels, typeLabels } from "@/lib/discounts/labels";
@@ -28,7 +29,7 @@ const options = <K extends string>(labels: Record<K, string>) => (Object.keys(la
 // Drawer tạo/sửa mã: phiếu xem trước cập nhật theo form, các khối Mã → Ưu đãi → Điều kiện → Thời gian & giới hạn
 export function DiscountDrawer({ open, discount, api, presetCustomerId, onClose }: Props) {
   const { customers } = useCustomers();
-  const { modal } = App.useApp();
+  const askLeave = useAskLeave();
   const { saving, run } = useSaving();
   const screens = Grid.useBreakpoint();
   // Drawer trượt ra ngay với khung xương; form (nặng) mount ngay sau ở chế độ ưu tiên thấp để không chặn hiệu ứng
@@ -42,14 +43,7 @@ export function DiscountDrawer({ open, discount, api, presetCustomerId, onClose 
 
   const requestClose = () => {
     if (saving) return;
-    if (!dirty) return onClose();
-    modal.confirm({
-      title: "Bỏ các thay đổi chưa lưu?",
-      okText: "Bỏ thay đổi",
-      okButtonProps: { danger: true },
-      cancelText: "Tiếp tục sửa",
-      onOk: onClose,
-    });
+    askLeave(dirty, onClose);
   };
 
   const finish = async (v: DiscountFormValues) => {

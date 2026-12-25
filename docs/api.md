@@ -465,6 +465,7 @@ Danh bạ nơi mua sỉ nguyên liệu ([pages/suppliers.md](./pages/suppliers.m
 | `icon` | string? | Một trong `shop`, `truck`, `factory`, `inbox`, `experiment`, `fire`, `color`, `gift`, `global`, `phone` |
 | `link` | string? | Không có giao thức thì BE thêm `https://` |
 | `phone` | string? | Số, dấu cách, `+ ( ) . -`; ít nhất 8 chữ số |
+| `address` | string? | Chữ tự do, tối đa 300 ký tự, gộp khoảng trắng |
 | `createdAt` | string | ISO |
 
 Bắt buộc có **`link` hoặc `phone`** (ít nhất một), không thì `400 "Nhập link hoặc số điện thoại."`.
@@ -682,7 +683,7 @@ Xóa nguyên liệu kèm cả lịch sử phiếu. **Trả về 204.**
 
 **Lỗi:**
 - 404
-- 409 khi nguyên liệu còn nằm trong công thức sản phẩm hoặc công thức sản xuất: `"Đang dùng trong công thức của Hũ gốm 150ml, Nến cam — bỏ khỏi công thức trước khi xóa."`
+- 409 khi nguyên liệu còn nằm trong công thức sản phẩm hoặc công thức sản xuất: `"Đang dùng trong công thức của Hũ gốm 150ml, Nến cam — bỏ khỏi công thức trước khi xóa."`; hoặc đơn chưa làm cần tới (nến theo yêu cầu, vật dụng): `"Còn 1 đơn đang mở (SC…) cần nguyên liệu này — làm, sửa hoặc hủy đơn trước."`
 
 BO hiện chỉ cảnh báo trường hợp này. BE chặn hẳn, để đơn hàng không trừ thiếu nguyên liệu.
 
@@ -897,9 +898,9 @@ Bật / tắt trên bảng, và thao tác khi chọn nhiều.
 
 ### `POST /admin/products/delete`
 
-Xóa một hoặc nhiều sản phẩm. **Gửi lên:** `{ "ids": ["nen-cam-que"] }`. Đơn cũ giữ tên, giá, công thức đã chụp nên không bị ảnh hưởng.
+Xóa một hoặc nhiều sản phẩm. **Gửi lên:** `{ "ids": ["nen-cam-que"] }`. Đơn đã xong / đã hủy giữ tên, giá, giá vốn đã chốt nên không bị ảnh hưởng.
 
-**Trả về 200:** `{ "deleted": 1 }`. **Lỗi:** 404 khi không xóa được sản phẩm nào.
+**Trả về 200:** `{ "deleted": 1 }`. **Lỗi:** 404 khi không xóa được sản phẩm nào; 409 khi còn đơn đang mở (không xóa sản phẩm nào): `"Còn 2 đơn đang mở (SC…, SC…) — hoàn tất hoặc hủy trước. Muốn ngừng bán thì tắt Đang bán."`
 
 ---
 
@@ -1022,12 +1023,14 @@ Thao tác sai trạng thái trả 400, vd `"Đơn đang Chờ giao — không l�
 | `resendFee` | number? | Tổng phí gửi lại đã cộng vào đơn |
 | `supplies` | `{ materialId, name, quantity, price? }[]`? | Vật dụng kèm đơn (tên chụp lúc tạo; `price` có = tính tiền khách) |
 | `materialCost` | number? | Giá vốn nguyên liệu (gồm vật dụng kèm đơn) chốt lúc Bắt đầu làm |
+| `wholesale` | number? | Đơn sỉ: % chiết khấu. Không có = đơn lẻ |
 | `complaints` | `Complaint[]`? | |
 | `replacementFor` | `{ id, code }`? | Đơn gửi bù cho đơn gốc (0 ₫) |
 | `history` | `{ at, kind?, status, note?, by }[]` | `kind`: `status` \| `payment` \| `schedule` \| `delivery` \| `edit` \| `complaint` |
 | `createdAt`, `updatedAt` | string | ISO |
 
-**`OrderItem`:** `{ id, productId?, name, image?, price, quantity, custom?, craft?, recipe?, fromStock? }`
+**`OrderItem`:** `{ id, productId?, name, image?, price, quantity, custom?, craft?, recipe?, fromStock?, unit? }`
+- Nguyên liệu bán lại có `unit` (đơn vị bán) và `recipe` (lượng trừ Kho cho 1 đơn vị), không có `productId` / `custom`.
 - Nến có sẵn có `productId`. `fromStock`: số cây lấy từ hàng có sẵn khi Bắt đầu làm.
 - Nến theo yêu cầu có `custom` (mô tả gửi xưởng) và `recipe` (công thức 1 cây chụp lúc tạo đơn). Đơn cũ có thêm `craft` (lựa chọn từng bước của Thủ công, chỉ đọc); BE không ghi `craft` cho đơn mới.
 
@@ -1049,6 +1052,8 @@ Trang Đơn hàng: lọc / tìm / sắp xếp / phân trang ở BE, chỉ trả 
 | `status` | `all` (mặc định) hoặc một trạng thái đơn |
 | `payment` | `unpaid`, `later`, `deposit`, `paid`, `refunding`, `refunded` (cùng cách tính với BO: đã hoàn → chờ hoàn → tiền đã thu so với tổng) |
 | `from`, `to` | Ngày đặt `YYYY-MM-DD` theo giờ Việt Nam, gồm cả hai đầu |
+| `late` | `1` = chỉ đơn trễ hạn làm (chưa làm xong, ngày làm xong trước hôm nay) |
+| `wholesale` | `1` = chỉ đơn sỉ |
 | `sort` | `newest` (mặc định), `ready-soon` (chỉ đơn chưa làm xong, trừ khi có `status`), `total-desc` |
 | `page`, `limit` | Từ 1; `limit` mặc định 10, tối đa 5000 (Xuất Excel) |
 | `phone` | Đơn của một khách (so số điện thoại, bỏ ký tự không phải số) — hồ sơ khách, Tạo đơn, chi tiết đơn |
@@ -1085,7 +1090,8 @@ Tạo đơn tại BO (khách đặt qua điện thoại, Zalo, Facebook, tại c
 | `carrierId` | string | | Đơn vị vận chuyển dự kiến |
 | `lines` | `Line[]` | ✔ | 1–50 dòng, xem dưới |
 | `supplies` | `{ materialId, quantity, price? }[]` | | Vật dụng kèm đơn (tối đa 30). `price` (số nguyên ≥ 0, giá 1 đơn vị) có = tính tiền khách: `subtotal` = dòng nến + Σ `price × quantity`; không có = tặng. Luôn kiểm tra / giữ / trừ / hoàn Kho cùng sản phẩm, giá nhập vào `materialCost`. Gộp nguyên liệu trùng; nguyên liệu không có trong Kho → `400` `"Vật dụng kèm đơn: có nguyên liệu không còn trong Kho."` |
-| `discountCode` | string | | Tự viết hoa, bỏ ký tự lạ |
+| `discountCode` | string | | Tự viết hoa, bỏ ký tự lạ. Không dùng cùng `wholesale` |
+| `wholesale` | number | | Đơn sỉ: % chiết khấu so với giá lẻ, 0–90. Bỏ trống = đơn lẻ. Chỉ để ghi nhận — `price` từng dòng gửi lên đã trừ |
 | `paymentPlan` | `"deposit"` \| `"full"` \| `"later"` | ✔ | Cọc / Trả đủ / **Trả sau** (không thu lúc đặt, không tạo khoản thu; khách trả toàn bộ khi nhận hàng) |
 | `depositPercent` | number | | % cọc của đơn này, 1–99. Bỏ trống = % trong Cài đặt. Lưu vào đơn |
 | `paymentMethod` | | ✔ | |
@@ -1100,6 +1106,7 @@ Tạo đơn tại BO (khách đặt qua điện thoại, Zalo, Facebook, tại c
 **`Line`:**
 - `{ kind: "product", productId, price, quantity, name?, image? }`: nến có sẵn. Thiếu tên / ảnh thì lấy từ sản phẩm.
 - `{ kind: "custom", name?, custom, recipe, price, quantity }`: nến theo yêu cầu. Bắt buộc có `custom` và `recipe`, để giữ và trừ Kho. `name` trống thì "Nến theo yêu cầu". `craft` gửi lên bị bỏ qua.
+- `{ kind: "material", materialId, price, quantity }`: nguyên liệu bán lại. BE tự lấy tên, đơn vị bán (`unit`: `"kg"` = 1000 g, `"100 ml"`, `"cái"`) và `recipe` để trừ Kho; đơn trả về có `items[].unit`.
 
 ```json
 {
@@ -1126,6 +1133,8 @@ Tính tiền ví dụ trên: tạm tính 820.000; giảm 10% = 82.000; phí giao
 **Lỗi:**
 - 400 `"Mã giảm giá: Mã đã hết hạn."`. Các lý do khác: không có mã, tạm dừng, hết lượt, chưa tới ngày, mã riêng của khách khác, chưa đủ đơn tối thiểu, chỉ khách lần đầu, khách hết lượt, sai phạm vi.
 - 400 `"Dòng 2: nến theo yêu cầu cần công thức để giữ và trừ Kho."`
+- 400 `"Dòng 2: nguyên liệu không còn trong Kho."`
+- 400 `"Đơn sỉ đã có chiết khấu — không dùng thêm mã giảm giá."`
 - 400 `"Không có phương thức giao này."`
 - 409 Kho không đủ trên phần còn dùng được (tồn − đang giữ cho đơn Đã thanh toán):
   ```json
@@ -1143,6 +1152,7 @@ Sửa đơn (drawer Sửa đơn). Không sửa được đơn Hoàn tất hoặc
 | `shippingArea` | | Không gửi = xóa mã. Chỉ đổi mã (chữ địa chỉ giữ nguyên): lưu, `changes` rỗng, không ghi lịch sử |
 | `shippingMethod`, `shippingFee`, `carrierId` | | Bỏ trống = giữ. Đổi đơn vị vận chuyển chỉ khi chưa giao |
 | `lines`, `discountCode` | | **Chỉ khi** đơn còn Chờ thanh toán / Đã thanh toán. Bỏ `lines` = giữ sản phẩm và mã |
+| `wholesale` | | % chiết khấu sỉ, chỉ đổi khi gửi `lines`. Bỏ trống = giữ, `null` = về đơn lẻ. Lịch sử: "Bán sỉ: chiết khấu 30%" / "Chuyển sang bán lẻ" |
 | `supplies` | | Vật dụng kèm đơn, như lúc tạo (tạm tính tính lại theo giá). Chỉ đổi khi còn sửa được sản phẩm; không gửi = giữ, `[]` = bỏ hết. Lịch sử: "Vật dụng kèm đơn: …" |
 | `note`, `internalNote` | | |
 
@@ -1182,6 +1192,8 @@ Khi đổi sản phẩm:
 **Trả về 200:** mảng `{ row, ok, code?, action: "create" | "update" | "none", status?, message? }`. Tạo / sửa lỗi → `ok: false` + `message` (lỗi Kho, sản phẩm…). Chuyển bước lỗi → vẫn `ok: true`, `status` là bước đã tới, `message: "Dừng ở Chờ giao: Nhập mã vận đơn…"`. 400 khi `items` trống / quá 500 hoặc `target` ngoài luồng.
 
 ### `POST /admin/orders/:id/advance`
+
+Body (tùy chọn): `{ "received": 80000 }` — số tiền thực nhận khi xác nhận thanh toán (số nguyên ≥ 1), thay số của khoản đang chờ; bỏ trống = đúng số đang chờ. Khác nhau thì lịch sử ghi "Thực nhận … (dự kiến …)". Đơn không có khoản đang chờ mà gửi `received` → 400.
 
 Chuyển bước kế tiếp. Không gửi body.
 
@@ -1274,6 +1286,10 @@ Kèm theo:
 
 **Trả về 200:** `Order`.
 
+### `PATCH /admin/orders/:id/test`
+
+Gắn / bỏ nhãn đơn thử: `{ "isTest": true }`. Trả đơn (có `isTest: true` khi là đơn thử). Đơn thử không tính vào báo cáo, số liệu khách / sản phẩm, xem [Đơn thử](./pages/orders.md#đơn-thử).
+
 ### `PATCH /admin/orders/:id/internal-note`
 
 **Gửi lên:** `{ "internalNote": "Gọi trước 30 phút" }`. Gửi `""` thì xóa. Không ghi lịch sử. **Trả về 200:** `Order`.
@@ -1285,7 +1301,7 @@ Hủy đơn khi đang `pending`, `paid`, `producing`, `ready` hoặc `returned`.
 | Trường | Khi nào bắt buộc | Ghi chú |
 |---|---|---|
 | `reason` | Luôn | |
-| `outcome` | Đơn `producing` có nến theo yêu cầu, hoặc đã trừ Kho | `"returned"`: chưa làm, hoàn nguyên liệu. `"stocked"`: đã làm xong, giữ lại bán (nến theo yêu cầu sang Sản phẩm hủy đơn, nến trưng bày cộng `readyStock`; trả `kept` = số cây). `"consumed"`: làm dở / hỏng, chỉ dùng khi đơn toàn nến có sẵn. Đơn `ready` / hoàn về còn tốt tự là `stocked` |
+| `outcome` | Đơn `producing` có nến theo yêu cầu, hoặc đã trừ Kho | `"returned"`: chưa làm, hoàn nguyên liệu. `"stocked"`: đã làm xong, giữ lại bán (nến theo yêu cầu sang Sản phẩm hủy đơn, nến trưng bày cộng `readyStock`; trả `kept` = số cây). `"consumed"`: làm dở / hỏng, chỉ dùng khi đơn toàn nến có sẵn. Đơn `ready` / hoàn về còn tốt tự là `stocked`. Nguyên liệu bán lại (`items[].unit`) hoàn về Kho với cả `stocked` / `consumed`; đơn chỉ có nguyên liệu thì tự là `returned`, không cần gửi |
 | `fault` | Khách đã trả tiền | `"shop"`: hoàn hết số đã thu. `"customer"`: giữ cọc, hoàn phần vượt cọc |
 | `refund` | Không | Số tiền sẽ hoàn (số nguyên ≥ 0, không quá số đã thu) do admin sửa từ gợi ý; `0` = không hoàn. Bỏ trống thì tính theo `fault` |
 

@@ -11,6 +11,8 @@ Trang **không hiện bản đồ**: chỉ có danh sách đơn theo thứ tự 
 
 BE gọi Nominatim / OSRM thay trình duyệt.
 
+Chạy BE **trên máy** mà mọi đơn đều báo lỗi tìm vị trí: DNS của nhà mạng có thể không phân giải được `nominatim.openstreetmap.org`. Đổi DNS của máy sang 1.1.1.1 hoặc 8.8.8.8.
+
 ## Đơn nào được lập chuyến
 
 - Mọi đơn **Shop tự giao** đã làm xong mà chưa giao xong: đơn vị lúc giao (`shipment.carrierId`), chưa giao thì đơn vị chọn lúc tạo / sửa đơn (`carrier.id = "self"`) — `isSelfDelivery` ở `bo/src/lib/delivery/types.ts`. Đơn đang:
@@ -19,7 +21,7 @@ BE gọi Nominatim / OSRM thay trình duyệt.
   - hoặc **Giao không thành** (`delivery_failed`) còn lượt giao — nhãn **Giao lại · đã hỏng n/3** (tối đa theo Cài đặt › số lần giao) kèm lý do lần trước. Hết lượt thì đơn đã tự chuyển **Đang hoàn về**, không còn trong danh sách.
 - Mỗi đơn: mã (bấm mở **chi tiết đơn ngay trên trang Giao đơn**, `?order=id`, đóng thì ở lại — `components/orders/order-detail-host.tsx`), khách, SĐT, **ảnh + tên sản phẩm** ("2× Moon Morning, …"), địa chỉ, ngày làm xong, tình trạng vị trí. Lộ trình / chuyến cũng có ảnh + tên sản phẩm và mã đơn bấm được.
 - Lọc theo **ngày làm xong**, tích chọn từng đơn hoặc **Chọn tất cả**.
-- Điện thoại: **1. Điểm xuất phát** nằm trên **2. Chọn đơn** (máy tính: Chọn đơn bên trái).
+- Mọi màn hình cùng thứ tự: **1. Điểm xuất phát** → **2. Chọn đơn** → **3. Lộ trình** (máy tính: bước 1, 2 bên trái, lộ trình bên phải).
 - Mỗi chuyến tối đa **25 đơn**.
 - Đơn đang nằm trong một chuyến đã lưu (chưa đi) có nhãn **Trong chuyến …**.
 
@@ -87,7 +89,7 @@ Mỗi đơn (cả ở lộ trình vừa lập lẫn chuyến đang giao) hiện 
 | **Giao không được** | (đơn Đang giao, trong chuyến) Nhập lý do → đơn **Giao không thành**, số lần giao cộng dồn qua mọi chuyến. Lần thứ 3 (tối đa ở Cài đặt) → **Đang hoàn về** |
 | **Giao lại** | (đơn Giao không thành còn lượt, trong chuyến) Chuyển lại **Đang giao** để giao tiếp trong chuyến này — không bỏ sót đơn. Không bấm thì đơn vẫn nằm trong danh sách **Lập chuyến mới** để giao chuyến sau |
 
-- Xử lý hết các đơn thì bấm **Kết thúc chuyến** (chuyến `done`). Còn đơn chưa giao xong thì báo "n đơn chưa giao xong nằm ở Lập chuyến mới để giao lần sau".
+- Mọi đơn đã Hoàn tất / hoàn về / hủy thì chuyến **tự kết thúc** (`done`). Còn đơn Giao không thành (giao lại được) thì chuyến chờ: bấm Giao lại, hoặc **Kết thúc chuyến**. Còn đơn chưa giao xong thì báo "n đơn chưa giao xong nằm ở Lập chuyến mới để giao lần sau".
 - Kết thúc khi còn đơn **Đang giao** (chưa bấm Đã giao / Giao không được) thì hỏi lại; các đơn đó **trả về Chờ giao** (`POST /admin/orders/:id/unship`): bỏ lượt giao hiện tại (cả phí lượt đó), **không** tính lượt giao hỏng (số lần đã hỏng trước đó giữ nguyên), lịch sử ghi "Chưa giao — kết thúc chuyến, trả về Chờ giao", và đơn trở lại danh sách **Lập chuyến mới**.
 - Tab Chuyến đã lưu giữ 10 chuyến xong gần nhất.
 

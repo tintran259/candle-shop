@@ -2,6 +2,7 @@ import { ArrowLeftOutlined, DeleteOutlined } from "@ant-design/icons";
 import { Alert, App, Button, Col, Flex, Popconfirm, Result, Row, Select, Tag, Typography } from "antd";
 import dayjs from "dayjs";
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import { Link, useNavigate, useParams } from "react-router";
 import { SitePreview } from "@/components/site-theme/site-preview";
 import { ThemeForm } from "@/components/site-theme/theme-form";
@@ -9,6 +10,7 @@ import { SettingsSkeleton } from "@/components/skeletons";
 import { useConcepts } from "@/hooks/use-concepts";
 import { useSaving } from "@/hooks/use-saving";
 import { useSiteThemes } from "@/hooks/use-site-themes";
+import { useLeaveGuard } from "@/hooks/use-unsaved";
 import { uploadError } from "@/lib/image";
 import { seasonLabels, seasonOf } from "@/lib/products/concepts";
 import { overlapTexts, scheduleText, themeState } from "@/lib/site-theme/schedule";
@@ -34,6 +36,11 @@ export function SiteThemePage() {
   const [saving, setSaving] = useState<"draft" | "publish" | null>(null);
   const { run: act } = useSaving();
 
+  const source: ThemeContent = theme?.draft ?? theme?.published ?? {};
+  const dirty = !!theme && !!edited && !same(edited, source);
+  // Rời trang khi còn thay đổi chưa lưu thì hỏi lại
+  useLeaveGuard(dirty && !saving);
+
   if (themes.loading || concepts.loading) return <SettingsSkeleton />;
   if (!theme)
     return (
@@ -49,9 +56,7 @@ export function SiteThemePage() {
       />
     );
 
-  const source: ThemeContent = theme.draft ?? theme.published ?? {};
   const data = edited ?? source;
-  const dirty = !!edited && !same(edited, source);
   const base = themes.base.published ?? {};
   const conceptIds = (data.conceptIds ?? []).filter((c) => concepts.byId.has(c));
   // Concept đã thuộc giao diện khác: không chọn được
@@ -153,7 +158,12 @@ export function SiteThemePage() {
               okText="Xóa"
               okButtonProps={{ danger: true }}
               cancelText="Hủy"
-              onConfirm={async () => (await act(() => themes.remove(theme.id), "Đã xóa giao diện")) && navigate("/settings/site-theme")}
+              onConfirm={async () => {
+                if (!(await act(() => themes.remove(theme.id), "Đã xóa giao diện"))) return;
+                // Đã xóa: bỏ phần đang sửa trước khi rời trang để không bị hỏi lại
+                flushSync(() => setEdited(null));
+                navigate("/settings/site-theme");
+              }}
             >
               <Button type="text" danger icon={<DeleteOutlined />} aria-label="Xóa giao diện" />
             </Popconfirm>

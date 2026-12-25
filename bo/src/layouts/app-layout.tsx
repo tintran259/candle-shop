@@ -9,10 +9,11 @@ import { RouteSkeleton } from "@/components/skeletons";
 import { useInventory } from "@/hooks/use-inventory";
 import { useMessages } from "@/hooks/use-messages";
 import { useOrders } from "@/hooks/use-orders";
-import { needsAttention } from "@/lib/orders/labels";
+import { needsAttention, realOrders } from "@/lib/orders/labels";
 import { findNavItem, navGroups, type NavItem } from "@/layouts/nav";
 import { logout, useSession } from "@/lib/auth";
 import { lockPage } from "@/lib/scroll-lock";
+import { useTablet } from "@/lib/use-media";
 import { brand, radius } from "@/theme";
 
 const { Sider, Header, Content } = Layout;
@@ -61,8 +62,11 @@ export function AppLayout() {
   const screens = Grid.useBreakpoint();
   // Lần render đầu useBreakpoint chưa có số đo — mặc định coi là desktop
   const mobile = screens.md === false;
-  // Desktop: thu gọn còn icon. Mobile: sidebar ẩn hẳn, mở ra đè lên nội dung
-  const [collapsed, setCollapsed] = useState(false);
+  // Máy tính bảng (tới 1024px): menu tự thu gọn còn icon để đủ chỗ cho nội dung; bấm nút Mở menu thì theo ý người dùng.
+  // Desktop: thu gọn còn icon khi bấm. Mobile: sidebar ẩn hẳn, mở ra đè lên nội dung
+  const tablet = useTablet();
+  const [chosen, setCollapsed] = useState<boolean | null>(null);
+  const collapsed = chosen ?? tablet;
   const [open, setOpen] = useState(false);
   const siderCollapsed = mobile ? !open : collapsed;
   // Điện thoại mở menu: khóa cuộn trang phía sau, cuộn menu tới mục đang mở (mở lại không còn ở vị trí cuộn cũ)
@@ -87,7 +91,7 @@ export function AppLayout() {
   // Lời nhắn khách gửi ở web chưa xử lý
   const messages = useMessages();
   const menuItems = buildMenu({
-    orders: loading ? 0 : orders.filter((o) => needsAttention(o.status)).length,
+    orders: loading ? 0 : realOrders(orders).filter((o) => needsAttention(o.status)).length,
     inventory: inventory.loading ? 0 : inventory.materials.filter((m) => m.tracked && m.stock <= 0).length,
     messages: messages.loading ? 0 : messages.items.filter((m) => !m.handled).length,
   });
@@ -191,11 +195,13 @@ export function AppLayout() {
             type="text"
             aria-label={siderCollapsed ? "Mở menu" : "Thu gọn menu"}
             icon={siderCollapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-            onClick={() => (mobile ? setOpen((v) => !v) : setCollapsed((v) => !v))}
+            onClick={() => (mobile ? setOpen((v) => !v) : setCollapsed(!collapsed))}
           />
-          <Typography.Text type="secondary">{current?.label ?? "Không tìm thấy"}</Typography.Text>
+          <Typography.Text type="secondary" className="header-title">
+            {current?.label ?? "Không tìm thấy"}
+          </Typography.Text>
 
-          <Flex align="center" gap={8} style={{ marginLeft: "auto" }}>
+          <Flex align="center" gap={8} style={{ marginLeft: "auto", minWidth: 0 }}>
             <GlobalSearch compact={mobile} />
             <NotificationBell compact={mobile} />
           </Flex>

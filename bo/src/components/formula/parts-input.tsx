@@ -1,7 +1,7 @@
 import { Flex, InputNumber, Typography } from "antd";
 import { partsTotal, type FormulaPart } from "@/lib/formula";
 import { formatNumber } from "@/lib/format";
-import type { MaterialMap } from "@/lib/inventory/stock";
+import { goneMaterial, type MaterialMap } from "@/lib/inventory/stock";
 
 type Props = { parts: FormulaPart[]; map: MaterialMap; total: number; unit: string; onChange: (v: FormulaPart[]) => void };
 
@@ -18,7 +18,7 @@ export function PartsInput({ parts, map, total, unit, onChange }: Props) {
   return (
     <Flex vertical gap={6} className="formula-parts">
       {parts.map((p, i) => {
-        const name = map.get(p.materialId)?.name ?? p.materialId;
+        const name = map.get(p.materialId)?.name ?? goneMaterial(p.materialId);
         return (
           <Flex key={p.materialId} gap={8} align="center" justify="space-between">
             <span className="text-ellipsis" style={{ flex: 1, fontSize: 13 }}>

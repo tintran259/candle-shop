@@ -6,13 +6,15 @@ const DAY = "YYYY-MM-DD";
 // Đơn còn chiếm chỗ của xưởng: chưa làm xong
 const ACTIVE: OrderStatus[] = ["pending", "paid", "producing"];
 
-export const candleCount = (lines: { quantity?: number }[]) => lines.reduce((s, l) => s + Math.max(0, Math.round(l.quantity ?? 0)), 0);
+// Nguyên liệu bán lại (đơn sỉ) không phải làm nên không tính
+export const candleCount = (lines: { quantity?: number; unit?: string; kind?: string }[]) =>
+  lines.filter((l) => !l.unit && l.kind !== "material").reduce((s, l) => s + Math.max(0, Math.round(l.quantity ?? 0)), 0);
 
 // Ngày làm xong → số cây. excludeId: đơn đang sửa, không tự tính chỗ của chính nó
 export function productionLoad(orders: Order[], excludeId?: string) {
   const load = new Map<string, number>();
   for (const o of orders) {
-    if (!ACTIVE.includes(o.status) || o.id === excludeId) continue;
+    if (o.isTest || !ACTIVE.includes(o.status) || o.id === excludeId) continue;
     load.set(o.readyDate, (load.get(o.readyDate) ?? 0) + candleCount(o.items));
   }
   return load;

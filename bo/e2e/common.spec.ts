@@ -45,7 +45,10 @@ test("Thông báo: nhóm Cần xử lý, bấm mở đúng chỗ, đánh dấu �
   const panel = page.getByRole("dialog", { name: "Thông báo" });
   await expect(panel).toContainText("Cần xử lý");
   // Nguyên liệu hết hàng có thông báo, bấm mở Kho
-  const stock = panel.locator(".notif-row").filter({ hasText: /hết hàng/i }).first();
+  const stock = panel
+    .locator(".notif-row")
+    .filter({ hasText: /hết hàng/i })
+    .first();
   await stock.click();
   await expect(page).toHaveURL(/\/inventory/);
   await bell.click();
@@ -62,11 +65,11 @@ test("Tìm kiếm: Ctrl K mở, tìm không dấu, Enter mở kết quả, lưu 
   await expect(list.getByRole("option").first()).toContainText("Wing Sun");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/customer=|order=/);
-  // Mở lại: kết quả vừa mở nằm ở Mở gần đây
+  // Mở lại (đợi bảng tìm cũ đóng hẳn): ô tìm trống, kết quả vừa mở nằm ở Mở gần đây
+  await expect(input).toHaveCount(0);
   await page.keyboard.press("Escape");
   await page.keyboard.press("Control+k");
-  // Ô tìm vẫn giữ chữ lần trước; xóa đi thì thấy Mở gần đây
-  await input.fill("");
+  await expect(input).toHaveValue("");
   await expect(list).toContainText("Mở gần đây");
   await expect(list).toContainText("Wing Sun");
 });

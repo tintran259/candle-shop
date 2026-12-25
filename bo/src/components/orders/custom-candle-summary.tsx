@@ -5,7 +5,7 @@ import { useSettings } from "@/hooks/use-settings";
 import { needsCost } from "@/lib/costs";
 import { describeFormula, formulaRecipe, type Formula } from "@/lib/formula";
 import { formatNumber } from "@/lib/format";
-import type { MaterialMap } from "@/lib/inventory/stock";
+import { goneMaterial, type MaterialMap } from "@/lib/inventory/stock";
 import { maxJars } from "@/lib/orders/materials";
 import { needsReview, priceCheck, suggestPrice } from "@/lib/pricing";
 import { unitLabel } from "@/lib/units";
@@ -85,7 +85,7 @@ export const CustomCandleSummary = memo(function CustomCandleSummary({ formula, 
             const m = map.get(r.materialId);
             return (
               <Flex key={r.materialId} role="listitem" justify="space-between" gap={8} style={{ fontSize: 13 }}>
-                <span className="text-ellipsis">{m?.name ?? r.materialId}</span>
+                <span className="text-ellipsis">{m?.name ?? goneMaterial(r.materialId)}</span>
                 <Typography.Text type={m?.tracked && m.stock < r.quantity ? "danger" : "secondary"} className="tabular" style={{ fontSize: 13, whiteSpace: "nowrap" }}>
                   {formatNumber(r.quantity)} / {m?.tracked ? formatNumber(Math.max(0, m.stock)) : "—"} {m ? unitLabel[m.unit] : ""}
                 </Typography.Text>

@@ -1,13 +1,13 @@
 import { ReloadOutlined } from "@ant-design/icons";
 import { AddressField } from "@/components/form/address-input";
-import { App, Button, Col, Flex, Form, Grid, Input, InputNumber, Popconfirm, Row, Typography } from "antd";
+import { Button, Col, Flex, Form, Grid, Input, InputNumber, Popconfirm, Row, Typography } from "antd";
 import { useEffect, useState } from "react";
-import { useBlocker } from "react-router";
 import { FormSection } from "@/components/form/form-section";
 import { MoneyInput } from "@/components/money-input";
 import { SettingsSkeleton } from "@/components/skeletons";
 import { useSaving } from "@/hooks/use-saving";
 import { useSettings } from "@/hooks/use-settings";
+import { useLeaveGuard } from "@/hooks/use-unsaved";
 import { defaultSettings, type ShopSettings } from "@/lib/settings/types";
 import { useTitle } from "@/lib/use-title";
 import { PageHeader } from "@/components/page-header";
@@ -31,7 +31,6 @@ export function SettingsPage() {
 }
 
 function SettingsForm({ settings, save }: { settings: ShopSettings; save: (s: ShopSettings) => Promise<void> }) {
-  const { modal } = App.useApp();
   const { saving, run } = useSaving();
   const [form] = Form.useForm<ShopSettings>();
   const [dirty, setDirty] = useState(false);
@@ -39,24 +38,13 @@ function SettingsForm({ settings, save }: { settings: ShopSettings; save: (s: Sh
   const phone = Grid.useBreakpoint().sm === false;
   const values = (Form.useWatch([], { form, preserve: true }) ?? settings) as ShopSettings;
 
-  // Rời trang khi còn thay đổi chưa lưu thì hỏi lại
   // Mở từ link có # (vd Tạo đơn › Sửa danh sách mặc định → #vat-dung-kem-don): cuộn tới mục đó
   useEffect(() => {
     if (window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: "start" });
   }, []);
 
-  const blocker = useBlocker(dirty);
-  useEffect(() => {
-    if (blocker.state !== "blocked") return;
-    modal.confirm({
-      title: "Bỏ các thay đổi chưa lưu?",
-      okText: "Bỏ thay đổi",
-      okButtonProps: { danger: true },
-      cancelText: "Tiếp tục sửa",
-      onOk: () => blocker.proceed(),
-      onCancel: () => blocker.reset(),
-    });
-  }, [blocker, modal]);
+  // Rời trang khi còn thay đổi chưa lưu thì hỏi lại
+  useLeaveGuard(dirty);
 
   const finish = async () => {
     // getFieldsValue(true): lấy cả id của phương thức — trường không có ô nhập nên onFinish bỏ mất

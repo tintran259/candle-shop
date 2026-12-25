@@ -16,6 +16,7 @@ export async function orderDashboard(prisma: PrismaService, since: string) {
   const gte = new Date(`${since}T00:00:00+07:00`);
   const rows = (await prisma.order.findMany({
     where: {
+      isTest: false,
       OR: [
         { createdAt: { gte } },
         { updatedAt: { gte } },
@@ -29,8 +30,8 @@ export async function orderDashboard(prisma: PrismaService, since: string) {
     include: withAll,
     orderBy: { createdAt: 'desc' },
   })) as OrderRow[];
-  // Đơn hợp lệ: không tính đơn hủy, đơn gửi bù khiếu nại (giống newCustomers ở BO)
-  const valid = await prisma.order.findMany({ where: { status: { not: 'cancelled' }, replacementForId: null }, select: { customerPhone: true, createdAt: true } });
+  // Đơn hợp lệ: không tính đơn hủy, đơn gửi bù khiếu nại, đơn thử (giống newCustomers ở BO)
+  const valid = await prisma.order.findMany({ where: { status: { not: 'cancelled' }, replacementForId: null, isTest: false }, select: { customerPhone: true, createdAt: true } });
   const first = new Map<string, string>();
   for (const o of valid) {
     const key = phoneKey(o.customerPhone);
@@ -42,6 +43,6 @@ export async function orderDashboard(prisma: PrismaService, since: string) {
 
 // Tổng tiền đã giảm cho khách qua mã (đơn không hủy) — đầu trang Mã giảm giá
 export async function discountSaved(prisma: PrismaService) {
-  const r = await prisma.order.aggregate({ where: { discountCode: { not: null }, status: { not: 'cancelled' } }, _sum: { discount: true } });
+  const r = await prisma.order.aggregate({ where: { discountCode: { not: null }, status: { not: 'cancelled' }, isTest: false }, _sum: { discount: true } });
   return { saved: r._sum.discount ?? 0 };
 }

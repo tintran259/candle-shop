@@ -193,3 +193,23 @@ test("Địa chỉ không dấu phẩy: dán / gõ → ô chữ còn số nhà, 
   await expect(shown(e, "Phường / Xã")).toContainText("Phường Đông Hòa");
   await expect(e.getByText("Sẽ lưu: 45 Tân Lập, Phường Đông Hòa, Thành phố Hồ Chí Minh")).toBeVisible();
 });
+
+test("Dán & nhập tự động: hai số điện thoại cho chọn, tên chưa chắc báo kiểm tra, phần dư nối vào ghi chú", async ({ page }) => {
+  await page.goto("/orders");
+  await page.getByRole("button", { name: /Tạo đơn hàng|Tiếp tục đơn nháp/ }).click();
+  const o = drawer(page);
+  await o.locator("#note").fill("Gói quà");
+  await o.getByRole("button", { name: "Dán & nhập tự động" }).click();
+  const box = page.getByRole("dialog", { name: "Dán & nhập tự động" });
+  await box.getByLabel("Tin nhắn của khách").fill("ship cho Anh Thư 0900.000.027 hoặc 0900000028, 12 Lê Lợi, Phường Bến Thành, TP.HCM nha shop, giao giờ hành chính");
+  await expect(box.getByText("Cần kiểm tra: Có thể là xưng hô")).toBeVisible();
+  await expect(box.getByText("Cần kiểm tra: Tin có nhiều số, chọn số nhận hàng")).toBeVisible();
+  await box.getByRole("radio", { name: "0900 000 028" }).check();
+  await expect(box.getByText("Cần kiểm tra: Tin có nhiều số")).toHaveCount(0);
+  await box.getByRole("button", { name: "Điền 4 ô vào form" }).click();
+  await expect(o.locator("#name")).toHaveValue("Anh Thư");
+  await expect(o.locator("#phone")).toHaveValue("0900 000 028");
+  await expect(o.locator("#address")).toHaveValue("12 Lê Lợi");
+  await expect(shown(o, "Phường / Xã")).toContainText("Phường Bến Thành");
+  await expect(o.locator("#note")).toHaveValue("Gói quà\ngiao giờ hành chính");
+});

@@ -2,7 +2,7 @@
 import { expect, test } from "@playwright/test";
 import { toMap } from "@/lib/inventory/stock";
 import type { Material } from "@/lib/inventory/types";
-import { linesNeeds, orderNeeds, orderStockNeeds, purchaseList, readyFor, toMake } from "@/lib/orders/materials";
+import { linesNeeds, orderNeeds, orderStockNeeds, purchaseList, readyFor, shortages, toMake } from "@/lib/orders/materials";
 import type { Order } from "@/lib/orders/types";
 import type { Product } from "@/lib/products/types";
 
@@ -24,4 +24,10 @@ test("Lấy hàng có sẵn trước, theo thứ tự dòng; nến theo yêu c�
 test("Cần mua: chỉ đơn đã xác nhận chưa làm, cộng các đơn, trừ hàng có sẵn và tồn", () => {
   expect(purchaseList([order("paid", 4), order("paid", 2), order("pending", 9), order("producing", 9)], source).map((x) => [x.m.id, x.missing])).toEqual([["wax", 150]]);
   expect(purchaseList([order("paid", 4)], source)).toEqual([]);
+});
+
+test("Cây có sẵn lấy hết (cần 0) thì không báo thiếu, kể cả khi Kho đang âm vì đơn khác", () => {
+  const negative = toMap([{ id: "wax", name: "Sáp", unit: "g", tracked: true, stock: -1 } as unknown as Material]);
+  expect(shortages(orderStockNeeds(order("paid", 3), source), negative)).toEqual([]);
+  expect(shortages(orderStockNeeds(order("paid", 4), source), negative).map((x) => x.need)).toEqual([100]);
 });

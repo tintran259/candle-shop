@@ -31,7 +31,7 @@ export function PaymentFields({ form, order, lockItems, discount, ownCodes, paid
   return (
     <FormSection title="Thanh toán" description={order ? "Các khoản đã thu giữ nguyên. Thu thêm khi giao; thu dư thì ghi nhận hoàn ở khối Thanh toán của đơn." : undefined}>
       {/* Có dòng báo thì antd bù lề âm cho ô — dùng padding (lề sẽ bị gộp mất) để giữ khoảng cách với "Hình thức" */}
-      {!lockItems && (
+      {!lockItems && v.wholesale === undefined && (
         <div style={discount.error || discount.discount || ownCodes.length ? { paddingBottom: 16 } : undefined}>
           <Form.Item
             name="discountCode"

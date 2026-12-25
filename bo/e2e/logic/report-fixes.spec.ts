@@ -7,7 +7,7 @@ import { parseCoords } from "@/lib/delivery/coords";
 import { discountRisk } from "@/lib/discounts/risk";
 import { toMap } from "@/lib/inventory/stock";
 import type { Material } from "@/lib/inventory/types";
-import { heldBefore } from "@/lib/orders/materials";
+import { heldBefore, maxJars } from "@/lib/orders/materials";
 import type { Product } from "@/lib/products/types";
 import { overlapTexts } from "@/lib/site-theme/schedule";
 
@@ -83,4 +83,16 @@ test("Mã giảm giá: nhắc khi đơn về 0 ₫ hoặc bán dưới giá vố
   expect(run({ type: "fixed", value: 100_000 })).toEqual([true, 1]);
   expect(run({ type: "fixed", value: 100_000, minOrder: 1_000_000 })).toEqual([false, 0]);
   expect(run({ type: "freeship", value: 0 })).toEqual([false, 0]);
+});
+
+test("Đơn trễ hạn: chỉ đơn chưa làm xong đã quá ngày làm xong", () => {
+  const o = (id: string, status: string, readyDate: string) =>
+    ({ id, code: id, status, customer: { name: "", phone: "" }, items: [], payments: [], history: [], createdAt: "2026-12-01", readyDate, total: 0 }) as unknown as Order;
+  const list = [o("1", "completed", "2020-01-01"), o("2", "producing", "2020-01-01"), o("3", "paid", "2099-01-01")];
+  expect(applyOrderFilters(list, { ...defaultOrderFilters, late: true }).map((x) => x.id)).toEqual(["2"]);
+});
+
+test("Kho đủ làm: tồn âm thì 0 cây, không ra số âm", () => {
+  const map = toMap([{ id: "sap", name: "Sáp", tracked: true, stock: -50, unit: "g" } as Material]);
+  expect(maxJars(new Map([["sap", 100]]), map)).toBe(0);
 });

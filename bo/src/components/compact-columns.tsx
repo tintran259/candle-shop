@@ -1,8 +1,9 @@
-// Bảng trên điện thoại: gộp các cột phụ xuống dưới cột chính (mỗi dòng một ô gọn), chỉ giữ vài cột thao tác — không phải vuốt ngang trong bảng.
+// Bảng trên điện thoại, máy tính bảng: gộp các cột phụ xuống dưới cột chính (mỗi dòng một ô gọn), chỉ giữ vài cột thao tác — không phải vuốt ngang trong bảng.
 // main: key cột chính; stack: các cột hiện dưới cột chính (theo thứ tự); keep: cột giữ nguyên (công tắc, nút) — thôi ghim mép, thôi ẩn theo màn
-import { Flex, Grid, type TableProps } from "antd";
+import { Flex, type TableProps } from "antd";
 import type { ColumnType } from "antd/es/table";
 import type { Key, ReactNode } from "react";
+import { useTablet } from "@/lib/use-media";
 
 type Col<T> = ColumnType<T>;
 const keyOf = <T,>(c: Col<T>) => String(c.key ?? c.dataIndex);
@@ -37,5 +38,5 @@ export function compactColumns<T>(columns: TableProps<T>["columns"], main: strin
     );
 }
 
-// Màn hẹp (dưới 576px) — dùng cho bảng
-export const useCompactTable = () => Grid.useBreakpoint().sm === false;
+// Điện thoại và máy tính bảng (tới 1024px, cùng mốc với menu tự thu gọn): bảng nhiều cột thành danh sách thẻ, không phải vuốt ngang
+export const useCompactTable = useTablet;

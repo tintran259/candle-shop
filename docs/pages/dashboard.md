@@ -12,7 +12,7 @@ Nút **7 ngày, 30 ngày, 90 ngày** ở đầu trang đổi cả thẻ chỉ s�
 
 | Khối | Hiển thị | Cách tính |
 |---|---|---|
-| Việc cần xử lý | Đơn trễ hạn, Giao lỗi cần xử lý, Chờ hoàn tiền, Kho đang giữ (nguyên liệu đang giữ cho đơn) | Tình trạng hiện tại, không theo kỳ. Bấm để mở đúng danh sách |
+| Việc cần xử lý | Đơn trễ hạn, Giao lỗi cần xử lý, Chờ hoàn tiền, Kho đang giữ (nguyên liệu đang giữ cho đơn) | Tình trạng hiện tại, không theo kỳ. Bấm để mở đúng danh sách (Đơn trễ hạn → `/orders?late=1`, chỉ đơn trễ) |
 | Doanh thu | Tiền hàng của đơn đã chốt trong kỳ, không gồm phí vận chuyển, kèm số đã thu của đơn chưa hoàn tất (chưa tính) | Xem quy tắc bên dưới |
 | Đơn hàng | Số đơn đặt trong kỳ | Không tính đơn đã hủy |
 | Giá trị đơn TB | Tiền hàng trung bình của đơn **Hoàn tất** trong kỳ (theo ngày hoàn tất), kèm số đơn | Tiền hàng = tạm tính − giảm giá − tiền hoàn do khiếu nại, không gồm phí vận chuyển. Không tính đơn hủy, đơn đang xử lý, đơn gửi bù. Từ 1 triệu hiện dạng rút gọn, ví dụ 1,5 tr ₫ |
@@ -44,6 +44,7 @@ Doanh thu chỉ ghi nhận khi **đơn đã chốt**, vào ngày chốt. Chỉ t
 - **Đơn Hoàn tất:** tiền hàng đã thu, tính vào ngày hoàn tất (kể cả tiền cọc thu từ trước).
 - **Đơn đã hủy:** tiền hàng shop giữ lại (vd tiền cọc khi lỗi do khách), tính vào ngày hủy. Đã trừ số hoàn, hoặc số đang chờ hoàn.
 - **Đơn hủy do nhập trùng:** 0 ₫, kể cả ngày đã hoàn tất trước đó ([Đơn nhập trùng](./orders.md#đơn-nhập-trùng)).
+- **[Đơn thử](./orders.md#đơn-thử):** không tính vào số nào trên Dashboard.
 - **Đơn chưa xong** (đã thanh toán, đang làm, chờ giao, đang giao, giao không thành, đang hoàn về, **đã hoàn về Kho**): **chưa tính**, kể cả tiền cọc đã thu. Thẻ Doanh thu ghi riêng "Chưa tính … đã thu của N đơn chưa hoàn tất".
 - Mỗi khoản thu chia: tiền hàng trước, rồi phí vận chuyển, phần dư là thu dư (sau khi sửa đơn bớt hàng). Hoàn thu dư không làm giảm doanh thu.
 - Tiền hoàn khi hủy trừ vào thu dư, rồi phí vận chuyển, rồi tiền hàng.

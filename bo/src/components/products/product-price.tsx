@@ -12,7 +12,7 @@ import { describeFormula, emptyFormula, formulaRecipe, jarFill, type Formula } f
 import { maxJars } from "@/lib/orders/materials";
 import { unitLabel } from "@/lib/units";
 import { formatMoney, formatNumber } from "@/lib/format";
-import { toMap } from "@/lib/inventory/stock";
+import { goneMaterial, toMap } from "@/lib/inventory/stock";
 import { defaultShippingFee } from "@/lib/settings/types";
 
 // Tóm tắt công thức và kiểm tra giá bán trong form sản phẩm: mô tả, giá vốn, nguyên liệu trừ Kho, số cây Kho đủ làm
@@ -65,7 +65,7 @@ const BuildSummaryView = memo(function BuildSummaryView({ formula }: { formula: 
               const hold = held.get(r.materialId) ?? 0;
               return (
                 <Flex key={r.materialId} role="listitem" justify="space-between" gap={8} style={{ fontSize: 13 }}>
-                  <span className="text-ellipsis">{m?.name ?? r.materialId}</span>
+                  <span className="text-ellipsis">{m?.name ?? goneMaterial(r.materialId)}</span>
                   <Typography.Text
                     type={m && free < r.quantity ? "danger" : "secondary"}
                     className="tabular"

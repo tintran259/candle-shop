@@ -14,7 +14,10 @@ const seed = async (page, materials: unknown[]) => {
 const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("bo-inventory-v2") ?? "null"));
 const drawer = (page) => page.locator(".ant-drawer-open");
 const card = (page) => drawer(page).getByRole("region", { name: "Tồn kho hiện tại" });
-const chooseMade = (page) => drawer(page).getByRole("radio", { name: /^Sản xuất/ }).check();
+const chooseMade = (page) =>
+  drawer(page)
+    .getByRole("radio", { name: /^Sản xuất/ })
+    .check();
 
 // Danh sách lọc lại sau khi gõ có lúc làm cú bấm trượt khỏi option — thử lại tới khi ô hiện đúng lựa chọn.
 // Khớp đúng tên ("Thạch cao" không lấy nhầm "Màu pha thạch cao")
@@ -66,7 +69,16 @@ test("Thêm thành phẩm Sản xuất: công thức, làm mẻ đầu, trừ t�
 
   const inv = await stored(page);
   const jar = inv.materials.find((m) => m.name === "Hũ gốm 150ml");
-  expect(jar).toMatchObject({ unit: "pcs", tracked: true, stock: 20, unitCost: 14_400, recipe: [{ materialId: "thach-cao", quantity: 350 }, { materialId: "mau-thach-cao", quantity: 2 }] });
+  expect(jar).toMatchObject({
+    unit: "pcs",
+    tracked: true,
+    stock: 20,
+    unitCost: 14_400,
+    recipe: [
+      { materialId: "thach-cao", quantity: 350 },
+      { materialId: "mau-thach-cao", quantity: 2 },
+    ],
+  });
   expect(inv.materials.find((m) => m.id === "thach-cao").stock).toBe(5000);
   expect(inv.materials.find((m) => m.id === "mau-thach-cao").stock).toBe(460);
   // Mỗi nguyên liệu một phiếu, chung mã mẻ với phiếu thành phẩm
@@ -144,7 +156,7 @@ test("Mẻ sau: tab Sản xuất trên thẻ tồn kho, gộp giá bình quân, 
   await expect(history).toContainText("Chi phí mẻ 140.000");
 });
 
-test("Chuyển nguyên liệu mua về sang Sản xuất; công thức không chọn được chính nó; xóa nguyên liệu đang dùng để làm thì cảnh báo", async ({ page }) => {
+test("Chuyển nguyên liệu mua về sang Sản xuất; công thức không chọn được chính nó; xóa nguyên liệu đang dùng để làm thì bị chặn", async ({ page }) => {
   await seed(page, [plaster(), mat("hu-gom", { name: "Hũ gốm", unit: "pcs", category: "vessel", stock: 5, unitCost: 18_000 })]);
   await page.goto("/inventory?material=hu-gom");
   const d = drawer(page);
@@ -171,11 +183,13 @@ test("Chuyển nguyên liệu mua về sang Sản xuất; công thức không ch
 
   await page.goto("/inventory?material=thach-cao");
   await drawer(page).locator(".ant-drawer-footer").getByRole("button", { name: "Xóa" }).click();
-  await expect(page.locator(".ant-popconfirm")).toContainText("Đang dùng để sản xuất Hũ gốm");
+  await expect(page.locator(".ant-popconfirm")).toContainText("Đang dùng ở công thức: Làm Hũ gốm");
 
   // Đổi lại thành nguyên liệu mua về thì bỏ công thức
   await page.goto("/inventory?material=hu-gom");
-  await drawer(page).getByRole("radio", { name: /^Nguyên liệu/ }).check();
+  await drawer(page)
+    .getByRole("radio", { name: /^Nguyên liệu/ })
+    .check();
   await drawer(page).locator(".ant-drawer-footer").getByRole("button", { name: "Lưu thông tin" }).click();
   await expect(drawer(page)).toHaveCount(0);
   inv = await stored(page);

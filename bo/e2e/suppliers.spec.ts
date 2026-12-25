@@ -1,5 +1,5 @@
 // Bán hàng › Nguồn sỉ (docs/pages/suppliers.md): danh bạ nơi mua sỉ — thêm (link hoặc SĐT bắt buộc một), icon / ảnh, tìm không dấu, sửa, xóa,
-// nút Gọi / Zalo / Mở link trên thẻ; menu thay mục Đánh giá
+// nút Gọi / Zalo / Mở link / Google Maps trên thẻ; menu thay mục Đánh giá
 import { expect, test } from "./support/harness.mjs";
 
 const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("bo-suppliers-v1") ?? "null"));
@@ -18,6 +18,12 @@ test("Nguồn sỉ: danh sách mẫu, thêm, kiểm tra link / SĐT, tìm, sửa
   await expect(wax.getByRole("link", { name: /Gọi Sáp Minh Long/ })).toHaveAttribute("href", "tel:0901234567");
   await expect(wax.getByRole("link", { name: /Nhắn Zalo/ })).toHaveAttribute("href", "https://zalo.me/0901234567");
   await expect(wax.getByRole("link", { name: /Mở link/ })).toHaveText(/shopee\.vn/);
+
+  // Địa chỉ + nút Google Maps; nguồn không có địa chỉ thì không có nút
+  await expect(wax).toContainText("12 Hải Thượng Lãn Ông, Phường Chợ Lớn, TP.HCM");
+  const maps = (address: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+  await expect(wax.getByRole("link", { name: /Mở Google Maps/ })).toHaveAttribute("href", maps("12 Hải Thượng Lãn Ông, Phường Chợ Lớn, TP.HCM"));
+  await expect(card(page, "Hũ thủy tinh Bình Tây").getByRole("link", { name: /Mở Google Maps/ })).toHaveCount(0);
 
   // Thêm: thiếu link và SĐT thì báo lỗi
   await page.getByRole("button", { name: "Thêm nguồn sỉ" }).first().click();
@@ -53,10 +59,18 @@ test("Nguồn sỉ: danh sách mẫu, thêm, kiểm tra link / SĐT, tìm, sửa
   // Sửa: thêm SĐT → có nút Gọi + Zalo
   await page.getByRole("button", { name: "Sửa Bấc gỗ Đà Lạt" }).click();
   await drawer.getByLabel("Số điện thoại").fill("0912 000 111");
+  await drawer.getByLabel("Địa chỉ").fill("5 Phan Đình Phùng, Phường 2, Đà Lạt");
+  await expect(drawer.getByRole("link", { name: "Xem thử trên Google Maps" })).toHaveAttribute("href", maps("5 Phan Đình Phùng, Phường 2, Đà Lạt"));
   await drawer.getByRole("button", { name: "Lưu" }).click();
   await expect(drawer).toBeHidden();
   await expect(added.getByRole("link", { name: /Gọi/ })).toHaveAttribute("href", "tel:0912000111");
   await expect(added.getByRole("link", { name: /Nhắn Zalo/ })).toBeVisible();
+
+  await expect(added.getByRole("link", { name: /Mở Google Maps/ })).toHaveAttribute("href", maps("5 Phan Đình Phùng, Phường 2, Đà Lạt"));
+  expect((await stored(page)).find((s) => s.name === "Bấc gỗ Đà Lạt").address).toBe("5 Phan Đình Phùng, Phường 2, Đà Lạt");
+  await page.getByLabel("Tìm nguồn sỉ").fill("phan dinh phung");
+  await expect(page.locator(".supplier-card")).toHaveCount(1);
+  await page.getByLabel("Tìm nguồn sỉ").fill("");
 
   // Xóa
   await page.getByRole("button", { name: "Sửa Bấc gỗ Đà Lạt" }).click();

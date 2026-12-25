@@ -56,6 +56,3 @@ export function madeFrom(map: MaterialMap, id: string, target: string, seen = ne
   seen.add(id);
   return (map.get(id)?.recipe ?? []).some((r) => r.materialId === target || madeFrom(map, r.materialId, target, seen));
 }
-
-// Thành phẩm đang dùng nguyên liệu này trong công thức
-export const madeWith = (materials: Material[], id: string) => materials.filter((m) => m.recipe?.some((r) => r.materialId === id));

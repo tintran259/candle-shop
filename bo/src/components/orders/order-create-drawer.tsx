@@ -6,7 +6,7 @@ import { CustomerFields } from "@/components/orders/order-form/customer-fields";
 import { DraftAlerts } from "@/components/orders/order-form/draft-alerts";
 import { NoteFields, OrderFormFooter } from "@/components/orders/order-form/footer";
 import { LineFields } from "@/components/orders/order-form/line-fields";
-import { fromOrder, type OrderFormValues } from "@/components/orders/order-form/model";
+import { discountPool, fromOrder, type OrderFormValues } from "@/components/orders/order-form/model";
 import { OrderSummary } from "@/components/orders/order-form/order-summary";
 import { PaymentFields } from "@/components/orders/order-form/payment-fields";
 import { ShippingFields } from "@/components/orders/order-form/shipping-fields";
@@ -21,6 +21,7 @@ import { getSettings } from "@/hooks/use-settings";
 import { useOrders } from "@/hooks/use-orders";
 import { useProducts } from "@/hooks/use-products";
 import { useStockHold } from "@/hooks/use-stock-hold";
+import { useAskLeave } from "@/hooks/use-unsaved";
 import { useWorkshop } from "@/hooks/use-workshop";
 import { candleCount } from "@/lib/capacity";
 import { discountStatus } from "@/lib/discounts/labels";
@@ -32,6 +33,7 @@ import { giftCost, supplyCharge, supplyLines, toSupplies } from "@/lib/orders/su
 import { SupplyFields } from "@/components/orders/order-form/supply-fields";
 import { itemsEditable } from "@/lib/orders/edit";
 import { paidAmount } from "@/lib/orders/labels";
+import { loadPriceListOptions } from "@/lib/price-list-options";
 import { evaluateDiscount, goodsCheck, orderTotals, type DraftLine } from "@/lib/orders/create";
 import type { Order } from "@/lib/orders/types";
 
@@ -39,12 +41,14 @@ import type { Order } from "@/lib/orders/types";
 // Dòng nến theo yêu cầu → giá trị mở lại popup
 const customOf = (l?: DraftLine) => l && { description: l.custom, price: l.price, recipe: l.recipe };
 
-type Props = { open: boolean; customerId?: string; order?: Order; onClose: () => void; onCreated?: (orderId: string) => void };
+// wholesale: mở từ nút Tạo đơn sỉ — chọn sẵn Bán sỉ, % chiết khấu như Bảng giá sỉ lần trước
+type Props = { open: boolean; customerId?: string; wholesale?: boolean; order?: Order; onClose: () => void; onCreated?: (orderId: string) => void };
 
 // Tạo đơn tại BO cho khách đặt qua điện thoại / Zalo / tại cửa hàng, và sửa đơn sau khi tạo. Mount lại mỗi lần mở (key) nên form luôn mới.
 // Màn rộng: form bên trái, tóm tắt đơn dính bên phải. Nến theo yêu cầu: công thức chọn thẳng từ Kho, giá nhập tay.
-export function OrderCreateDrawer({ open, customerId, order, onClose, onCreated }: Props) {
-  const { message, modal } = App.useApp();
+export function OrderCreateDrawer({ open, customerId, wholesale, order, onClose, onCreated }: Props) {
+  const { message } = App.useApp();
+  const askLeave = useAskLeave();
   const screens = Grid.useBreakpoint();
   const wide = !!screens.xl;
   const ready = useDeferredValue(true, false);
@@ -64,6 +68,7 @@ export function OrderCreateDrawer({ open, customerId, order, onClose, onCreated 
   const workshop = useWorkshop(order?.id);
   // Lấy một lần lúc mở — đơn đang tạo không đổi theo Cài đặt
   const [settings] = useState(getSettings);
+  const [priceList] = useState(loadPriceListOptions);
   // Sửa đơn: giữ được phương thức của đơn dù đã tắt trong Cài đặt
   const shippingOptions = settings.shippingOptions.filter((o) => o.enabled || o.id === order?.shippingMethod);
   // Đơn vị vận chuyển đang dùng (Cài đặt); đơn vị của đơn đang sửa vẫn giữ dù đã tắt
@@ -82,6 +87,7 @@ export function OrderCreateDrawer({ open, customerId, order, onClose, onCreated 
     ...fromCustomer(customerId),
     channel: "phone",
     lines: [],
+    ...(wholesale && { wholesale: priceList.discount, wholesaleInput: priceList.discount }),
     shippingMethod: shippingOptions[0]?.id,
     carrierId: carriers[0]?.id,
     shippingFee: shippingOptions[0]?.fee ?? 0,
@@ -112,15 +118,7 @@ export function OrderCreateDrawer({ open, customerId, order, onClose, onCreated 
       if (dirty && draftHasContent(form.getFieldsValue(true))) void flushOrderDraft().then((ok) => ok && message.info("Đã lưu nháp đơn — bấm Tiếp tục đơn nháp để làm tiếp."));
       return onClose();
     }
-    if (!dirty) return onClose();
-    modal.confirm({
-      title: "Bỏ các thay đổi?",
-      content: "Thông tin bạn vừa nhập sẽ không được lưu.",
-      okText: "Bỏ thay đổi",
-      okButtonProps: { danger: true },
-      cancelText: "Tiếp tục nhập",
-      onOk: onClose,
-    });
+    askLeave(dirty, onClose);
   };
 
   const v = (watched ?? initialValues) as Partial<OrderFormValues>;
@@ -129,19 +127,10 @@ export function OrderCreateDrawer({ open, customerId, order, onClose, onCreated 
   const profile = phone.length >= 9 ? customers.customers.find((c) => phoneKey(c.phone) === phone) : undefined;
   const previous = usePreviousOrders(form, phone, v.customerId, order?.id);
   const shippingFee = Math.max(0, Number(v.shippingFee) || 0);
-  // Sửa đơn giữ mã cũ: mã đã hợp lệ lúc đặt nên bỏ qua hạn dùng và số lượt (đơn này đã tính một lượt), chỉ kiểm tra lại đơn tối thiểu và phạm vi
-  const pool = useMemo(
-    () =>
-      order?.discountCode
-        ? discounts.map((d) =>
-            d.code === order.discountCode
-              ? { ...d, active: true, startsAt: "2000-01-01", endsAt: undefined, usageLimit: undefined, perCustomerLimit: undefined, firstOrderOnly: false, customerIds: undefined }
-              : d,
-          )
-        : discounts,
-    [discounts, order],
-  );
-  const discount = lockItems ? { amount: order!.discount } : evaluateDiscount(v.discountCode, pool, lines, shippingFee, previous, profile?.id);
+  const pool = useMemo(() => discountPool(discounts, order), [discounts, order]);
+  const isWholesale = v.wholesale !== undefined;
+  // Đơn sỉ đã có chiết khấu, không dùng thêm mã
+  const discount = lockItems ? { amount: order!.discount } : isWholesale ? { amount: 0 } : evaluateDiscount(v.discountCode, pool, lines, shippingFee, previous, profile?.id);
   // Mã riêng đang chạy của khách này — gợi ý dưới ô mã khi chưa nhập
   const ownCodes = profile && !lockItems ? discounts.filter((d) => d.customerIds?.includes(profile.id) && discountStatus(d) === "running") : [];
   // % cọc: đơn đã tạo giữ % lúc tạo; đơn mới theo ô % cọc (điền sẵn theo Cài đặt)
@@ -157,7 +146,7 @@ export function OrderCreateDrawer({ open, customerId, order, onClose, onCreated 
   // Tiền hàng sau giảm giá so với giá vốn nguyên liệu (giá nhập hiện tại) — mã giảm lớn có thể làm đơn lỗ
   const cost = needsCost(needs, map);
   const goods = goodsCheck(totals, cost.cost);
-  const goodsWarning = cost.cost > 0 && (belowCost(goods) || lowMargin(goods, settings.minMargin));
+  const goodsWarning = cost.cost > 0 && (belowCost(goods) || (!isWholesale && lowMargin(goods, settings.minMargin)));
 
   const setLine = (index: number | "new", candle: CustomCandle) => {
     const current = (form.getFieldValue("lines") ?? []) as DraftLine[];
@@ -221,7 +210,7 @@ export function OrderCreateDrawer({ open, customerId, order, onClose, onCreated 
     <Drawer
       open={open}
       onClose={requestClose}
-      title={order ? `Sửa đơn ${order.code}` : "Tạo đơn hàng"}
+      title={order ? `Sửa đơn ${order.code}` : isWholesale ? "Tạo đơn sỉ" : "Tạo đơn hàng"}
       size={wide ? 1120 : screens.sm === false ? "100%" : 760}
       destroyOnHidden
       styles={{ header: { background: "#fff" }, body: { padding: 16 }, footer: { background: "#fff" } }}
@@ -242,7 +231,17 @@ export function OrderCreateDrawer({ open, customerId, order, onClose, onCreated 
             <Col span={wide ? 15 : 24}>
               <Flex vertical gap={16}>
                 <CustomerFields form={form} customers={customers.customers} fromCustomer={fromCustomer} editing={editing} profile={profile} phone={phone} previous={previous} />
-                <LineFields form={form} lines={lines} locked={lockItems ? order : undefined} products={products} map={map} onCraft={setCrafting} />
+                <LineFields
+                  form={form}
+                  lines={lines}
+                  locked={lockItems ? order : undefined}
+                  products={products}
+                  map={map}
+                  markup={priceList.markup}
+                  discount={priceList.discount}
+                  onCraft={setCrafting}
+                  onDirty={() => setDirty(true)}
+                />
                 <SupplyFields locked={lockItems ? order : undefined} defaults={settings.orderSupplies ?? []} map={map} onAdd={() => setDirty(true)} />
                 <ShippingFields
                   form={form}

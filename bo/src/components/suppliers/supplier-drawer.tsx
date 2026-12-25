@@ -1,22 +1,27 @@
-import { DeleteOutlined } from "@ant-design/icons";
+import { DeleteOutlined, EnvironmentOutlined } from "@ant-design/icons";
 import { Button, Drawer, Form, Grid, Input, Popconfirm, Segmented, Typography } from "antd";
 import { DrawerFooter } from "@/components/drawer-footer";
 import { ImageUpload } from "@/components/form/image-upload";
 import { supplierIcons } from "@/components/suppliers/supplier-icons";
 import { useSuppliers } from "@/hooks/use-suppliers";
 import { useSaving } from "@/hooks/use-saving";
+import { useAskLeave } from "@/hooks/use-unsaved";
+import { searchMap } from "@/lib/delivery/links";
 import { uploadImages } from "@/lib/image";
 import { isValidLink, normalizeLink, phoneDigits, SUPPLIER_ICONS, type Supplier, type SupplierIcon } from "@/lib/suppliers/types";
 
-type Values = { name: string; description?: string; avatar: "image" | "icon"; images?: string[]; icon?: SupplierIcon; link?: string; phone?: string };
+type Values = { name: string; description?: string; avatar: "image" | "icon"; images?: string[]; icon?: SupplierIcon; link?: string; phone?: string; address?: string };
 
-// Thêm / sửa nguồn sỉ: tên, mô tả, ảnh hoặc icon, link hoặc SĐT (ít nhất một). supplier = null: thêm mới
+// Thêm / sửa nguồn sỉ: tên, mô tả, ảnh hoặc icon, link hoặc SĐT (ít nhất một), địa chỉ. supplier = null: thêm mới
 export function SupplierDrawer({ open, supplier, onClose }: { open: boolean; supplier: Supplier | null; onClose: () => void }) {
   const { save, remove } = useSuppliers();
   const [form] = Form.useForm<Values>();
   const { saving, run } = useSaving();
+  const askLeave = useAskLeave();
+  const close = () => !saving && askLeave(form.isFieldsTouched(), onClose);
   const avatar = Form.useWatch("avatar", form) ?? "icon";
   const phone = Form.useWatch("phone", form);
+  const address = Form.useWatch("address", form)?.trim();
   const narrow = Grid.useBreakpoint().sm === false;
 
   const initial: Values = supplier
@@ -28,6 +33,7 @@ export function SupplierDrawer({ open, supplier, onClose }: { open: boolean; sup
         icon: supplier.icon,
         link: supplier.link,
         phone: supplier.phone,
+        address: supplier.address,
       }
     : { name: "", avatar: "icon", images: [], icon: "shop" };
 
@@ -44,6 +50,7 @@ export function SupplierDrawer({ open, supplier, onClose }: { open: boolean; sup
         icon: image ? undefined : v.icon,
         link: normalizeLink(v.link),
         phone: v.phone?.trim() || undefined,
+        address: v.address?.trim().replace(/\s+/g, " ") || undefined,
         createdAt: supplier?.createdAt ?? new Date().toISOString(),
       };
       await save(next);
@@ -59,7 +66,7 @@ export function SupplierDrawer({ open, supplier, onClose }: { open: boolean; sup
   return (
     <Drawer
       open={open}
-      onClose={() => !saving && onClose()}
+      onClose={close}
       title={supplier ? "Sửa nguồn sỉ" : "Thêm nguồn sỉ"}
       size={narrow ? "100%" : 520}
       destroyOnHidden
@@ -87,7 +94,7 @@ export function SupplierDrawer({ open, supplier, onClose }: { open: boolean; sup
             </>
           }
           secondary={
-            <Button onClick={onClose} disabled={saving}>
+            <Button onClick={close} disabled={saving}>
               Hủy
             </Button>
           }
@@ -158,6 +165,25 @@ export function SupplierDrawer({ open, supplier, onClose }: { open: boolean; sup
             style={{ marginBottom: 0 }}
           >
             <Input placeholder="0901 234 567" inputMode="tel" autoComplete="off" />
+          </Form.Item>
+        </div>
+
+        <div className="supplier-section">
+          <Form.Item
+            name="address"
+            label="Địa chỉ"
+            extra={
+              address ? (
+                <Typography.Link href={searchMap(address)} target="_blank" rel="noreferrer">
+                  <EnvironmentOutlined aria-hidden /> Xem thử trên Google Maps
+                </Typography.Link>
+              ) : (
+                "Kho, cửa hàng hoặc sạp chợ. Có địa chỉ thì thẻ có nút mở Google Maps."
+              )
+            }
+            style={{ marginBottom: 0 }}
+          >
+            <Input.TextArea autoSize={{ minRows: 1, maxRows: 4 }} maxLength={300} placeholder="Số nhà, tên đường, phường, tỉnh / thành phố" autoComplete="off" />
           </Form.Item>
         </div>
       </Form>

@@ -28,7 +28,7 @@ export function TopProducts({ rows, days }: { rows: ProductSales[]; days: number
                   {p.name}
                 </Typography.Text>
                 <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                  {formatNumber(p.sold)} đã bán
+                  {formatNumber(p.sold)} đã đặt
                 </Typography.Text>
               </Flex>
               <Typography.Text strong className="tabular">

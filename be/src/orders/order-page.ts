@@ -25,6 +25,10 @@ export class OrderPageQuery {
   @IsOptional() @Matches(DAY) from?: string;
   @IsOptional() @Matches(DAY) to?: string;
   @IsOptional() @IsIn(['newest', 'ready-soon', 'total-desc']) sort?: 'newest' | 'ready-soon' | 'total-desc';
+  // Chỉ đơn trễ hạn làm: chưa làm xong, ngày làm xong trước hôm nay
+  @IsOptional() @IsIn(['1']) late?: '1';
+  // Chỉ đơn sỉ
+  @IsOptional() @IsIn(['1']) wholesale?: '1';
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
   // 5000: Xuất Excel lấy mọi đơn khớp bộ lọc
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(5000) limit?: number;
@@ -48,6 +52,8 @@ const light = {
   refundAmount: true,
   refundDue: true,
   readyDate: true,
+  isTest: true,
+  wholesale: true,
   createdAt: true,
   payments: { select: { amount: true, status: true } },
 } satisfies Prisma.OrderSelect;
@@ -69,14 +75,15 @@ export async function orderPage(prisma: PrismaService, f: OrderPageQuery) {
     orderBy: { createdAt: 'desc' },
   });
   const today = vnDay(new Date());
+  const isLate = (o: Light) => !o.isTest && UNFINISHED.includes(o.status) && o.readyDate < today;
 
   // Số theo tab trạng thái + thẻ số liệu: tính trên mọi đơn (không theo bộ lọc)
   const counts: Record<string, number> = { all: all.length };
   for (const s of STATUSES) counts[s] = 0;
   for (const o of all) counts[o.status]++;
   const summary = {
-    late: all.filter((o) => UNFINISHED.includes(o.status) && o.readyDate < today).length,
-    toCollect: all.filter((o) => !['pending', 'cancelled'].includes(o.status)).reduce((s, o) => s + Math.max(0, o.total - paid(o)), 0),
+    late: all.filter(isLate).length,
+    toCollect: all.filter((o) => !o.isTest && !['pending', 'cancelled'].includes(o.status)).reduce((s, o) => s + Math.max(0, o.total - paid(o)), 0),
   };
 
   // Tìm theo mã đơn, mã vận đơn, tên khách (không dấu) hoặc từ 3 số điện thoại
@@ -92,11 +99,15 @@ export async function orderPage(prisma: PrismaService, f: OrderPageQuery) {
     .filter((o) => !f.status || f.status === 'all' || o.status === f.status)
     // Sắp tới hạn làm: chỉ đơn chưa làm xong (chọn riêng một tab trạng thái thì theo tab)
     .filter((o) => f.sort !== 'ready-soon' || (f.status && f.status !== 'all') || UNFINISHED.includes(o.status))
+    .filter((o) => !f.late || isLate(o))
+    .filter((o) => !f.wholesale || o.wholesale !== null)
     .filter((o) => !f.payment || paymentState(o) === f.payment)
     .filter((o) => (!f.from || vnDay(o.createdAt) >= f.from) && (!f.to || vnDay(o.createdAt) <= f.to))
     .filter(
       (o) =>
-        blank || (!!q && (slugify(o.code).includes(q) || slugify(o.trackingCode ?? '').includes(q) || slugify(o.customerName).includes(q))) || (qDigits.length >= 3 && phoneKey(o.customerPhone).includes(qDigits)),
+        blank ||
+        (!!q && (slugify(o.code).includes(q) || slugify(o.trackingCode ?? '').includes(q) || slugify(o.customerName).includes(q))) ||
+        (qDigits.length >= 3 && phoneKey(o.customerPhone).includes(qDigits)),
     )
     .sort((a, b) => (f.sort === 'ready-soon' ? a.readyDate.localeCompare(b.readyDate) : f.sort === 'total-desc' ? b.total - a.total : 0));
 

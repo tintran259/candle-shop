@@ -113,8 +113,11 @@ test("Thời gian bán: đặt ngày đã qua → Đã kết thúc, sản phẩm
   // Bỏ ngày: mọi ngày, hết cảnh báo
   await page.goto("/concepts");
   await rows(page).filter({ hasText: "Noel" }).getByRole("button", { name: "Sửa Noel" }).click();
-  await modal(page).locator(".ant-picker-range").hover();
-  await modal(page).locator(".ant-picker-clear").click();
+  // Nút xóa chỉ bấm được khi đang rê chuột trên ô; popup còn trượt ra thì ô chạy khỏi chuột nên rê lại
+  await expect(async () => {
+    await modal(page).locator(".ant-picker-range").hover();
+    await modal(page).locator(".ant-picker-clear").click({ timeout: 800 });
+  }).toPass({ timeout: 10_000 });
   await modal(page).locator(".ant-modal-footer").getByRole("button", { name: "Lưu" }).click();
   await expect(rows(page).filter({ hasText: "Noel" })).toContainText("Mọi ngày");
   expect((await stored(page, "bo-concepts-v1")).find((c) => c.id === "noel")).toMatchObject({ startsOn: null, endsOn: null });

@@ -98,6 +98,16 @@ describe('Đơn hàng theo trang', () => {
     expect((await page('q=%25')).total).toBe(0);
   });
 
+  it('late=1 chỉ đơn trễ hạn làm, khớp số ở thẻ Cần làm', async () => {
+    expect((await page('late=1')).total).toBe(0);
+    const { id } = (await page('q=Minh')).items[0] as unknown as { id: string };
+    await t.prisma.order.update({ where: { id }, data: { readyDate: '2020-01-01' } });
+    const late = await page('late=1&sort=ready-soon');
+    expect(late.items.map((o) => o.customer.name)).toEqual(['Minh']);
+    expect(late.summary.late).toBe(1);
+    await t.get('/api/admin/orders/page?late=x').expect(400);
+  });
+
   it('Đã bán của sản phẩm đếm từ đơn: hủy đơn thì giảm ngay', async () => {
     const sold = async () => ((await t.get('/api/admin/products').expect(200)).body as { sold: number }[])[0].sold;
     expect(await sold()).toBe(8);
@@ -131,5 +141,44 @@ describe('Đơn cho các trang khác (không tải mọi đơn)', () => {
     expect((await t.get('/api/admin/orders/dashboard?since=2999-01-01').expect(200)).body.firstDays).toEqual([]);
     await t.get('/api/admin/orders/dashboard').expect(400);
     expect((await t.get('/api/admin/orders/discount-saved').expect(200)).body).toEqual({ saved: 0 });
+  });
+});
+
+describe('Số tiền thực nhận và đơn thử', () => {
+  const pending = async () =>
+    (await t.post('/api/admin/orders', { ...order('Cúc', '0905 111 222'), paymentPlan: 'deposit', depositPercent: 50, received: false }).expect(201)).body.order as {
+      id: string;
+      payments: { amount: number }[];
+    };
+
+  it('Xác nhận đã thanh toán: ghi số thực nhận, kèm lịch sử; bỏ trống thì đúng số đang chờ', async () => {
+    const a = await pending();
+    await t.post(`/api/admin/orders/${a.id}/advance`, { received: 0 }).expect(400);
+    const got = (await t.post(`/api/admin/orders/${a.id}/advance`, { received: 60000 }).expect(200)).body;
+    expect(got.status).toBe('paid');
+    expect(got.payments).toMatchObject([{ amount: 60000, status: 'success' }]);
+    expect(got.history.some((e: { kind?: string; note?: string }) => e.kind === 'payment' && e.note?.startsWith('Thực nhận'))).toBe(true);
+    const b = await pending();
+    const same = (await t.post(`/api/admin/orders/${b.id}/advance`).expect(200)).body;
+    expect(same.payments).toMatchObject([{ amount: b.payments[0].amount, status: 'success' }]);
+  });
+
+  it('Đơn thử không vào Tổng quan, số liệu khách, Đã đặt, còn phải thu; vẫn nằm trong danh sách; bỏ nhãn thì tính lại', async () => {
+    const sold = async () => ((await t.get('/api/admin/products').expect(200)).body as { sold: number }[])[0].sold;
+    const board = async () => (await t.get('/api/admin/orders/dashboard?since=2020-01-01').expect(200)).body as { orders: unknown[]; firstDays: string[] };
+    const minh = (await page('q=Minh')).items[0] as unknown as { id: string };
+    const before = await page();
+    const marked = (await t.patch(`/api/admin/orders/${minh.id}/test`, { isTest: true }).expect(200)).body;
+    expect(marked.isTest).toBe(true);
+    expect(await sold()).toBe(7);
+    expect((await board()).orders).toHaveLength(7);
+    expect((await board()).firstDays).toHaveLength(3);
+    const after = await page();
+    expect(after.counts.all).toBe(before.counts.all);
+    const customers = (await t.get('/api/admin/customers/page?q=Minh').expect(200)).body as { items: { stats: { orderCount: number } }[] };
+    expect(customers.items[0].stats.orderCount).toBe(0);
+    await t.patch(`/api/admin/orders/${minh.id}/test`, { isTest: false }).expect(200);
+    expect(await sold()).toBe(8);
+    await t.patch(`/api/admin/orders/${minh.id}/test`, {}).expect(400);
   });
 });

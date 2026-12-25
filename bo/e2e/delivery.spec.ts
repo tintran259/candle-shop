@@ -100,7 +100,8 @@ test("Chỉ đơn Chờ giao + Shop tự giao; lập lộ trình, bắt đầu g
   await run.getByRole("button", { name: "Đã giao" }).last().click();
   await page.locator(".ant-modal-confirm").getByRole("button", { name: "Đã giao" }).click();
   expect((await order(page, third)).status).toBe("completed");
-  await expect(run.getByText("Đã xử lý hết các đơn trong chuyến")).toBeVisible();
+  // Còn đơn giao không thành (giao lại được): chuyến chờ bấm Kết thúc
+  await expect(run.getByText("Chỉ còn đơn giao không thành.")).toBeVisible();
 
   await run.getByRole("button", { name: "Kết thúc chuyến" }).click();
   await expect(page.locator(".ant-card", { hasText: "0/3 đơn" })).toHaveCount(0);
@@ -175,7 +176,7 @@ test("Lộ trình vừa lập giữ khi tải lại trang; Bắt đầu giao th�
   await expect(page.locator(".ant-card", { hasText: "0/2 đơn" })).toBeVisible();
   await page.reload();
   await expect(page.locator(".ant-card", { hasText: "0/2 đơn" })).toBeVisible();
-  await expect(page.getByText("3. Lộ trình ngắn nhất")).toHaveCount(0);
+  await expect(result.locator("ol > li")).toHaveCount(0);
   await expect(page.getByRole("checkbox", { name: "Chọn đơn DH-G1" })).toHaveCount(0);
 });
 

@@ -12,7 +12,7 @@ export function SocialFields() {
     <FormSection title="Mạng xã hội" description="Hiện ở cột “Theo dõi” cuối mỗi trang web, theo thứ tự này. Tắt để ẩn tạm; chưa có mạng nào thì web ẩn cả cột.">
       <Form.List name="socials">
         {(fields, { add, remove }) => (
-          <Flex vertical gap={8}>
+          <Flex vertical className="settings-rows" gap={8}>
             {fields.length > 0 && (
               <div className="social-row ship-head" aria-hidden>
                 <span>Dùng</span>

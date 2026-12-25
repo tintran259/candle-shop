@@ -1,4 +1,5 @@
 import dayjs from "dayjs";
+import { SELF_CARRIER } from "@/lib/delivery/types";
 import { depositAmount } from "@/lib/orders/create";
 import { deliveryIssues, orderFlow, type CancelFault, type CancelOutcome, type Order, type OrderStatus, type PaymentProvider, type ReturnCondition, type ShippingMethod } from "@/lib/orders/types";
 
@@ -78,9 +79,14 @@ const laterMeta: Partial<Record<OrderStatus, { label: string; hint: string }>> =
   pending: { label: "Chờ xác nhận", hint: "Đơn trả tiền khi nhận hàng — xác nhận với khách rồi bấm Xác nhận đơn." },
   paid: { label: "Đã xác nhận", hint: "Đã chốt đơn, khách trả toàn bộ khi nhận hàng — chờ xưởng nhận làm." },
 };
-export const statusOf = (status: OrderStatus, o?: Pick<Order, "paymentPlan">) => ({ ...statusMeta[status], ...(o && isPayLater(o) ? laterMeta[status] : undefined) });
-// Nút chuyển bước theo đơn: đơn trả sau "Xác nhận đơn" thay vì "Xác nhận đã thanh toán"
-export const nextActionOf = (o: Order) => (o.status === "pending" && isPayLater(o) ? "Xác nhận đơn" : nextAction[o.status]);
+// Đơn cọc: mới nhận cọc, chưa trả đủ nên không ghi "Đã thanh toán"
+const depositMeta: typeof laterMeta = { paid: { label: "Đã xác nhận", hint: "Đã nhận cọc, phần còn lại thu khi giao — chờ xưởng nhận làm." } };
+export const statusOf = (status: OrderStatus, o?: Pick<Order, "paymentPlan">) => ({
+  ...statusMeta[status],
+  ...(o && (isPayLater(o) ? laterMeta : o.paymentPlan === "deposit" ? depositMeta : {})[status]),
+});
+// Nút chuyển bước theo đơn: đơn trả sau "Xác nhận đơn" thay vì "Xác nhận đã thanh toán", đơn Shop tự giao chỉ cần "Bắt đầu giao"
+export const nextActionOf = (o: Order) => (o.status === "pending" && isPayLater(o) ? "Xác nhận đơn" : o.status === "ready" && o.carrier?.id === SELF_CARRIER ? "Bắt đầu giao" : nextAction[o.status]);
 export const shippingName = (o: Order) => o.shippingName ?? shippingLabels[o.shippingMethod] ?? o.shippingMethod;
 export const shippingDays = (o: Order) => o.shippingDays ?? SHIP_DAYS[o.shippingMethod] ?? 3;
 
@@ -90,6 +96,8 @@ export const remaining = (o: Order) => Math.max(0, o.total - paidAmount(o));
 export const overpaid = (o: Order) => (o.status === "cancelled" ? 0 : Math.max(0, paidAmount(o) - o.total));
 // Tổng các khoản hoàn một phần (thu dư, khiếu nại), số dương
 export const partialRefunds = (o: Order) => -o.payments.filter((p) => p.kind === "refund" && p.status === "success").reduce((s, p) => s + p.amount, 0);
+// Đơn thật, bỏ đơn thử: dùng cho mọi số liệu, báo cáo, nhắc việc
+export const realOrders = (orders: Order[]) => orders.filter((o) => !o.isTest);
 // Đơn gửi bù cho khiếu nại: không tính vào số đơn, doanh thu, khách hàng
 export const isReplacement = (o: Order) => !!o.replacementFor;
 
@@ -128,5 +136,8 @@ export function deadline(o: Order, today = dayjs()): Deadline {
   if (days === 1) return { label: "Ngày mai", tone: "warning" };
   return { label: `Còn ${days} ngày`, tone: "secondary" };
 }
+
+// Tên dòng trên đơn; nguyên liệu bán lại kèm đơn vị bán: "Sáp đậu nành (kg)"
+export const itemLabel = (i: { name: string; unit?: string }) => (i.unit ? `${i.name} (${i.unit})` : i.name);
 
 export const itemCount = (o: Order) => o.items.reduce((s, i) => s + i.quantity, 0);

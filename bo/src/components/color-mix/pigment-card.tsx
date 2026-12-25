@@ -7,6 +7,9 @@ import { formatRate, unitOf } from "@/lib/color-mix/plan";
 import type { MixMode, MixSample, MixSet, Pigment } from "@/lib/color-mix/types";
 import { ColorField } from "./color-field";
 
+// Mẫu đổ thử phải có cả thạch cao và màu: 0 thì mẫu vô nghĩa, bỏ trống / gõ 0 thì ô về số hợp lệ gần nhất
+const MIN_AMOUNT = 0.001;
+
 // Một màu cơ bản và các mẫu đổ thử của nó. Dải màu: dự đoán từ 0 tới gấp đôi mẫu đậm nhất (nửa phải là ngoại suy). Màu nước nhập ml
 export function PigmentCard({ mode, set, pigment, onChange, onRemove }: { mode: MixMode; set: MixSet; pigment: Pigment; onChange: (p: Pigment, touch?: boolean) => void; onRemove: () => void }) {
   const mobile = Grid.useBreakpoint().md === false;
@@ -21,9 +24,26 @@ export function PigmentCard({ mode, set, pigment, onChange, onRemove }: { mode: 
   const setSample = (i: number, patch: Partial<MixSample>) => onChange({ ...pigment, samples: pigment.samples.map((s, j) => (j === i ? { ...s, ...patch } : s)) });
   const removeSample = (i: number) => onChange({ ...pigment, samples: pigment.samples.filter((_, j) => j !== i) });
   const concentration = (s: MixSample) => (s.plaster > 0 ? formatRate((s.pigment / s.plaster) * 100, mode) : "—");
-  const plasterInput = (s: MixSample, i: number) => <InputNumber aria-label="Thạch cao (g)" min={0} value={s.plaster} onChange={(v) => setSample(i, { plaster: v ?? 0 })} style={{ width: "100%" }} />;
+  const plasterInput = (s: MixSample, i: number) => (
+    <InputNumber
+      aria-label="Thạch cao (g)"
+      min={MIN_AMOUNT}
+      status={s.plaster > 0 ? undefined : "error"}
+      value={s.plaster}
+      onChange={(v) => v && setSample(i, { plaster: v })}
+      style={{ width: "100%" }}
+    />
+  );
   const pigmentInput = (s: MixSample, i: number) => (
-    <InputNumber aria-label={colorLabel} min={0} step={0.1} value={s.pigment} onChange={(v) => setSample(i, { pigment: v ?? 0 })} style={{ width: "100%" }} />
+    <InputNumber
+      aria-label={colorLabel}
+      min={MIN_AMOUNT}
+      step={0.1}
+      status={s.pigment > 0 ? undefined : "error"}
+      value={s.pigment}
+      onChange={(v) => v && setSample(i, { pigment: v })}
+      style={{ width: "100%" }}
+    />
   );
   const colorInput = (s: MixSample, i: number) => <ColorField label="Màu khô đo được" allowEmpty whiteRef={set.base} value={s.hex} onChange={(hex) => setSample(i, { hex })} />;
   const removeButton = (i: number) => <Button type="text" danger aria-label="Xóa mẫu" icon={<DeleteOutlined />} onClick={() => removeSample(i)} />;
