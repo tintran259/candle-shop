@@ -19,13 +19,14 @@ async function bootstrap() {
   app.use(helmet({ contentSecurityPolicy: false }));
   // Render đứng sau proxy: lấy IP thật của người gọi từ X-Forwarded-For (để giới hạn request theo IP)
   app.set('trust proxy', 1);
-  app.use(rateLimit());
   app.setGlobalPrefix('api');
   // Web (FRONTEND_URL) và Back Office (BO_URL) — mỗi biến có thể ghi nhiều địa chỉ, cách nhau dấu phẩy
   // Để trống cũng dùng giá trị mặc định (BO chạy dev ở cổng 3001, preview test 3011)
   // parseOrigins: bỏ "/" cuối, đường dẫn, khoảng trắng — ghi "https://abc.vercel.app/" vẫn khớp Origin của trình duyệt
   const origins = [...parseOrigins(process.env.FRONTEND_URL || 'http://localhost:3000'), ...parseOrigins(process.env.BO_URL || 'http://localhost:3001,http://localhost:3011')];
   app.enableCors({ origin: origins, credentials: true });
+  // Sau CORS: trả lời 429 có header CORS thì BO / web mới đọc được thông báo (không thì trình duyệt báo mất kết nối)
+  app.use(rateLimit());
   // Không phải bí mật — xem ở log Render khi web / BO báo lỗi CORS
   new Logger('CORS').log(`Cho phép: ${origins.join(', ')}`);
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));

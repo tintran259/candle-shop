@@ -37,6 +37,8 @@ export default defineConfig({
       env: {
         PORT: String(BE_PORT),
         DB_SCHEMA: SCHEMA,
+        // Cả bộ gọi từ một IP, trên CI chạy nhanh nên vượt mức 600 / phút
+        RATE_LIMIT_PER_MIN: "100000",
         ADMIN_PIN_HASH: pinHash,
         JWT_SECRET: "bi-mat-ky-token-cho-e2e-bo-dai-hon-32-ky-tu",
         BO_URL: `http://localhost:${BO_PORT}`,
