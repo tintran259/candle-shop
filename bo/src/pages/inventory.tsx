@@ -6,6 +6,7 @@ import { InventoryToolbar } from "@/components/inventory/inventory-toolbar";
 import { MaterialDrawer } from "@/components/inventory/material-drawer";
 import { MaterialTable } from "@/components/inventory/material-table";
 import { MovementModal, type ManualMovement } from "@/components/inventory/movement-modal";
+import { PurchasePanel } from "@/components/inventory/purchase-panel";
 import { RestockPanel } from "@/components/inventory/restock-panel";
 import { InventorySkeleton } from "@/components/skeletons";
 import { StatStrip, type PageStat } from "@/components/stat-strip";
@@ -102,6 +103,8 @@ export function InventoryPage() {
       </Flex>
 
       <StatStrip stats={stats} label="Tổng quan kho" />
+
+      <PurchasePanel onOpen={setOpenId} />
 
       {out.length + low.length > 0 && <RestockPanel out={out} low={low} usage={usage} onOpen={setOpenId} />}
 

@@ -45,6 +45,8 @@ export type Product = {
   rating: number;
   reviewCount: number;
   sold: number;
+  // Cây đã làm sẵn còn ở shop (nến của đơn hủy): đơn sau lấy trước, không trừ nguyên liệu
+  readyStock?: number;
   createdAt: string;
   updatedAt: string;
 };

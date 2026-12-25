@@ -37,11 +37,11 @@ export const recentDuplicate = (previous: Order[], lines: Line[], now = Date.now
 // Hủy do nhập trùng: chỉ đơn Hoàn tất, chưa có khiếu nại / hoàn tiền, không phải đơn gửi bù (BE kiểm lại)
 export const canCancelDuplicate = (o: Order) => o.status === "completed" && !o.replacementFor && !o.complaints?.length && !o.payments.some((p) => p.kind === "refund");
 
-// Các đơn có thể là đơn đúng: cùng khách, chưa hủy; giống sản phẩm lên trước, rồi tới đơn đặt gần đơn này nhất
+// Các đơn có thể là đơn đúng: cùng khách, đã làm hoặc đã giao (đơn chưa làm thì chính nó mới là đơn thừa); giống sản phẩm lên trước, rồi tới đơn đặt gần đơn này nhất
 export function originalCandidates(order: Order, orders: Order[]) {
   const gap = (o: Order) => Math.abs(Date.parse(o.createdAt) - Date.parse(order.createdAt));
   return orders
-    .filter((o) => o.id !== order.id && o.status !== "cancelled" && !o.replacementFor && phoneKey(o.customer.phone) === phoneKey(order.customer.phone))
+    .filter((o) => o.id !== order.id && !["pending", "paid", "cancelled"].includes(o.status) && !o.replacementFor && phoneKey(o.customer.phone) === phoneKey(order.customer.phone))
     .map((o) => ({ order: o, same: sameItems(o.items, order.items) }))
     .sort((a, b) => Number(b.same) - Number(a.same) || gap(a.order) - gap(b.order));
 }

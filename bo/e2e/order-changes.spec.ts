@@ -114,19 +114,20 @@ test("Hủy do nhập trùng: chọn sẵn đơn giống sản phẩm, đơn th�
   await page.getByRole("button", { name: "Hủy do nhập trùng" }).click();
   const m = modal(page);
   await expect(m).toContainText("Chỉ dùng khi thực tế chỉ làm và giao một lần");
-  await expect(m.getByRole("radio", { checked: true })).toHaveCount(1);
+  // Đơn chưa làm (TPAIDFULL) không phải đơn đã giao: không cho chọn
+  await expect(m.locator(".ant-radio-wrapper")).toHaveCount(1);
+  await expect(m.locator(".ant-radio-wrapper-checked")).toContainText("TMAKING");
   await expect(m.locator(".ant-radio-wrapper-checked")).toContainText("Giống sản phẩm");
-  await m.locator(".ant-radio-wrapper").filter({ hasText: "TPAIDFULL" }).click();
   await t.shot("cancel-duplicate");
   await m.getByRole("button", { name: "Hủy do nhập trùng" }).click();
   await expect(page.getByText(/Đã hủy đơn TDONE do nhập trùng/)).toBeVisible();
   const view = page.locator(".ant-drawer-open");
-  await expect(view).toContainText("Nhập trùng với đơn TPAIDFULL");
+  await expect(view).toContainText("Nhập trùng với đơn TMAKING");
   await expect(view.getByRole("button", { name: "Hủy do nhập trùng" })).toHaveCount(0);
   const o = await find(page, "done");
   expect(o).toMatchObject({ status: "cancelled", cancelOutcome: "returned" });
   expect(o.payments.map((p) => p.status)).toEqual(["failed"]);
-  expect((await find(page, "paid-full")).status).toBe("paid");
+  expect((await find(page, "making")).status).toBe("producing");
 });
 
 test("Khiếu nại gửi bù: tạo đơn 0 ₫ liên kết đơn gốc, đi qua các bước làm", async ({ page, t }) => {

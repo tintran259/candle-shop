@@ -4,7 +4,7 @@ import { ordersStore as store, rememberOrders } from "@/hooks/orders-store";
 import { reloadCustomers } from "@/hooks/use-customers";
 import { releaseDiscount, reloadDiscounts } from "@/hooks/use-discounts";
 import { reloadInventory, restoreOrder } from "@/hooks/use-inventory";
-import { reloadProducts } from "@/hooks/use-products";
+import { reloadProducts, returnReady } from "@/hooks/use-products";
 import { api } from "@/lib/api";
 import { staffName } from "@/lib/auth";
 import { upsert } from "@/lib/local-store";
@@ -14,11 +14,11 @@ import { createOrder, editOrder } from "@/lib/orders/remote";
 import type { Order } from "@/lib/orders/types";
 
 // Đơn tạo tại BO: thêm lên đầu danh sách, trả đơn của BE (mã do BE cấp)
-export const create = async (order: Order) => {
+export const create = async (order: Order, allowShort?: boolean) => {
   try {
     return await store.send(
       order,
-      () => createOrder(order).then((r) => r.order),
+      () => createOrder(order, allowShort).then((r) => r.order),
       (o) => upsert(o, true),
     );
   } catch (e) {
@@ -66,6 +66,7 @@ export const cancelDuplicate = async (order: Order, original: Order) => {
     );
     if (!store.online) {
       restored = restoreOrder(order.code);
+      returnReady(order);
       if (order.discountCode) releaseDiscount(order.discountCode);
     }
     return restored;

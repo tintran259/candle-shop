@@ -42,7 +42,7 @@ export class OrderEditService {
       // Vật dụng kèm đơn đổi cùng sản phẩm (trước khi Bắt đầu làm); không gửi thì giữ nguyên
       const supplies = canItems && dto.supplies ? await cleanSupplies(tx, dto.supplies) : undefined;
       if (canItems) {
-        await assertAvailable(tx, [...dto.lines!.map((l) => ({ productId: l.productId, recipe: l.recipe, quantity: l.quantity })), ...supplyNeeds(dto.supplies ?? suppliesFromDb(o.supplies))], o.id);
+        if (!dto.allowShort) await assertAvailable(tx, [...dto.lines!.map((l) => ({ productId: l.productId, recipe: l.recipe, quantity: l.quantity })), ...supplyNeeds(dto.supplies ?? suppliesFromDb(o.supplies))], o.id);
         const d = await this.orders.discount(tx, { code: dto.discountCode, lines: dto.lines!, shippingFee, phone: dto.customer.phone, selfId: o.id, relaxedCode: o.discountCode });
         // Tạm tính gồm vật dụng có tính tiền khách
         subtotal = dto.lines!.reduce((s, l) => s + l.price * l.quantity, 0) + suppliesCharge(supplies ?? suppliesFromDb(o.supplies));

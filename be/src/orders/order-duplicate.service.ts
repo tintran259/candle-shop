@@ -3,6 +3,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { phoneKey } from '../common/text.js';
 import { restoreOrder } from './order-stock.js';
+import { returnReady } from './ready-stock.js';
 import { addEvent, orderDto } from './orders.map.js';
 import { OrdersService } from './orders.service.js';
 
@@ -22,6 +23,7 @@ export class OrderDuplicateService {
       if (!original) throw new NotFoundException('Không tìm thấy đơn đúng.');
       if (original.id === id) throw new BadRequestException('Chọn một đơn khác làm đơn đúng.');
       if (original.status === 'cancelled') throw new BadRequestException('Đơn đúng đã bị hủy — chọn đơn khác.');
+      if (['pending', 'paid'].includes(original.status)) throw new BadRequestException('Đơn đúng phải là đơn đã làm hoặc đã giao — đơn chưa làm thì hủy đơn đó.');
       if (phoneKey(original.customerPhone) !== phoneKey(o.customerPhone)) throw new BadRequestException('Hai đơn phải cùng số điện thoại khách.');
 
       // Chỉ một lần hủy thắng khi hai máy bấm cùng lúc (không hoàn Kho hai lần)
@@ -33,6 +35,7 @@ export class OrderDuplicateService {
       if (!count) throw new BadRequestException('Đơn vừa được đổi ở nơi khác — tải lại rồi thử lại.');
       await tx.payment.updateMany({ where: { orderId: id }, data: { status: 'failed', note: PAYMENT_NOTE } });
       const restored = await restoreOrder(tx, o.code, by);
+      await returnReady(tx, id);
       await this.orders.releaseDiscount(tx, o.discountCode);
       await addEvent(tx, id, { status: 'cancelled', note: `${reason} · không tính tiền, hoàn nguyên liệu đã trừ về Kho`, by });
       return { order: orderDto(await this.orders.load(tx, id)), restored };

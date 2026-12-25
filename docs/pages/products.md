@@ -102,6 +102,15 @@ Giống [đơn nháp](./orders.md#đơn-nháp): form **Thêm sản phẩm** tự
 - **Đổi công thức:** đơn đã bắt đầu làm không đổi, đơn chưa làm dùng công thức mới.
 - **Sản phẩm cũ chưa có công thức:** vẫn bán được nhưng không giữ, không trừ Kho, có nhãn "Chưa có công thức". Sửa sản phẩm để thêm.
 
+## Hàng có sẵn
+
+Số cây đã làm xong còn ở shop (`Product.readyStock`), hiện "Có sẵn N cây" ở danh sách, sửa được ở ô **Có sẵn (cây)** trong drawer.
+
+- **Tăng** khi hủy đơn đã làm xong (nến trưng bày), hoặc khi tạo sản phẩm từ nến hủy đơn (điền sẵn số cây).
+- **Bắt đầu làm** lấy hàng có sẵn trước: phần đó không trừ nguyên liệu, số đã lấy ghi ở `OrderItem.fromStock`. Giá vốn của đơn vẫn tính đủ theo công thức, vì đơn hủy cũ không chịu phần này.
+- Hủy đơn chưa làm, hủy do nhập trùng thì trả lại đúng số đã lấy.
+- Chỉ dùng trong BO, web không hiện. Code: BE `orders/ready-stock.ts`, BO `lib/orders/materials.ts`.
+
 ## Tạo từ nến hủy đơn
 
 Từ trang [Sản phẩm hủy đơn](./cancelled-products.md), drawer mở với tên, slug, giá, mô tả, ảnh, công thức đã điền sẵn và ghi rõ nguồn đơn hủy. Công thức lấy từ nến theo yêu cầu trên đơn (dựng lại thành Hũ / Sáp / Tinh dầu / Nguyên liệu khác); bản ghi cũ chưa có công thức thì admin tự nhập. Mặc định **tắt Đang bán** (chỉ có vài cây còn lại), xem lại rồi mới bật. Tạo thành công thì bản ghi hủy đơn đổi nhãn. Đóng drawer thì không đổi gì.

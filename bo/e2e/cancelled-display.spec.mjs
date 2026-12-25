@@ -47,12 +47,12 @@ test("E2E 17 — Đơn toàn nến có sẵn hủy lúc Đang làm: đã trừ K
   await btn("Bắt đầu làm");
   await btn("Hủy đơn");
   const opts = (await text(`${M} .ant-radio-wrapper`)).join(" | ");
-  ok("B1 Không nhắc Sản phẩm hủy đơn", opts.includes("Đã làm, không hoàn nguyên liệu") && !opts.includes("Sản phẩm hủy đơn"), opts);
+  ok("B1 Không nhắc Sản phẩm hủy đơn", opts.includes("Đã làm xong, giữ lại làm hàng có sẵn") && opts.includes("Làm dở hoặc hỏng, không hoàn nguyên liệu") && !opts.includes("Sản phẩm hủy đơn"), opts);
   await fill();
-  await clickText(`${M} .ant-radio-wrapper`, "Đã làm");
+  await clickText(`${M} .ant-radio-wrapper`, "Làm dở");
   await submit();
   ok("B2 Đã làm: không hoàn, không tạo bản ghi", (await order("b")).cancelOutcome === "consumed" && (await wax()) === w0 - 260 && !((await cancelled()) ?? []).some((c) => c.orderId === "b"), String(await wax()));
-  ok("B3 Đơn hiện đúng kết quả", (await ev(`document.querySelector('${D}').innerText`)).includes("Đã làm: không hoàn nguyên liệu"));
+  ok("B3 Đơn hiện đúng kết quả", (await ev(`document.querySelector('${D}').innerText`)).includes("Làm dở / hỏng: không hoàn nguyên liệu"));
 
   await open("c");
   await btn("Hủy đơn");

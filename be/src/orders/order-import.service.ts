@@ -56,11 +56,12 @@ export class OrderImportService {
     let order: { id: string; code: string; status: string };
     try {
       if (item.create) {
-        // BE tự cấp id / mã đơn; khách bị chặn: chủ shop tự nhập file nên vẫn tạo
-        Object.assign(item.create, { id: undefined, allowBlocked: true });
+        // BE tự cấp id / mã đơn; khách bị chặn, thiếu nguyên liệu: chủ shop tự nhập file nên vẫn tạo (thiếu thì dừng trước Bắt đầu làm)
+        Object.assign(item.create, { id: undefined, allowBlocked: true, allowShort: true });
         order = (await this.orders.create(item.create, by)).order;
         action = 'create';
       } else if (item.id) {
+        if (item.edit) item.edit.allowShort = true;
         order = item.edit ? (await this.editor.edit(item.id, item.edit, by)).order : await this.orders.get(item.id);
         if (item.edit) action = 'update';
       } else return { row: item.row, ok: false, action, message: 'Thiếu dữ liệu đơn.' };

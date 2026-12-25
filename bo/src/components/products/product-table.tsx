@@ -1,5 +1,5 @@
 import { CopyOutlined, DeleteOutlined, EditOutlined, EyeInvisibleOutlined, EyeOutlined, StarFilled, StarOutlined } from "@ant-design/icons";
-import { Button, Flex, Popconfirm, Switch, Table, Typography, type TablePaginationConfig, type TableProps } from "antd";
+import { Button, Flex, Popconfirm, Switch, Table, Tag, Typography, type TablePaginationConfig, type TableProps } from "antd";
 import { Tooltip } from "@/components/tooltip";
 import { memo, useState } from "react";
 import { CategoryTag } from "@/components/products/category-tag";
@@ -36,6 +36,11 @@ function ProductTableView({ items, api, onEdit, onCopy, pagination, review }: Pr
             </Typography.Text>
             <ProductBadges product={{ ...p, isFeatured: false }} />
             <RecipeTag product={p} />
+            {!!p.readyStock && (
+              <Tag color="green" style={{ alignSelf: "flex-start" }}>
+                Có sẵn {formatNumber(p.readyStock)} cây
+              </Tag>
+            )}
           </Flex>
         </Flex>
       ),

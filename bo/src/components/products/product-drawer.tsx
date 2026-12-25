@@ -1,4 +1,4 @@
-import { Alert, App, Descriptions, Drawer, Flex, Form, Grid, Input, Typography } from "antd";
+import { Alert, App, Descriptions, Drawer, Flex, Form, Grid, Input, InputNumber, Typography } from "antd";
 import dayjs from "dayjs";
 import { useDeferredValue, useState } from "react";
 import { FormSection, SwitchField } from "@/components/form/form-section";
@@ -174,6 +174,9 @@ export function ProductDrawer({ open, product, prefill, title, source, api, onCr
   );
   const show = (
     <FormSection title="Hiển thị">
+      <Form.Item name="readyStock" label="Có sẵn (cây)" extra="Nến đã làm còn ở shop, vd của đơn hủy. Đơn sau lấy số này trước, không trừ nguyên liệu.">
+        <InputNumber min={0} max={10000} precision={0} style={{ width: 160 }} />
+      </Form.Item>
       <SwitchField name="active" label="Đang bán" description="Tắt để tạm ẩn khỏi web — link cũ sẽ báo không còn bán." />
       <SwitchField name="isNew" label="Nhãn “Mới”" description="Hiện nhãn Mới trên thẻ sản phẩm." />
       <SwitchField name="isFeatured" label="Nổi bật" description="Ưu tiên ở trang chủ và sắp xếp “Nổi bật”." last />

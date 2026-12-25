@@ -1,3 +1,4 @@
+import { roundQty } from "@/lib/units";
 import type { MaterialMap } from "@/lib/inventory/stock";
 import type { Order } from "@/lib/orders/types";
 import type { Product, RecipeLine } from "@/lib/products/types";
@@ -23,6 +24,31 @@ export function linesNeeds(lines: Line[], source: Source) {
 const orderLines = (o: Order): Line[] => [...o.items, ...supplyLines(o.supplies)];
 
 export const orderNeeds = (order: Order, source: Source) => linesNeeds(orderLines(order), source);
+
+// Số cây mỗi dòng lấy được từ hàng có sẵn của sản phẩm (giống be/src/orders/ready-stock.ts)
+export function readyFor(lines: Line[], products: Product[]) {
+  const left = new Map(products.map((p) => [p.id, p.readyStock ?? 0]));
+  return lines.map((l) => {
+    const take = l.productId && !l.recipe ? Math.min(left.get(l.productId) ?? 0, l.quantity ?? 1) : 0;
+    if (take) left.set(l.productId!, left.get(l.productId!)! - take);
+    return take;
+  });
+}
+
+// Các dòng còn phải làm mới, sau khi lấy hàng có sẵn
+export function toMake<T extends Line>(lines: T[], products: Product[]) {
+  const take = readyFor(lines, products);
+  return lines.map((l, i) => ({ ...l, quantity: (l.quantity ?? 1) - take[i] }));
+}
+
+// Nguyên liệu phải trừ Kho khi Bắt đầu làm đơn này
+export const orderStockNeeds = (order: Order, source: Source) => linesNeeds(toMake(orderLines(order), source.products), source);
+
+// Cần mua thêm để làm hết các đơn đã nhận: { nguyên liệu, số thiếu }
+export function purchaseList(orders: Order[], source: Source) {
+  const needs = linesNeeds(toMake(orders.filter((o) => o.status === "paid").flatMap(orderLines), source.products), source);
+  return shortages(needs, source.map).map(({ m, need }) => ({ m, missing: roundQty(need - m.stock) }));
+}
 
 // Đơn Đã thanh toán đang giữ nguyên liệu: chưa trừ Kho nhưng đơn khác không được dùng. Bắt đầu làm hoặc hủy thì tự nhả
 export function heldNeeds(orders: Order[], source: Source) {

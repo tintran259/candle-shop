@@ -27,6 +27,7 @@ export const itemDto = (orderId: string, i: OrderItem) => ({
   custom: opt(i.custom),
   craft: opt(i.craft),
   recipe: opt(i.recipe as { materialId: string; quantity: number }[] | null),
+  ...(i.fromStock && { fromStock: i.fromStock }),
 });
 
 export function orderDto(o: OrderRow) {

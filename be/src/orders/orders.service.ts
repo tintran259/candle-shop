@@ -121,7 +121,7 @@ export class OrdersService {
       const profile = await this.profile(tx, dto.customer.phone);
       if (profile?.blocked && !dto.allowBlocked)
         throw new ConflictException({ message: `${profile.name} đang bị chặn đặt hàng${profile.blockReason ? `: ${profile.blockReason}` : ''}.`, customerId: profile.id, blocked: true });
-      await assertAvailable(tx, [...dto.lines.map((l) => ({ productId: l.productId, recipe: l.recipe, quantity: l.quantity })), ...supplyNeeds(dto.supplies)]);
+      if (!dto.allowShort) await assertAvailable(tx, [...dto.lines.map((l) => ({ productId: l.productId, recipe: l.recipe, quantity: l.quantity })), ...supplyNeeds(dto.supplies)]);
       const supplies = await cleanSupplies(tx, dto.supplies);
       const d = await this.discount(tx, { code: dto.discountCode, lines: dto.lines, shippingFee, phone: dto.customer.phone });
       const id = dto.id ?? `ord-${stamp()}`;

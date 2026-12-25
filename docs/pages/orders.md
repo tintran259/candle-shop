@@ -58,7 +58,7 @@ Drawer 2 cột trên màn rộng: form bên trái, tóm tắt dính bên phải.
 | Khối | Trường | Quy tắc |
 |---|---|---|
 | Khách hàng | Hồ sơ có sẵn, tên, SĐT, email, kênh đặt, địa chỉ ([ô địa chỉ](./address.md): tự nhận tỉnh / phường, địa chỉ mới / cũ); nút [Dán & nhập tự động](./address.md#dán--nhập-tự-động) điền tên, SĐT, email, kênh đặt, địa chỉ từ tin nhắn của khách | SĐT trùng hồ sơ thì tự nhận ra khách. Khách bị chặn thì hỏi lại trước khi tạo |
-| Sản phẩm | Nến có sẵn, Nến theo yêu cầu, số lượng | Sản phẩm đang ẩn vẫn chọn được, có nhãn "Đang ẩn". Thiếu nguyên liệu cho cả đơn thì chặn, tính trên số dùng được |
+| Sản phẩm | Nến có sẵn, Nến theo yêu cầu, số lượng | Sản phẩm đang ẩn vẫn chọn được, có nhãn "Đang ẩn". Thiếu nguyên liệu cho cả đơn thì hỏi lại, vẫn nhận được ([Thiếu nguyên liệu](#thiếu-nguyên-liệu)) |
 | Giao hàng | Phương thức, phí vận chuyển (khách trả), đơn vị vận chuyển, ngày xưởng làm xong | Phí tự điền theo phương thức, sửa được cho đơn này. Đơn vị vận chuyển chọn từ [Cài đặt](./settings.md#đơn-vị-vận-chuyển), lúc giao chọn sẵn đơn vị này. Mặc định xong sau 3 ngày |
 | Thanh toán | Mã giảm giá, hình thức **Cọc / Trả đủ / Trả sau**, ô **% cọc** (khi Cọc), kênh thanh toán (Trả sau: "Khách trả bằng"), **Đã nhận tiền** (Trả sau: **Xác nhận đơn luôn**), mã giao dịch (không có khi Trả sau) | % cọc điền sẵn theo Cài đặt, sửa được cho đơn này (khác Cài đặt thì ghi "Cài đặt: 50%"). Tóm tắt đơn: Cọc → "Cọc 30% tiền hàng khi đặt" + "Thu nốt khi giao"; Trả sau → "Thu khi nhận hàng" toàn bộ. Áp mã thì dưới ô hiện số tiền giảm và luật thật của mã (vd "TET2027 −80%, tối đa 300.000 ₫, chỉ nến có sẵn"), không lấy mô tả tự gõ |
 | Ghi chú | Ghi chú của khách, ghi chú nội bộ | |
@@ -100,7 +100,7 @@ Thay popup Tự phối nến (bỏ trang Thủ công 22/12/2026). Nút **Nến t
 - **Tính tiền khách** (bật): ô **Giá 1 cái** điền sẵn **Giá bán** của nguyên liệu ở Kho (mục Bán kèm đơn); chưa đặt Giá bán thì gợi ý giá nhập × hệ số gợi ý giá (Cài đặt), làm tròn lên nghìn — không dùng giá nhập. Sửa được; giá × số lượng cộng vào **tạm tính** (cọc tính trên cả phần này; mã giảm giá vẫn chỉ xét các dòng nến). Vd 3 hũ 240.000 ₫ + hũ trứng 30.000 ₫ tính khách → đơn 270.000 ₫.
 - **Tặng** (tắt): tổng đơn không đổi, shop chịu giá nhập.
 - Dù tính khách hay tặng, giá nhập × số lượng luôn cộng vào **giá vốn** của đơn → Lãi gộp ở chi tiết đơn, Lãi trên Dashboard và cảnh báo lãi thấp / lỗ khi tạo đơn đều tính cả vật dụng. Tóm tắt đơn liệt kê từng vật dụng (giá hoặc "Tặng") và dòng "Vật dụng tặng: shop chịu X". Giá gợi ý của sản phẩm / nến theo yêu cầu vẫn tính cho 1 cây, không cộng vật dụng.
-- **Kho:** như nguyên liệu của nến — đơn Đã thanh toán giữ, Bắt đầu làm trừ (phiếu "Theo đơn hàng"), hủy chưa làm thì hoàn. Thiếu thì chặn tạo đơn như nến.
+- **Kho:** như nguyên liệu của nến — đơn Đã thanh toán giữ, Bắt đầu làm trừ (phiếu "Theo đơn hàng"), hủy chưa làm thì hoàn. Thiếu thì hỏi lại như nến.
 - Đổi được cùng sản phẩm (trước khi Bắt đầu làm), lịch sử ghi "Vật dụng kèm đơn: …". Sau đó khối chỉ đọc.
 - Đơn lưu `supplies` (`{ materialId, name, quantity, price? }[]`, tên chụp lúc tạo; `price` có = tính tiền khách, giá 1 đơn vị). Chi tiết đơn hiện dòng **Vật dụng kèm đơn** dưới sản phẩm.
 
@@ -111,6 +111,13 @@ Thay popup Tự phối nến (bỏ trang Thủ công 22/12/2026). Nút **Nến t
 - **Sửa đơn** (nút Lưu thay đổi) cũng vậy: chờ BE nhận rồi mới báo đã lưu và đóng form; lỗi thì báo "Chưa lưu được thay đổi: …", giữ nguyên phần vừa sửa.
 - Bấm nhiều lần chỉ gửi một lần. Đang gửi thì chưa đóng form được.
 - Mất mạng: form vẫn chờ, tự gửi lại khi có mạng (cùng `Idempotency-Key`, không ghi trùng).
+
+### Thiếu nguyên liệu
+
+- **Tạo / sửa đơn:** Kho không đủ (sau khi trừ phần đang giữ, dùng hàng có sẵn) thì cảnh báo và hỏi "Cần mua thêm …" → **Vẫn nhận đơn** / **Lưu nháp, sang Kho** (đơn đang nhập thành [đơn nháp](#đơn-nháp), chưa tạo; nhập kho xong bấm Tiếp tục đơn nháp) / **Xem lại**. Không chặn. Sửa đơn chỉ có **Vẫn lưu** / **Xem lại**. Nhập Excel không hỏi.
+- **Trang Kho** có thẻ **Cần mua cho đơn đã nhận**: tổng phần thiếu để làm hết các đơn đã xác nhận mà chưa làm; hết thiếu thì tự ẩn.
+- **Bắt đầu làm:** còn thiếu thì báo từng nguyên liệu thiếu bao nhiêu (cần, còn) kèm nút **Sang Kho nhập hàng**; không nhập ngay trong đơn. Đơn giữ nguyên trạng thái, có nhãn **Thiếu hàng**; nhập đủ rồi bấm lại Bắt đầu làm. Số còn đã trừ phần giữ cho các đơn xác nhận trước. BE vẫn kiểm lại, thiếu là chặn.
+- Code: `hooks/use-start-order.ts`, `components/orders/short-list.tsx`, `order-form/use-submit.tsx`, `components/inventory/purchase-panel.tsx`; BE nhận `allowShort`.
 
 ### Đơn nháp
 
@@ -274,14 +281,14 @@ Chế độ BE: một lệnh `POST /api/admin/orders/import` ([API](../api.md#nh
 
 ## Hủy đơn
 
-Luôn phải nhập lý do, hủy xong thì trả lại lượt mã giảm giá. Đơn Đang làm có nến thủ công hoặc đã trừ Kho phải trả lời đã làm hay chưa. Đơn đã thu tiền phải chọn lỗi do khách hay do shop; ô **Số tiền hoàn cho khách** tự điền gợi ý (lỗi shop hoàn hết, lỗi khách giữ cọc) và sửa được, 0 = không hoàn. Đơn đã hủy chưa ghi hoàn có nút **Đổi số tiền hoàn** ở khối Thanh toán (`components/orders/refund-due-modal.tsx`). Chi tiết ở [Workflow mục 4](../workflow.md#4-hủy-đơn) và [mục 5](../workflow.md#5-hoàn-tiền).
+Luôn phải nhập lý do, hủy xong thì trả lại lượt mã giảm giá. Đơn Đang làm có nến thủ công hoặc đã trừ Kho phải trả lời: chưa làm (hoàn nguyên liệu), đã làm xong (giữ lại bán), hoặc làm dở / hỏng (chỉ đơn toàn nến trưng bày, không hoàn). Đơn Chờ giao, hoặc hoàn về còn tốt, tự tính là đã làm xong. Nến giữ lại: nến theo yêu cầu sang [Sản phẩm hủy đơn](./cancelled-products.md), nến trưng bày cộng vào [Hàng có sẵn](./products.md#hàng-có-sẵn). Đơn đã thu tiền phải chọn lỗi do khách hay do shop; ô **Số tiền hoàn cho khách** tự điền gợi ý (lỗi shop hoàn hết, lỗi khách giữ cọc) và sửa được, 0 = không hoàn. Đơn đã hủy chưa ghi hoàn có nút **Đổi số tiền hoàn** ở khối Thanh toán (`components/orders/refund-due-modal.tsx`). Chi tiết ở [Workflow mục 4](../workflow.md#4-hủy-đơn) và [mục 5](../workflow.md#5-hoàn-tiền).
 
 ## Đơn nhập trùng
 
 Không có xóa đơn (mất khoản thu, phiếu kho, lịch sử). Đơn ghi trùng xử lý như sau:
 
 - **Lúc tạo đơn:** cùng số điện thoại vừa có đơn **giống hệt sản phẩm và số lượng** trong 24 giờ (không kể đơn hủy, đơn gửi bù; không kể giá) thì hỏi "Có thể trùng với đơn …" → **Xem lại** / **Vẫn tạo đơn**. Chỉ hỏi, không chặn. Nhập Excel không hỏi.
-- **Đã Hoàn tất cả hai đơn** mà thực tế chỉ làm và giao một lần: mở đơn thừa, bấm **Hủy do nhập trùng**, chọn đơn đúng (cùng khách, đơn giống sản phẩm được chọn sẵn; khác sản phẩm thì cảnh báo). Đơn thừa:
+- **Đã Hoàn tất cả hai đơn** mà thực tế chỉ làm và giao một lần: mở đơn thừa, bấm **Hủy do nhập trùng**, chọn đơn đúng (cùng khách, đã làm hoặc đã giao — đơn chưa làm thì hủy chính đơn đó; đơn giống sản phẩm được chọn sẵn; khác sản phẩm thì cảnh báo). Đơn thừa:
   - thành **Đã hủy**, lý do "Nhập trùng với đơn …"; không khôi phục lại được;
   - mọi khoản thu chuyển Thất bại (không tính), bỏ phí trả vận chuyển → không vào doanh thu, lãi, số đơn, số đã bán; số liệu của ngày đã hoàn tất cũng giảm theo;
   - hoàn về Kho đúng lượng đã trừ theo phiếu của đơn, trả lại lượt mã giảm giá.
@@ -310,7 +317,7 @@ Xem [Workflow mục 7](../workflow.md#7-khiếu-nại-sau-khi-giao).
 
 | Trường | Ý nghĩa |
 |---|---|
-| `cancelOutcome` | `returned`: chưa làm, hoàn Kho. `stocked`: đã làm, vào Sản phẩm hủy đơn. `consumed`: đã làm, đơn toàn nến có sẵn |
+| `cancelOutcome` | `returned`: chưa làm, hoàn Kho. `stocked`: đã làm xong, giữ lại bán (Sản phẩm hủy đơn / Hàng có sẵn). `consumed`: làm dở / hỏng, đơn toàn nến có sẵn |
 | `cancelFault` | `customer` hoặc `shop` |
 | `refundDue` | Số phải hoàn lúc hủy |
 | `refund` | `amount`, `images`, `note`, `at`, `by` |
@@ -350,6 +357,7 @@ Cách chạy và độ phủ chung ở [testing.md](../testing.md).
 
 - `order-changes`: sửa đơn Đã thanh toán bớt hàng rồi ghi nhận hoàn phần dư, sửa đơn đã Bắt đầu làm (khóa sản phẩm), không đổi gì thì không ghi lịch sử, đơn Hoàn tất không có nút Sửa đơn, khiếu nại gửi bù (đơn 0 ₫, link hai chiều, nhãn trên bảng), khiếu nại hoàn một phần (bắt buộc chứng từ).
 - `workshop-cost`: ngày làm xong gợi ý theo công suất, cảnh báo vượt và nút dùng ngày còn chỗ, đổi ngày sang ngày đầy, giá vốn ước tính rồi chốt khi Bắt đầu làm.
+- `logic/ready-stock`, `e2e-be/short-stock`, `be/test/ready-stock`: nhận đơn khi thiếu, giữ nháp sang Kho, danh sách cần mua, báo thiếu lúc Bắt đầu làm, lấy và trả hàng có sẵn.
 - `logic/duplicates`, `order-changes`, `e2e-be/order-duplicate`, `be/test/order-duplicate`: cảnh báo đơn giống trong 24 giờ, hủy do nhập trùng (tiền, Kho, lượt mã, các trường hợp chặn).
 - `logic/order-changes`: quy tắc sửa đơn, tính lại tiền, thu dư, mã giảm giá, đơn gửi bù, ghi khiếu nại, khoản hoàn một phần.
 - `payment-plans`: % cọc điền sẵn theo Cài đặt, sửa 30% thì tiền cọc và đơn lưu đúng; Trả sau không thu lúc đặt, Chờ xác nhận → Xác nhận đơn → Đã xác nhận, danh sách ghi Trả khi nhận hàng.

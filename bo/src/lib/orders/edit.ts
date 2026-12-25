@@ -12,6 +12,8 @@ export const itemsEditable = (s: OrderStatus) => s === "pending" || s === "paid"
 export const orderEditable = (s: OrderStatus) => s !== "completed" && s !== "cancelled";
 
 export type EditOrderInput = {
+  // Đã xác nhận "Vẫn nhận đơn" dù Kho thiếu nguyên liệu
+  allowShort?: boolean;
   customer: Order["customer"];
   shippingAddress: string;
   shippingArea?: AddressArea;

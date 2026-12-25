@@ -30,6 +30,8 @@ export class ProductDto {
   @IsOptional() @IsInt() @Min(1) @Max(100000) weight?: number;
   // Công thức 1 cây (BO dựng từ khung Công thức: hũ, sáp, tinh dầu, nguyên liệu khác): trừ Kho khi Bắt đầu làm
   @IsOptional() @ValidateNested({ each: true }) @Type(() => RecipeLineDto) recipe?: RecipeLineDto[];
+  // Cây đã làm sẵn còn ở shop. Bỏ trống thì giữ số đang có
+  @IsOptional() @IsInt() @Min(0) @Max(10000) readyStock?: number;
   // Lựa chọn Thủ công cũ ({ selection, extras }) — BO không gửi nữa (bỏ Thủ công 22/12/2026), nhận để không lỗi bản BO cũ
   @IsOptional() @IsObject() build?: Record<string, unknown>;
   @IsIn(STATUS) status: (typeof STATUS)[number];

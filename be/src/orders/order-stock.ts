@@ -4,6 +4,7 @@ import { ConflictException } from '@nestjs/common';
 import type { Material, Prisma } from '../generated/prisma/client.js';
 import { movementId } from '../materials/materials.map.js';
 import { roundQty } from '../common/costs.js';
+import { readyFor, toMake } from './ready-stock.js';
 import { suppliesFromDb, supplyNeeds } from './supplies.js';
 
 type Tx = Prisma.TransactionClient;
@@ -59,30 +60,42 @@ const shortages = (needs: Map<string, number>, materials: Material[], held?: Map
 const shortText = (list: Shortage[], materials: Material[]) =>
   list.map((s) => `${s.name} (cần ${num(s.need)} ${UNIT[materials.find((m) => m.id === s.materialId)!.unit]}, còn ${num(s.available)})`).join(', ');
 
-// Tạo / sửa đơn: đủ nguyên liệu trên phần còn dùng được (tồn − đang giữ)
+// Tạo / sửa đơn: thiếu nguyên liệu (tồn − đang giữ, sau khi dùng cây có sẵn) thì báo 409 kèm shortages.
+// BO hỏi "Vẫn nhận đơn" rồi gửi lại allowShort — Bắt đầu làm vẫn phải đủ
 export async function assertAvailable(tx: Tx, lines: NeedLine[], excludeId?: string) {
-  const { needs, materials } = await linesNeeds(tx, lines);
+  const { needs, materials } = await linesNeeds(tx, await toMake(tx, lines));
   if (!needs.size) return;
   const short = shortages(needs, materials, await heldNeeds(tx, excludeId));
-  if (short.length) throw new ConflictException({ message: `Kho không đủ ${shortText(short, materials)} — giảm số lượng hoặc đổi cấu hình.`, shortages: short });
+  if (short.length) throw new ConflictException({ message: `Kho không đủ ${shortText(short, materials)} — mua thêm rồi làm, hoặc giảm số lượng.`, shortages: short });
 }
 
 // Bắt đầu làm: đủ tồn (không kể phần giữ cho đơn xác nhận trước) thì trừ, mỗi nguyên liệu một phiếu. Trả giá vốn nguyên liệu chốt theo giá nhập lúc này
 export async function consumeOrder(tx: Tx, order: { id: string; code: string }, by: string) {
-  const items = await tx.orderItem.findMany({ where: { orderId: order.id }, select: { productId: true, recipe: true, quantity: true } });
+  const items = await tx.orderItem.findMany({ where: { orderId: order.id }, orderBy: { sortOrder: 'asc' }, select: { id: true, productId: true, custom: true, recipe: true, quantity: true } });
   const row = await tx.order.findUnique({ where: { id: order.id }, select: { supplies: true } });
-  const { needs, materials } = await linesNeeds(tx, [...items, ...supplyNeeds(suppliesFromDb(row?.supplies))]);
+  const supplies = supplyNeeds(suppliesFromDb(row?.supplies));
+  // Cây có sẵn lấy trước: không trừ nguyên liệu, nhưng giá vốn vẫn tính đủ (đơn hủy cũ không chịu phần này)
+  const ready = await readyFor(tx, items);
+  const { needs, materials } = await linesNeeds(tx, [...ready.map(({ line, take }) => ({ ...line, quantity: line.quantity - take })), ...supplies]);
+  const full = await linesNeeds(tx, [...items, ...supplies]);
   const short = needs.size ? shortages(needs, materials, await heldBefore(tx, order.id)) : [];
   if (short.length) throw new ConflictException({ message: `Kho không đủ để bắt đầu làm: ${shortText(short, materials)} (đã trừ phần giữ cho đơn xác nhận trước).`, shortages: short });
+  for (const { line, take } of ready.filter((r) => r.take)) {
+    // Hai đơn cùng lấy một lúc: chỉ một đơn được
+    const { count } = await tx.product.updateMany({ where: { id: line.productId!, readyStock: { gte: take } }, data: { readyStock: { decrement: take } } });
+    if (!count) throw new ConflictException('Số nến có sẵn vừa đổi ở nơi khác — bấm lại.');
+    await tx.orderItem.update({ where: { id: line.id }, data: { fromStock: take } });
+  }
   const at = new Date();
   for (const m of materials) {
-    const need = needs.get(m.id)!;
+    const need = needs.get(m.id) ?? 0;
+    if (!need) continue;
     await tx.stockMovement.create({
       data: { id: movementId(), materialId: m.id, type: 'order', change: -need, after: roundQty(m.stock - need), note: `Đơn ${order.code}`, orderCode: order.code, by, at },
     });
     await tx.material.update({ where: { id: m.id }, data: { stock: roundQty(m.stock - need) } });
   }
-  return Math.round(materials.reduce((s, m) => s + needs.get(m.id)! * (m.unitCost ?? 0), 0));
+  return Math.round(full.materials.reduce((s, m) => s + full.needs.get(m.id)! * (m.unitCost ?? 0), 0));
 }
 
 // Hủy đơn chưa làm: hoàn đúng lượng đã ghi trong phiếu của đơn, không tính lại từ công thức. Trả số nguyên liệu được hoàn

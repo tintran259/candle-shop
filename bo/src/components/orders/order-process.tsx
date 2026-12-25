@@ -2,21 +2,17 @@ import { ArrowRightOutlined, CloseCircleOutlined, CopyOutlined, EditOutlined, In
 import { Alert, App, Button, Divider, Flex, Grid, Steps, Tag, Typography } from "antd";
 import dayjs from "dayjs";
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { DuplicateModal } from "@/components/orders/duplicate-modal";
 import { ComplaintModal } from "@/components/orders/order-complaint";
 import { DeliveryFailModal, ReceiveBackModal, ResendModal, ShipModal } from "@/components/orders/order-delivery";
 import { ShortList } from "@/components/orders/short-list";
-import { consumeOrder } from "@/hooks/use-inventory";
-import { REMOTE } from "@/lib/data-mode";
 import type { OrdersApi } from "@/hooks/use-orders";
 import { useSettings } from "@/hooks/use-settings";
-import { useStockHold } from "@/hooks/use-stock-hold";
+import { useStartOrder } from "@/hooks/use-start-order";
 import { formatMoney } from "@/lib/format";
-import { needsCost } from "@/lib/costs";
 import { canCancelDuplicate } from "@/lib/orders/duplicates";
 import { orderEditable } from "@/lib/orders/edit";
-import { availableMap, heldBefore, orderNeeds, shortages } from "@/lib/orders/materials";
 import { cancelOutcomeLabels, canCancel, deadline, isDeliveryIssue, nextActionOf, nextStatus, remaining, returnConditionLabels, statusMeta, statusOf, stepLabels } from "@/lib/orders/labels";
 import { orderFlow, type Order } from "@/lib/orders/types";
 import { radius } from "@/theme";
@@ -31,10 +27,11 @@ const shortSteps: Partial<Record<(typeof orderFlow)[number], string>> = { paid: 
 
 export function OrderProcess({ order, api, onCancel, onEdit }: Props) {
   const { message, modal } = App.useApp();
+  const navigate = useNavigate();
   // Điện thoại: 6 bước nằm ngang gọn (chỉ ngày), nút xếp lưới — styles/order-process.css
   const mobile = Grid.useBreakpoint().sm === false;
   const { settings } = useSettings();
-  const { orders, map, available, source } = useStockHold();
+  const { lacking, unheld, start } = useStartOrder(order);
   const [dialog, setDialog] = useState<"fail" | "back" | "resend" | "complaint" | "ship" | "duplicate" | null>(null);
   const meta = statusOf(order.status, order);
   const to = nextStatus(order.status);
@@ -43,8 +40,6 @@ export function OrderProcess({ order, api, onCancel, onEdit }: Props) {
   const left = remaining(order);
   const issue = isDeliveryIssue(order.status);
   const current = orderFlow.indexOf(issue ? "shipping" : (order.status as (typeof orderFlow)[number]));
-  // Đơn đã xác nhận mà không đủ nguyên liệu để làm (tính cả phần giữ cho đơn xác nhận trước)
-  const lacking = order.status === "paid" ? shortages(orderNeeds(order, source), availableMap(map, heldBefore(order, orders, source))) : [];
   // extra: trường ghi kèm khi chuyển bước, vd giá vốn chốt lúc Bắt đầu làm
   const proceed = (extra?: Partial<Order>) => {
     api.advance(order.id, extra);
@@ -53,26 +48,28 @@ export function OrderProcess({ order, api, onCancel, onEdit }: Props) {
 
   const goNext = () => {
     if (!to) return;
-    const needs = orderNeeds(order, source);
     if (to === "paid") {
       // Tiền đã về thì vẫn cho xác nhận, nhưng báo trước đơn này không giữ đủ nguyên liệu
-      const short = shortages(needs, available);
-      if (short.length)
+      if (unheld.length)
         return modal.confirm({
           title: "Không đủ nguyên liệu để giữ cho đơn này",
-          content: <ShortList items={short} />,
+          content: <ShortList items={unheld} />,
           okText: "Vẫn xác nhận",
           cancelText: "Quay lại",
           onOk: () => proceed(),
         });
     }
     if (to === "producing") {
+      // Thiếu nguyên liệu: chỉ báo thiếu gì rồi dẫn sang Kho, đơn giữ nguyên trạng thái. Nhập đủ thì bấm lại
       if (lacking.length)
-        return modal.warning({ title: "Kho không đủ để bắt đầu làm", content: <ShortList items={lacking} note="Số còn đã trừ phần giữ cho các đơn xác nhận trước." />, okText: "Đã hiểu" });
-      // Chế độ BE: BE trừ Kho và chốt giá vốn khi chuyển bước
-      if (!REMOTE) consumeOrder(order.code, needs);
-      // Chốt giá vốn theo giá nhập lúc trừ Kho
-      return proceed({ materialCost: needsCost(needs, map).cost });
+        return modal.confirm({
+          title: "Chưa đủ nguyên liệu để bắt đầu làm",
+          content: <ShortList items={lacking} note="Nhập thêm ở trang Kho rồi bấm lại Bắt đầu làm." />,
+          okText: "Sang Kho nhập hàng",
+          cancelText: "Để sau",
+          onOk: () => void navigate("/inventory"),
+        });
+      return start(proceed);
     }
     // Giao cho vận chuyển: chọn đơn vị và nhập mã vận đơn
     if (to === "shipping") return setDialog("ship");
@@ -224,7 +221,15 @@ export function OrderProcess({ order, api, onCancel, onEdit }: Props) {
           description={
             <>
               {order.cancelReason}
-              {order.cancelOutcome && <div>{order.cancelOutcome === "stocked" ? <Link to="/cancelled-products">{cancelOutcomeLabels.stocked}</Link> : cancelOutcomeLabels.returned}</div>}
+              {order.cancelOutcome && (
+                <div>
+                  {order.cancelOutcome === "stocked" && order.items.some((i) => i.custom) ? (
+                    <Link to="/cancelled-products">{cancelOutcomeLabels.stocked}</Link>
+                  ) : (
+                    cancelOutcomeLabels[order.cancelOutcome]
+                  )}
+                </div>
+              )}
             </>
           }
         />

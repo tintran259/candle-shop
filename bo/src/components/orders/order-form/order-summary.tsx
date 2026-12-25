@@ -139,10 +139,10 @@ export function OrderSummary({ lines, totals, discount, order, lockItems, paid, 
       )}
       {shortage.length > 0 && (
         <Alert
-          type="error"
+          type="warning"
           showIcon
           style={{ marginTop: 12 }}
-          title="Kho không đủ nguyên liệu"
+          title="Kho không đủ nguyên liệu — vẫn nhận được, cần mua thêm"
           description={
             <ul style={{ margin: 0, paddingLeft: 16 }}>
               {shortage.map(({ m, need }) => (

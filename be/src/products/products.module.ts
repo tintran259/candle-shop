@@ -36,6 +36,7 @@ const toDto = (p: Row, sold = 0) => ({
   rating: p.rating,
   reviewCount: p.reviewCount,
   sold,
+  readyStock: p.readyStock,
   createdAt: p.createdAt.toISOString(),
   updatedAt: p.updatedAt.toISOString(),
 });
@@ -113,6 +114,7 @@ export class ProductsService {
       status: dto.status,
       isNew: dto.isNew,
       isFeatured: dto.isFeatured,
+      readyStock: dto.readyStock,
     };
   }
 

@@ -61,6 +61,7 @@ Bộ nhỏ ở `bo/e2e-be/`, chạy BO **chế độ API** với BE thật — b
 | `slow-server.spec.ts` | Request quá 5 giây (giả lập BE đang khởi động) → hiện "Máy chủ đang khởi động…", trả lời xong thì ẩn |
 | `inventory.spec.ts` | Kho › Thêm thành phẩm Sản xuất kèm mẻ đầu (hai lệnh: tạo tồn 0 → sản xuất), BE sản xuất chậm 4 giây: trong lúc chờ khối Cần nhập thêm không nháy nguyên liệu vừa tạo là "Hết hàng"; BE xong thì tồn 10 |
 | `requests.spec.ts` | BO không tải mọi đơn (chỉ `?scope=active`); mở Đơn hàng / Khách hàng / Phiếu kho / Tổng quan mỗi trang gọi danh sách một lần, không có lượt GET trùng; đổi tab trạng thái gọi đúng một lần, có vòng quay đang tải |
+| `short-stock.spec.ts` | Thiếu sáp: vẫn nhận đơn, Bắt đầu làm báo thiếu và dẫn sang Kho (có thẻ Cần mua), nhập xong bấm lại thì Đang làm, tồn đúng; Lưu nháp, sang Kho: chưa tạo đơn, mở lại nháp tạo được |
 | `customers.spec.ts` | Khách hàng lọc ở BE: chỉ nhận một trang, tìm không dấu khi ngừng gõ |
 
 ## Cấu trúc

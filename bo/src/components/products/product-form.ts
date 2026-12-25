@@ -18,6 +18,7 @@ export type ProductFormValues = {
   burnTime?: number | null;
   dimensions?: string;
   weight?: number | null;
+  readyStock?: number | null;
   // Công thức 1 cây (hũ, sáp, tinh dầu, nguyên liệu khác) — công thức trừ Kho suy ra từ đây
   formula: Formula;
   active: boolean;
@@ -46,6 +47,7 @@ export function toFormValues(p: Product | undefined, map: MaterialMap): ProductF
     burnTime: p?.burnTime ?? null,
     dimensions: p?.dimensions,
     weight: p?.weight ?? null,
+    readyStock: p?.readyStock ?? 0,
     formula: formulaOf(p?.recipe, map),
     active: (p?.status ?? "active") === "active",
     isNew: p?.isNew ?? true,
@@ -65,7 +67,7 @@ function freeSlug(name: string, products: Product[]) {
 // Nhân bản: chép mọi thông tin + công thức, tên thêm "(bản sao)", tạm ẩn và bỏ Nổi bật để sửa xong mới bán
 export function copyProduct(p: Product, products: Product[], map: MaterialMap): ProductFormValues {
   const name = `${p.name} (bản sao)`;
-  return { ...toFormValues(p, map), name, slug: freeSlug(name, products), active: false, isFeatured: false };
+  return { ...toFormValues(p, map), name, slug: freeSlug(name, products), active: false, isFeatured: false, readyStock: 0 };
 }
 
 // Điền sẵn form từ nến hủy đơn; slug tự tránh slug đã dùng, công thức lấy từ công thức của nến trên đơn
@@ -78,6 +80,8 @@ export function fromCancelled(item: CancelledProduct, products: Product[], recip
     price: item.price,
     images: item.images,
     formula: formulaOf(recipe, map),
+    // Các cây của đơn hủy là hàng có sẵn: bán hết mới trừ nguyên liệu
+    readyStock: item.quantity,
     // Chỉ có vài cây còn lại: để Tạm ẩn, xem lại rồi mới bật bán
     active: false,
   };
@@ -117,6 +121,7 @@ export function fromFormValues(v: ProductFormValues, previous: Product | undefin
     rating: previous?.rating ?? 0,
     reviewCount: previous?.reviewCount ?? 0,
     sold: previous?.sold ?? 0,
+    readyStock: Math.max(0, Math.round(v.readyStock ?? 0)),
     createdAt: previous?.createdAt ?? new Date().toISOString().slice(0, 10),
     updatedAt: previous?.updatedAt ?? new Date().toISOString().slice(0, 10),
   };

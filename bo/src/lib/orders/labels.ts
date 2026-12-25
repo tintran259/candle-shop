@@ -56,8 +56,8 @@ export const returnConditionLabels: Record<ReturnCondition, string> = { good: "N
 
 export const cancelOutcomeLabels: Record<CancelOutcome, string> = {
   returned: "Chưa làm: hoàn nguyên liệu đã trừ về Kho",
-  stocked: "Đã làm: chuyển sang Sản phẩm hủy đơn",
-  consumed: "Đã làm: không hoàn nguyên liệu",
+  stocked: "Đã làm: giữ lại nến để bán",
+  consumed: "Làm dở / hỏng: không hoàn nguyên liệu",
 };
 
 export const providerLabels: Record<PaymentProvider, string> = { vnpay: "VNPay", momo: "MoMo", cod: "Tiền mặt / chuyển khoản" };

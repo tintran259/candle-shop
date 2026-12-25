@@ -139,6 +139,8 @@ model Product {
   rating      Float               @default(0)
   reviewCount Int                 @default(0)
   sold        Int                 @default(0)
+  // Cây đã làm sẵn, còn ở shop (nến của đơn hủy): Bắt đầu làm lấy số này trước, không trừ nguyên liệu
+  readyStock  Int                 @default(0)
   // Công thức 1 cây: trừ Kho khi Bắt đầu làm
   recipe      ProductRecipeLine[]
   createdAt   DateTime            @default(now())
@@ -464,6 +466,8 @@ model OrderItem {
   craft     Json?
   // Công thức 1 hũ chụp lúc tạo đơn: [{ materialId, quantity }]
   recipe    Json?
+  // Số cây lấy từ hàng có sẵn lúc Bắt đầu làm (Product.readyStock)
+  fromStock Int     @default(0)
 }
 
 model Payment {

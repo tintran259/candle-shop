@@ -18,7 +18,7 @@ const channelOf = (o: Order): OrderChannel => {
 
 // Đơn BO vừa dựng (buildOrder) → POST /admin/orders. Khách bị chặn đã được admin xác nhận "Vẫn tạo đơn" trước đó
 // Thân POST /admin/orders (cũng dùng cho nhập Excel)
-export const createBody = (o: Order) => ({
+export const createBody = (o: Order, allowShort?: boolean) => ({
   id: o.id,
   customer: o.customer,
   shippingAddress: o.shippingAddress,
@@ -39,9 +39,10 @@ export const createBody = (o: Order) => ({
   note: o.note,
   internalNote: o.internalNote,
   allowBlocked: true,
+  allowShort,
 });
 
-export const createOrder = (o: Order) => api<{ order: Order }>("POST", "/admin/orders", createBody(o));
+export const createOrder = (o: Order, allowShort?: boolean) => api<{ order: Order }>("POST", "/admin/orders", createBody(o, allowShort));
 
 // Thân PUT /admin/orders/:id (cũng dùng cho nhập Excel)
 export const editBody = (input: EditOrderInput) => ({
@@ -70,6 +71,7 @@ export const editBody = (input: EditOrderInput) => ({
   }),
   note: input.note ?? "",
   internalNote: input.internalNote ?? "",
+  allowShort: input.allowShort,
 });
 
 export const editOrder = (id: string, input: EditOrderInput) => api<{ order: Order; changes: string[] }>("PUT", `/admin/orders/${id}`, editBody(input));

@@ -1,12 +1,13 @@
 import type { FormInstance } from "antd";
-import { App } from "antd";
+import { App, Button, Flex } from "antd";
 import dayjs from "dayjs";
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router";
 import { guestProfile, type OrderFormValues } from "@/components/orders/order-form/model";
 import { staffName } from "@/lib/auth";
 import type { CustomersApi } from "@/hooks/use-customers";
 import { releaseDiscount } from "@/hooks/use-discounts";
-import { saveOrderDraft } from "@/hooks/use-order-draft";
+import { flushOrderDraft, saveOrderDraft } from "@/hooks/use-order-draft";
 import type { OrdersApi } from "@/hooks/use-orders";
 import type { Customer } from "@/lib/customers/types";
 import type { Discount } from "@/lib/discounts/types";
@@ -16,6 +17,8 @@ import { buildOrder, type DiscountResult } from "@/lib/orders/create";
 import { recentDuplicate } from "@/lib/orders/duplicates";
 import type { shortages } from "@/lib/orders/materials";
 import type { Order } from "@/lib/orders/types";
+import { formatNumber } from "@/lib/format";
+import { roundQty, unitLabel } from "@/lib/units";
 import { toSupplies } from "@/lib/orders/supplies";
 import type { MaterialMap } from "@/lib/inventory/stock";
 import type { Carrier, ShippingOption } from "@/lib/settings/types";
@@ -46,6 +49,7 @@ type Args = {
 // Tạo đơn mới hoặc lưu sửa đơn sau khi kiểm tra sản phẩm, mã giảm giá, Kho, khách bị chặn
 export function useOrderSubmit(a: Args) {
   const { message, modal } = App.useApp();
+  const navigate = useNavigate();
   const { form, order, lockItems, discount, profile } = a;
   const editing = !!order;
   // Khóa ngay khi bấm (state đổi chậm một nhịp nên bấm đúp vẫn lọt): đang gửi hoặc đã tạo xong thì bỏ qua lần bấm sau. Chỉ mở lại khi tạo lỗi
@@ -75,6 +79,7 @@ export function useOrderSubmit(a: Args) {
   };
 
   // Gửi đơn, chờ BE nhận rồi mới xóa nháp và báo đã tạo
+  const short = a.shortage.length > 0;
   const create = async (values: OrderFormValues) => {
     const draft = buildOrder(
       {
@@ -100,7 +105,7 @@ export function useOrderSubmit(a: Args) {
       },
       a.orders.orders,
     );
-    const created = await a.orders.create(draft);
+    const created = await a.orders.create(draft, short);
     // Khách chưa có hồ sơ (gộp theo SĐT) thì tạo hồ sơ khách vãng lai
     if (!profile && !REMOTE)
       a.customers.add({
@@ -136,6 +141,7 @@ export function useOrderSubmit(a: Args) {
       discount: lockItems ? undefined : discount,
       note: values.note,
       internalNote: values.internalNote,
+      allowShort: short,
     });
     const before = order.discountCode;
     const after = lockItems ? before : discount.discount?.code;
@@ -158,26 +164,42 @@ export function useOrderSubmit(a: Args) {
     const values = { ...all, ...validated, lines: all.lines ?? [], supplies: all.supplies };
     if (!lockItems && !values.lines.length) return message.error("Thêm ít nhất một sản phẩm.");
     if (discount.error) return message.error(`Mã giảm giá: ${discount.error}`);
-    if (a.shortage.length) return message.error(`Kho không đủ ${a.shortage.map(({ m }) => m.name).join(", ")} — giảm số lượng hoặc đổi cấu hình.`);
-    if (editing) return void run(() => saveEdit(values), "Chưa lưu được thay đổi");
-    // Cần xác nhận: khách bị chặn, hoặc vừa có đơn y hệt (chỉ hỏi, không chặn — khách có thể đặt thêm thật)
-    const twin = recentDuplicate(a.previous, values.lines);
+    // Cần xác nhận: Kho thiếu (vẫn nhận, mua thêm rồi mới làm được), khách bị chặn, hoặc vừa có đơn y hệt (khách có thể đặt thêm thật)
+    const twin = !editing && recentDuplicate(a.previous, values.lines);
     const warnings = [
-      profile?.blocked && { title: `${profile.name} đang bị chặn đặt hàng`, content: profile.blockReason ? `Lý do: ${profile.blockReason}` : "Vẫn tạo đơn cho khách này?" },
+      short && {
+        title: "Kho không đủ nguyên liệu",
+        content: `Cần mua thêm ${a.shortage.map(({ m, need }) => `${m.name} ${formatNumber(roundQty(need - m.stock))} ${unitLabel[m.unit]}`).join(", ")}. Đơn vẫn nhận được, có đủ nguyên liệu mới Bắt đầu làm.`,
+      },
+      !editing && profile?.blocked && { title: `${profile.name} đang bị chặn đặt hàng`, content: profile.blockReason ? `Lý do: ${profile.blockReason}` : "Vẫn tạo đơn cho khách này?" },
       twin && {
         title: `Có thể trùng với đơn ${twin.code}`,
         content: `Khách này vừa có đơn giống hệt sản phẩm, đặt lúc ${dayjs(twin.createdAt).format("HH:mm DD/MM")}. Chỉ tạo tiếp nếu khách đặt thêm thật.`,
       },
     ].filter((w) => !!w);
-    if (!warnings.length) return void send(values);
+    const go = () => (editing ? void run(() => saveEdit(values), "Chưa lưu được thay đổi") : void send(values));
+    if (!warnings.length) return go();
     locked.current = true;
-    modal.confirm({
+    // Thiếu nguyên liệu lúc tạo đơn: sang Kho nhập trước, đơn đang nhập giữ thành đơn nháp
+    const toStock = async () => {
+      dialog.destroy();
+      if (await flushOrderDraft()) message.info("Đã lưu nháp đơn — nhập kho xong, vào Đơn hàng bấm Tiếp tục đơn nháp.", 6);
+      void navigate("/inventory");
+    };
+    const dialog = modal.confirm({
       title: warnings[0].title,
       content: warnings.map((w, i) => (i ? `${w.title}. ${w.content}` : w.content)).join(" "),
-      okText: "Vẫn tạo đơn",
-      okButtonProps: { danger: true },
+      okText: editing ? "Vẫn lưu" : short && warnings.length === 1 ? "Vẫn nhận đơn" : "Vẫn tạo đơn",
+      okButtonProps: { danger: !short },
       cancelText: "Xem lại",
-      onOk: () => void send(values),
+      footer: (_, { OkBtn, CancelBtn }) => (
+        <Flex justify="flex-end" gap={8} wrap>
+          <CancelBtn />
+          {short && !editing && <Button onClick={() => void toStock()}>Lưu nháp, sang Kho</Button>}
+          <OkBtn />
+        </Flex>
+      ),
+      onOk: go,
       onCancel: () => {
         locked.current = false;
       },

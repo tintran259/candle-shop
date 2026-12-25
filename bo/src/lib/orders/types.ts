@@ -46,6 +46,8 @@ export type OrderItem = {
   craft?: Record<string, { kind?: string; values?: Record<string, string> } | undefined>;
   // Công thức 1 hũ của nến theo yêu cầu lúc tạo đơn, gồm lượng admin tự điền
   recipe?: RecipeLine[];
+  // Số cây lấy từ hàng có sẵn lúc Bắt đầu làm
+  fromStock?: number;
 };
 
 export type Payment = {

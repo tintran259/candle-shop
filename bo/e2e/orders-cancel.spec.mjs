@@ -85,9 +85,9 @@ test("E2E 9 — Bắt đầu làm trừ kho; hủy đơn đang làm hỏi đã l
   await confirm();
   const b = await status("B");
   ok("B1 Đã làm: giữ phần trừ, ghi hàng có sẵn", b.cancelOutcome === "stocked" && (await wax()) === before - 120, String(await wax()));
-  ok("B1 Lịch sử đơn ghi kết quả", b.history.at(-1).note.includes("Sản phẩm hủy đơn"), b.history.at(-1).note);
+  ok("B1 Lịch sử đơn ghi kết quả", b.history.at(-1).note.includes("giữ lại nến để bán"), b.history.at(-1).note);
   const bAlert = (await text(`${D} section .ant-alert`)).join();
-  ok("B1 Thẻ tiến trình hiện kết quả", bAlert.includes("chuyển sang Sản phẩm hủy đơn"), bAlert);
+  ok("B1 Thẻ tiến trình hiện kết quả", bAlert.includes("giữ lại nến để bán"), bAlert);
 
   // C: chờ giao → không hỏi, luôn hàng có sẵn
   await open("C");
@@ -101,13 +101,16 @@ test("E2E 9 — Bắt đầu làm trừ kho; hủy đơn đang làm hỏi đã l
   await confirm();
   ok("C2 Chờ giao: hàng có sẵn, không hoàn", (await status("C")).cancelOutcome === "stocked" && (await wax()) === before - 240, String(await wax()));
 
-  // D: kho thiếu → chặn bắt đầu làm
+  // D: kho thiếu → chỉ báo thiếu gì, dẫn sang trang Kho, đơn giữ nguyên
   await ev(`(()=>{const i=JSON.parse(localStorage.getItem('bo-inventory-v2'));i.materials.find(m=>m.name==='Sáp đậu nành').stock=50;localStorage.setItem('bo-inventory-v2',JSON.stringify(i))})()`);
   await open("D");
   await startMaking();
   const warn = (await text(".ant-modal-confirm")).join();
-  ok("D1 Kho thiếu: chặn và nêu nguyên liệu thiếu", warn.includes("Sáp đậu nành: cần 120, còn 50") && (await status("D")).status === "paid" && (await wax()) === 50, warn);
+  ok("D1 Kho thiếu: chưa làm, nêu nguyên liệu thiếu", warn.includes("Sáp đậu nành: thiếu 70 g (cần 120, còn 50)") && (await status("D")).status === "paid" && (await wax()) === 50, warn);
   await shot("c9-4-short.png");
+  await clickText(".ant-modal-confirm button", "Sang Kho nhập hàng");
+  await sleep(1200);
+  ok("D2 Sang trang Kho, đơn vẫn chờ", (await ev("location.pathname")) === "/inventory" && (await status("D")).status === "paid", await ev("location.pathname"));
 
   const cp = await ev("JSON.parse(localStorage.getItem('bo-cancelled-products-v4')||'[]')");
   ok(

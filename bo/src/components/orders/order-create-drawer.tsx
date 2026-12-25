@@ -27,7 +27,7 @@ import { discountStatus } from "@/lib/discounts/labels";
 import { needsCost } from "@/lib/costs";
 import { belowCost, lowMargin } from "@/lib/pricing";
 import { phoneKey } from "@/lib/customers/stats";
-import { linesNeeds, shortages } from "@/lib/orders/materials";
+import { linesNeeds, shortages, toMake } from "@/lib/orders/materials";
 import { giftCost, supplyCharge, supplyLines, toSupplies } from "@/lib/orders/supplies";
 import { SupplyFields } from "@/components/orders/order-form/supply-fields";
 import { itemsEditable } from "@/lib/orders/edit";
@@ -153,7 +153,7 @@ export function OrderCreateDrawer({ open, customerId, order, onClose, onCreated 
 
   // Nguyên liệu cho cả đơn — báo thiếu khi nhiều dòng dùng chung một nguyên liệu. Đã trừ Kho thì không kiểm tra lại
   const needs = linesNeeds([...lines, ...supplyLines(supplies)], { ...source, map });
-  const shortage = lockItems ? [] : shortages(needs, map);
+  const shortage = lockItems ? [] : shortages(linesNeeds([...toMake(lines, products), ...supplyLines(supplies)], { ...source, map }), map);
   // Tiền hàng sau giảm giá so với giá vốn nguyên liệu (giá nhập hiện tại) — mã giảm lớn có thể làm đơn lỗ
   const cost = needsCost(needs, map);
   const goods = goodsCheck(totals, cost.cost);

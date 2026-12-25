@@ -20,7 +20,7 @@ flowchart TD
   C -- Hủy --> X[Đã hủy, Kho không đổi]
   D -- Hủy: nhả phần giữ --> X
   E -- Hủy, chưa làm --> Y[Đã hủy, hoàn nguyên liệu]
-  E -- Hủy, đã làm --> Z[Đã hủy, nến thủ công vào Sản phẩm hủy đơn]
+  E -- Hủy, đã làm --> Z[Đã hủy, giữ lại nến để bán]
   F -- Hủy --> Z
   H -- Khiếu nại: gửi bù --> R[Đơn gửi bù 0 ₫, vào Đã thanh toán]
   H -- Khiếu nại: hoàn một phần --> H
@@ -32,7 +32,7 @@ Trước khi Bắt đầu làm, đơn sửa được cả sản phẩm; sau đó
 
 | Việc | Trang | Vì sao cần |
 |---|---|---|
-| Nhập nguyên liệu (hũ có Loại hũ + Sáp đổ / Giờ cháy) | [Kho nguyên liệu](./pages/inventory.md) | Công thức sản phẩm và nến theo yêu cầu chọn từ đây; thiếu thì không tạo được đơn |
+| Nhập nguyên liệu (hũ có Loại hũ + Sáp đổ / Giờ cháy) | [Kho nguyên liệu](./pages/inventory.md) | Công thức sản phẩm và nến theo yêu cầu chọn từ đây; thiếu thì vẫn nhận đơn, mua thêm trước khi làm |
 | Tạo mẫu nến kèm công thức | [Sản phẩm trưng bày](./pages/products.md) | Công thức dùng để giữ và trừ Kho khi khách đặt |
 | Đặt % cọc, phí vận chuyển, số lần giao tối đa, phí gửi lại | [Cài đặt](./pages/settings.md) | Đơn mới lấy các số này |
 | Tạo mã giảm giá (nếu có) | [Mã giảm giá](./pages/discounts.md) | Áp dụng lúc tạo đơn |
@@ -54,9 +54,11 @@ Admin bấm **Tạo đơn hàng** rồi điền:
 
 - Chưa có sản phẩm nào.
 - Mã giảm giá không dùng được.
-- Không đủ nguyên liệu cho cả đơn, tính trên số **dùng được** (tồn Kho trừ phần các đơn khác đang giữ). Áp dụng cho cả nến theo yêu cầu và nến có sẵn có công thức.
 
-Khách đang bị chặn thì hỏi lại, admin vẫn có thể tạo.
+**Hỏi lại, admin vẫn tạo được:**
+
+- Khách đang bị chặn.
+- Không đủ nguyên liệu cho cả đơn, tính trên số **dùng được** (tồn Kho trừ phần các đơn khác đang giữ): bấm **Vẫn nhận đơn** (phần cần mua hiện ở trang Kho), hoặc **Lưu nháp, sang Kho** để nhập trước. Xem [Thiếu nguyên liệu](./pages/orders.md#thiếu-nguyên-liệu).
 
 **Kết quả:**
 
@@ -90,10 +92,10 @@ Nếu không còn đủ để giữ, hệ thống báo trước và admin chọn
 
 **Ai làm:** admin hoặc xưởng.
 
-Bấm **Bắt đầu làm**. Hệ thống tính nguyên liệu của cả đơn: nến theo yêu cầu theo công thức lưu trên đơn, nến có sẵn theo công thức của sản phẩm.
+Bấm **Bắt đầu làm**. Hệ thống tính nguyên liệu của cả đơn: nến theo yêu cầu theo công thức lưu trên đơn, nến có sẵn theo công thức của sản phẩm. Nến có sẵn còn cây đã làm ([Hàng có sẵn](./pages/products.md#hàng-có-sẵn)) thì lấy trước, phần đó không trừ nguyên liệu.
 
 - **Đủ:** trừ Kho, mỗi nguyên liệu một phiếu "Theo đơn hàng", phần giữ được nhả, đơn sang **Đang làm**.
-- **Thiếu** (tồn trừ phần giữ cho các đơn xác nhận trước, xem [Kho › Giữ nguyên liệu](./pages/inventory.md#giữ-nguyên-liệu)): không cho bắt đầu, liệt kê nguyên liệu thiếu. Admin nhập thêm hoặc kiểm kê rồi bấm lại.
+- **Thiếu** (tồn trừ phần giữ cho các đơn xác nhận trước, xem [Kho › Giữ nguyên liệu](./pages/inventory.md#giữ-nguyên-liệu)): chưa làm, báo nguyên liệu thiếu kèm nút **Sang Kho nhập hàng**. Admin nhập kho rồi bấm lại.
 
 Sản phẩm chưa có công thức thì không giữ và không trừ Kho, danh sách sản phẩm có nhãn "Chưa có công thức". Với nến có sẵn, đơn chưa bắt đầu làm dùng công thức mới nhất của sản phẩm.
 
@@ -127,12 +129,12 @@ Hủy được trước khi giao, hoặc sau khi hàng đã hoàn về shop. M�
 |---|---|---|---|
 | Chờ thanh toán | | Không đổi | Chưa làm |
 | Đã thanh toán | | Nhả phần giữ | Chưa làm |
-| Đang làm, đơn có nến thủ công | "Bạn đã thực hiện làm sản phẩm này chưa?" | Chưa làm: hoàn đúng lượng đã trừ. Đã làm: không hoàn | Đã làm: nến thủ công vào [Sản phẩm hủy đơn](./pages/cancelled-products.md) |
-| Đang làm, đơn toàn nến có sẵn đã trừ Kho | "Bạn đã thực hiện làm sản phẩm này chưa?" | Chưa làm: hoàn đúng lượng đã trừ. Đã làm: không hoàn | Không tạo gì |
+| Đang làm, đơn có nến thủ công | "Bạn đã thực hiện làm sản phẩm này chưa?" | Chưa làm: hoàn đúng lượng đã trừ. Đã làm: không hoàn | Đã làm: nến thủ công vào [Sản phẩm hủy đơn](./pages/cancelled-products.md), nến có sẵn cộng [Hàng có sẵn](./pages/products.md#hàng-có-sẵn) |
+| Đang làm, đơn toàn nến có sẵn đã trừ Kho | "Bạn đã thực hiện làm sản phẩm này chưa?" | Chưa làm: hoàn đúng lượng đã trừ. Đã làm xong, hoặc làm dở / hỏng: không hoàn | Đã làm xong: cộng Hàng có sẵn. Làm dở / hỏng: không |
 | Đang làm, đơn toàn nến có sẵn chưa có công thức | | Không đổi | Không tạo gì |
-| Chờ giao, đơn có nến thủ công | | Không hoàn | Nến thủ công vào Sản phẩm hủy đơn |
-| Chờ giao, đơn toàn nến có sẵn | | Không hoàn | Không tạo gì |
-| Đã hoàn về, nến còn tốt | | Không hoàn | Nến thủ công vào Sản phẩm hủy đơn |
+| Chờ giao, đơn có nến thủ công | | Không hoàn | Nến thủ công vào Sản phẩm hủy đơn, nến có sẵn cộng Hàng có sẵn |
+| Chờ giao, đơn toàn nến có sẵn | | Không hoàn | Cộng Hàng có sẵn |
+| Đã hoàn về, nến còn tốt | | Không hoàn | Nến thủ công vào Sản phẩm hủy đơn, nến có sẵn cộng Hàng có sẵn |
 | Đã hoàn về, nến hỏng | | Không hoàn | Không tạo gì |
 
 ## 5. Hoàn tiền

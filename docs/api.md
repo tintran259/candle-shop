@@ -826,6 +826,7 @@ Mẫu nến hiện trên web. Không có số tồn thành phẩm: khách đặt
 | `weight` | number? | Trọng lượng (gram, số nguyên 1–100000) |
 | `recipe` | `{ materialId, quantity }[]`? | Công thức 1 cây. Không có = "Chưa có công thức" |
 | `build` | object? | Chỉ còn ở sản phẩm cũ (lựa chọn Thủ công). BO không gửi nữa — lưu lại sản phẩm thì bị bỏ; form dựng lại từ `recipe` |
+| `readyStock` | number | Số cây đã làm sẵn ở shop ([Hàng có sẵn](./pages/products.md#hàng-có-sẵn)). `PUT` không gửi thì giữ nguyên |
 | `status` | `"active"` \| `"hidden"` | Đang bán / Tạm ẩn |
 | `isNew`, `isFeatured` | boolean | Nhãn Mới, Nổi bật |
 | `rating`, `reviewCount`, `sold` | number | Chỉ đọc. `sold` đếm từ đơn chưa hủy (không tính đơn gửi bù, nến theo yêu cầu) |
@@ -1010,7 +1011,7 @@ Thao tác sai trạng thái trả 400, vd `"Đơn đang Chờ giao — không l�
 | `payments` | `Payment[]` | |
 | `readyDate` | string | Ngày làm xong `YYYY-MM-DD` |
 | `note`, `internalNote` | string? | Ghi chú của khách / nội bộ |
-| `cancelReason`, `cancelOutcome`, `cancelFault` | | Khi hủy. `cancelOutcome`: `returned` (hoàn nguyên liệu) \| `stocked` (sang Sản phẩm hủy đơn) \| `consumed`. `cancelFault`: `customer` \| `shop` |
+| `cancelReason`, `cancelOutcome`, `cancelFault` | | Khi hủy. `cancelOutcome`: `returned` (hoàn nguyên liệu) \| `stocked` (đã làm, giữ lại bán) \| `consumed`. `cancelFault`: `customer` \| `shop` |
 | `refundDue` | number? | Số phải hoàn lúc hủy |
 | `refund` | `{ amount, images, note?, at, by }`? | Khoản đã hoàn sau khi hủy |
 | `carrier` | `{ id, name }`? | Đơn vị vận chuyển chọn lúc tạo đơn |
@@ -1026,8 +1027,8 @@ Thao tác sai trạng thái trả 400, vd `"Đơn đang Chờ giao — không l�
 | `history` | `{ at, kind?, status, note?, by }[]` | `kind`: `status` \| `payment` \| `schedule` \| `delivery` \| `edit` \| `complaint` |
 | `createdAt`, `updatedAt` | string | ISO |
 
-**`OrderItem`:** `{ id, productId?, name, image?, price, quantity, custom?, craft?, recipe? }`
-- Nến có sẵn có `productId`.
+**`OrderItem`:** `{ id, productId?, name, image?, price, quantity, custom?, craft?, recipe?, fromStock? }`
+- Nến có sẵn có `productId`. `fromStock`: số cây lấy từ hàng có sẵn khi Bắt đầu làm.
 - Nến theo yêu cầu có `custom` (mô tả gửi xưởng) và `recipe` (công thức 1 cây chụp lúc tạo đơn). Đơn cũ có thêm `craft` (lựa chọn từng bước của Thủ công, chỉ đọc); BE không ghi `craft` cho đơn mới.
 
 **`Payment`:** `{ id, provider, amount, status: "pending" | "success" | "failed" | "refunded", transactionId?, kind?: "refund", images?, note?, createdAt }`. Khoản hoàn một phần là số âm, kèm `kind: "refund"`.
@@ -1094,6 +1095,7 @@ Tạo đơn tại BO (khách đặt qua điện thoại, Zalo, Facebook, tại c
 | `channel` | `"phone"` \| `"zalo"` \| `"facebook"` \| `"store"` \| `"other"` | ✔ | Ghi vào lịch sử: "Tạo đơn tại BO · Zalo" |
 | `note`, `internalNote` | string | | |
 | `allowBlocked` | boolean | | Khách đang bị chặn: gửi `true` sau khi admin chọn "Vẫn tạo đơn" |
+| `allowShort` | boolean | | Kho thiếu nguyên liệu: không gửi thì 409 kèm `shortages`; gửi `true` (admin chọn "Vẫn nhận đơn") thì vẫn tạo. `PUT /admin/orders/:id` cũng nhận |
 
 **`Line`:**
 - `{ kind: "product", productId, price, quantity, name?, image? }`: nến có sẵn. Thiếu tên / ảnh thì lấy từ sản phẩm.
@@ -1186,7 +1188,7 @@ Chuyển bước kế tiếp. Không gửi body.
 | Từ → tới | Kèm theo |
 |---|---|
 | `pending` → `paid` | Khoản đang chờ thành công. Bắt đầu giữ nguyên liệu |
-| `paid` → `producing` | **Trừ Kho** theo công thức × số lượng (mỗi nguyên liệu một phiếu `order`, ghi chú "Đơn SC…"), chốt `materialCost` theo giá nhập lúc này. Thiếu tồn thực tế thì 409 kèm `shortages` |
+| `paid` → `producing` | **Trừ Kho** theo công thức × số cây phải làm (số lượng trừ `readyStock` lấy được; mỗi nguyên liệu một phiếu `order`, ghi chú "Đơn SC…"), chốt `materialCost` theo giá nhập lúc này. Thiếu tồn thực tế thì 409 kèm `shortages` |
 | `producing` → `ready` | |
 | `shipping` → `completed` | Còn thiếu tiền thì ghi đã thu phần còn lại (khoản `cod`, lịch sử "Thu nốt … khi giao") |
 
@@ -1283,7 +1285,7 @@ Hủy đơn khi đang `pending`, `paid`, `producing`, `ready` hoặc `returned`.
 | Trường | Khi nào bắt buộc | Ghi chú |
 |---|---|---|
 | `reason` | Luôn | |
-| `outcome` | Đơn `producing` có nến theo yêu cầu, hoặc đã trừ Kho | `"returned"`: chưa làm, hoàn nguyên liệu. `"stocked"`: đã làm, chỉ dùng khi có nến theo yêu cầu. `"consumed"`: đã làm, chỉ dùng khi đơn toàn nến có sẵn |
+| `outcome` | Đơn `producing` có nến theo yêu cầu, hoặc đã trừ Kho | `"returned"`: chưa làm, hoàn nguyên liệu. `"stocked"`: đã làm xong, giữ lại bán (nến theo yêu cầu sang Sản phẩm hủy đơn, nến trưng bày cộng `readyStock`; trả `kept` = số cây). `"consumed"`: làm dở / hỏng, chỉ dùng khi đơn toàn nến có sẵn. Đơn `ready` / hoàn về còn tốt tự là `stocked` |
 | `fault` | Khách đã trả tiền | `"shop"`: hoàn hết số đã thu. `"customer"`: giữ cọc, hoàn phần vượt cọc |
 | `refund` | Không | Số tiền sẽ hoàn (số nguyên ≥ 0, không quá số đã thu) do admin sửa từ gợi ý; `0` = không hoàn. Bỏ trống thì tính theo `fault` |
 
@@ -1311,7 +1313,7 @@ Tự xử lý:
 
 Hủy đơn `completed` ghi trùng với đơn khác ([quy tắc](pages/orders.md#đơn-nhập-trùng)): đơn thành `cancelled` (`cancelOutcome: "returned"`), mọi khoản thu thành `failed`, bỏ `shippingCost`, hoàn Kho theo phiếu của đơn, trả lượt mã giảm giá.
 
-**Gửi lên:** `{ "originalId": "<id đơn đúng>" }`, cùng số điện thoại khách, chưa hủy.
+**Gửi lên:** `{ "originalId": "<id đơn đúng>" }`, cùng số điện thoại khách, đã làm hoặc đã giao (không phải `pending` / `paid` / `cancelled`).
 
 **Trả về 200:** `{ "order": Order, "restored": 4 }` (số nguyên liệu được hoàn). **Lỗi 404:** `"Không tìm thấy đơn đúng."` **Lỗi 400:** đơn chưa Hoàn tất, có khiếu nại / khoản hoàn tiền, là đơn gửi bù, trùng chính nó, đơn đúng đã hủy, khác số điện thoại.
 

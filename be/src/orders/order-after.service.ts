@@ -6,29 +6,30 @@ import { formatMoney, overpaid, paidAmount, refundFor } from './money.js';
 import type { CancelDto, ComplaintDto, RefundDto } from './orders.dto.js';
 import { addEvent, itemDto, orderDto, rowId, stamp } from './orders.map.js';
 import { OrdersService } from './orders.service.js';
+import { keepReady, returnReady } from './ready-stock.js';
 import { assertAvailable, hasConsumed, restoreOrder } from './order-stock.js';
 
 const CAN_CANCEL = ['pending', 'paid', 'producing', 'ready', 'returned'];
-const OUTCOME = { returned: 'Chưa làm: hoàn nguyên liệu đã trừ về Kho', stocked: 'Đã làm: chuyển sang Sản phẩm hủy đơn', consumed: 'Đã làm: không hoàn nguyên liệu' };
+const OUTCOME = { returned: 'Chưa làm: hoàn nguyên liệu đã trừ về Kho', stocked: 'Đã làm: giữ lại nến để bán', consumed: 'Làm dở / hỏng: không hoàn nguyên liệu' };
 const FAULT = { customer: 'Lỗi do khách', shop: 'Lỗi do shop' };
 
 @Injectable()
 export class OrderAfterService {
   constructor(private readonly orders: OrdersService) {}
 
-  // outcome: hỏi khi đơn Đang làm có nến theo yêu cầu hoặc đã trừ Kho. Nến theo yêu cầu đã làm xong (Chờ giao, hoàn về còn tốt) tự chuyển sang
-  // Sản phẩm hủy đơn. fault: bắt buộc khi khách đã trả tiền — lỗi do shop hoàn hết, lỗi do khách giữ cọc
+  // outcome: hỏi khi đơn Đang làm có nến theo yêu cầu hoặc đã trừ Kho. Nến đã làm xong (Chờ giao, hoàn về còn tốt) tự giữ lại để bán (stocked):
+  // nến theo yêu cầu sang Sản phẩm hủy đơn, nến trưng bày cộng vào hàng có sẵn của sản phẩm. fault: bắt buộc khi khách đã trả tiền — lỗi do shop hoàn hết, lỗi do khách giữ cọc
   cancel(id: string, dto: CancelDto, by: string) {
     return this.orders.prisma.$transaction(async (tx) => {
       const o = await this.orders.load(tx, id);
       if (!CAN_CANCEL.includes(o.status)) throw new BadRequestException('Chỉ hủy được trước khi giao, hoặc sau khi hàng đã hoàn về shop.');
       const crafted = o.items.some((i) => i.custom);
-      const finished = crafted && (o.status === 'ready' || (o.status === 'returned' && o.returnCondition === 'good'));
+      const finished = o.status === 'ready' || (o.status === 'returned' && o.returnCondition === 'good');
       const ask = o.status === 'producing' && (crafted || (await hasConsumed(tx, o.code)));
       const outcome = finished ? 'stocked' : ask ? dto.outcome : undefined;
       if (ask && !outcome) throw new BadRequestException('Chọn đã làm hay chưa để xử lý Kho.');
-      if (ask && outcome !== 'returned' && outcome !== (crafted ? 'stocked' : 'consumed'))
-        throw new BadRequestException(crafted ? 'Đơn có nến theo yêu cầu: chọn hoàn nguyên liệu hoặc chuyển sang Sản phẩm hủy đơn.' : 'Đơn toàn nến có sẵn: chọn hoàn nguyên liệu hoặc không hoàn.');
+      if (ask && outcome !== 'returned' && outcome !== 'stocked' && (crafted || outcome !== 'consumed'))
+        throw new BadRequestException(crafted ? 'Đơn có nến theo yêu cầu: chọn hoàn nguyên liệu hoặc chuyển sang Sản phẩm hủy đơn.' : 'Đơn toàn nến có sẵn: chọn hoàn nguyên liệu, giữ lại nến hoặc không hoàn.');
       const paid = paidAmount(o);
       if (paid > 0 && !dto.fault) throw new BadRequestException('Chọn lỗi do ai để tính tiền hoàn.');
       const fault = paid > 0 ? dto.fault : undefined;
@@ -36,6 +37,8 @@ export class OrderAfterService {
       const reason = dto.reason.trim();
 
       const restored = outcome === 'returned' ? await restoreOrder(tx, o.code, by) : 0;
+      if (outcome === 'returned') await returnReady(tx, id);
+      const kept = outcome === 'stocked' ? await keepReady(tx, o.items) : 0;
       let stocked = 0;
       if (outcome === 'stocked') {
         const at = new Date();
@@ -75,7 +78,7 @@ export class OrderAfterService {
       });
       const note = [reason, outcome && OUTCOME[outcome], fault && FAULT[fault]].filter(Boolean).join(' · ');
       await addEvent(tx, id, { status: 'cancelled', note, by });
-      return { order: orderDto(await this.orders.load(tx, id)), restored, stocked };
+      return { order: orderDto(await this.orders.load(tx, id)), restored, stocked, kept };
     });
   }
 

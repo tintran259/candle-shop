@@ -61,6 +61,8 @@ export class CreateOrderDto extends OrderFields {
   @IsIn(Object.keys(CHANNELS)) channel: keyof typeof CHANNELS;
   // Khách đang bị chặn đặt hàng: phải xác nhận "Vẫn tạo đơn"
   @IsOptional() @IsBoolean() allowBlocked?: boolean;
+  // Kho không đủ nguyên liệu: đã xác nhận "Vẫn nhận đơn" (mua thêm rồi mới Bắt đầu làm được)
+  @IsOptional() @IsBoolean() allowShort?: boolean;
 }
 
 export class EditOrderDto extends OrderFields {
@@ -68,6 +70,8 @@ export class EditOrderDto extends OrderFields {
   // Chỉ khi đơn còn Chờ thanh toán / Đã thanh toán. Bỏ trống = giữ sản phẩm và mã giảm giá
   @IsOptional() @ArrayMinSize(1) @ArrayMaxSize(50) @ValidateNested({ each: true }) @Type(() => LineDto) lines?: LineDto[];
   @IsOptional() @IsString() @MaxLength(40) discountCode?: string;
+  // Kho không đủ nguyên liệu: đã xác nhận "Vẫn nhận đơn" (mua thêm rồi mới Bắt đầu làm được)
+  @IsOptional() @IsBoolean() allowShort?: boolean;
 }
 
 export class ShipDto {
