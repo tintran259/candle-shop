@@ -18,6 +18,8 @@ export const nav = {
   ] satisfies Link[],
   // Nút mở hộp tìm kiếm (phím tắt Ctrl / ⌘ + K)
   search: "Tìm kiếm",
+  // Góc dưới bảng menu điện thoại
+  place: "Shop online HCMC",
 };
 
 export const search = {
@@ -36,15 +38,17 @@ export const search = {
 };
 
 export const hero = {
-  // Google hay lấy dòng này làm đoạn mô tả trên kết quả tìm kiếm → có cụm "nến thơm thủ công"
-  eyebrow: "Nến thơm thủ công mẻ nhỏ. Nghi thức mỗi ngày.",
-  title: ["Một chút ánh sáng.", "Thật nhiều cảm xúc."],
-  text: "Những hũ nến đổ tay dành cho những khoảnh khắc bạn muốn chậm lại. Làm chậm rãi. Cháy thật đẹp.",
-  cta: { label: "Tìm ánh nến của bạn", href: "#collection" },
-  // Câu lớn ở dải tối dưới ảnh
-  mark: "Made by hand, never twice.",
-  footnote: ["Sáp đậu nành tự nhiên", "Bấc cotton", "Nhẹ nhàng với môi trường"],
-  photo: { src: "/images/hero-2510-v2.jpg", alt: "Người phụ nữ mặc đồ đen ngồi cạnh hũ nến 2510 Candle đang cháy, nắp đồng đặt trên khối đá", width: 2528, height: 1696 } satisfies Photo,
+  // Mỗi phần tử một dòng trên điện thoại; màn rộng nằm chung một hàng
+  title: ["Thắp một ngọn,", "dịu cả ngày"],
+  // Google hay lấy dòng này làm đoạn mô tả trên kết quả tìm kiếm → có cụm "nến thơm"
+  text: "Nến thơm đổ tay theo đơn, xong trong 2 đến 3 ngày.",
+  cta: { label: "Xem mẫu nến", href: "#collection" },
+  order: { label: "Soạn lời nhắn đặt", href: "#contact" },
+  // Lời mời thắp nến: máy có chuột / màn hình chạm
+  hint: { mouse: "Rê chuột vào bấc nến để thắp", touch: "Chạm vào bấc nến để thắp" },
+  // Hai ảnh vuông 1536px cùng khung: hũ đã tách nền + tấm lụa. Đổi ảnh hũ thì chỉnh lại đường viền, vị trí bấc trong hero-scene.module.css
+  jar: { src: "/images/hero/hu-nen-v1.webp", alt: "Hũ nến trắng khắc chữ 2510 Candle, bấc gỗ, đặt trên lụa đỏ bằm" },
+  silk: "/images/hero/lua-do-v1.webp",
 };
 
 export const promises = ["Nguyên liệu chọn lọc", "Đổ tay tỉ mỉ", "Hương thơm dịu nhẹ", "Cho những phút chậm lại"];

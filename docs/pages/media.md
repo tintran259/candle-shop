@@ -1,6 +1,6 @@
 # Kho ảnh
 
-BO › Cài đặt › **Kho ảnh** (`/settings/media`, `bo/src/pages/media.tsx`). Xem mọi ảnh và video (video nền hero) đã tải lên Cloudinary (thư mục `candle2510/`), biết đang dùng ở đâu, dọn ảnh / video không còn dùng.
+BO › Cài đặt › **Kho ảnh** (`/settings/media`, `bo/src/pages/media.tsx`). Xem mọi ảnh và video (video nền của hero cũ) đã tải lên Cloudinary (thư mục `candle2510/`), biết đang dùng ở đâu, dọn ảnh / video không còn dùng.
 
 Chỉ có khi BO dùng BE và BE đã cấu hình Cloudinary ([backend.md](../backend.md#kho-ảnh-cloudinary)). Chưa cấu hình thì trang báo "Chưa cấu hình kho ảnh"; chế độ dữ liệu trên trình duyệt thì báo trang chỉ có khi dùng BE.
 

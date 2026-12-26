@@ -2,7 +2,7 @@
 
 **Đường dẫn:** `/settings/site-theme` (danh sách) và `/settings/site-theme/<mã>` (chi tiết). Menu Hệ thống › Cài đặt › **Giao diện web** (mục con thụt dưới Cài đặt).
 
-**Mục đích:** chủ shop tự đổi **thanh thông báo**, **logo** và **hero** (ảnh lớn đầu trang chủ) của web `fe` mà không cần sửa code. Chuẩn bị sẵn nhiều giao diện cùng lúc, mỗi cái cho một dịp (Noel, Tết…) và gắn với [concept](./concepts.md). Web tự dùng giao diện khi concept của nó đang trong mùa, hết mùa thì quay về Mặc định.
+**Mục đích:** chủ shop tự đổi **thanh thông báo**, **logo** và **chữ hero** (đầu trang chủ) của web `fe` mà không cần sửa code. Chuẩn bị sẵn nhiều giao diện cùng lúc, mỗi cái cho một dịp (Noel, Tết…) và gắn với [concept](./concepts.md). Web tự dùng giao diện khi concept của nó đang trong mùa, hết mùa thì quay về Mặc định.
 
 ## Danh sách
 
@@ -22,28 +22,26 @@
 - Đầu trang: ← Giao diện web, **tên** (bấm bút chì để đổi — đổi ngay, không cần Lưu; Mặc định không đổi tên), trạng thái (như danh sách), "Cập nhật lúc …" (lần đăng gần nhất), các nút **Gỡ khỏi web**, **Bỏ nháp**, **Xóa**, **Hủy thay đổi**, **Lưu nháp**, **Lưu và đăng lên web**.
 - **Dùng cho concept** (trừ Mặc định): chọn một hoặc nhiều concept. Concept **đã thuộc giao diện khác** (bản nháp hoặc đã đăng) bị khóa, ghi "· thuộc "<tên>"". Chưa chọn concept thì web không dùng giao diện này. Concept là một phần nội dung — đổi xong phải Lưu / Đăng. Ngay dưới là **thời gian áp dụng**: "Giao diện sẽ tự lên web vào 13/11 – 29/11/2026." (concept không đặt ngày: "… mọi ngày."); nhiều concept thì liệt kê từng khoảng theo ngày bắt đầu, kèm tên: "Giao diện sẽ tự lên web vào: 01/12 – 26/12/2026 (Noel); 20/01 – 10/02/2027 (Tết)." Concept đã hết mùa / đang ẩn bỏ khỏi danh sách; không còn concept nào thì báo vàng "… giao diện sẽ không lên web".
 - Mặc định chưa đăng: giao diện khác hiện cảnh báo "ô để trống ở đây sẽ lấy nội dung có sẵn của web" + nút Mở Mặc định.
-- Trái: form 3 khối. Ô ảnh / logo trống: ở **Mặc định** hiện ảnh hero và logo gốc của web (nhãn "Ảnh có sẵn của web"); ở giao diện khác để trống, ghi "Dùng ảnh của Mặc định".
+- Trái: form 3 khối. Ô ảnh / logo trống: ở **Mặc định** hiện ảnh và logo gốc của web (nhãn "Ảnh có sẵn của web"); ở giao diện khác để trống, ghi "Dùng ảnh của Mặc định".
 - Phải: **Xem trước trang chủ** — trang chủ web thu nhỏ dựng ở bề ngang thật (máy tính 1280px / điện thoại 390px), ghép với Mặc định (bản đã đăng), đổi ngay khi gõ:
-  - **Cuộn trong khung** như đang lướt web: thanh thông báo + điều hướng dính trên cùng, cuộn qua hero thì đổi nền kem và logo tối; dưới hero là cam kết, "Xưởng nến" (chữ + mẫu chọn như web: 1–2 mẫu canh giữa, hơn 3 mẫu thì băng chuyền tự cuộn, rê chuột dừng; chưa có mẫu nào đang bán thì khối "Mẫu nến mới đang được cập nhật" + nút liên hệ như web), chân trang.
-  - Chưa chọn ảnh thì dùng ảnh hero / logo có sẵn của web (`bo/public/site-preview/`, chép từ `fe/public`) — không để khung đen.
+  - **Cuộn trong khung** như đang lướt web: thanh thông báo + điều hướng dính trên cùng, cứ cuộn là đổi nền trắng và logo tối; dưới hero là cam kết, "Xưởng nến" (chữ + mẫu chọn như web: 1–2 mẫu canh giữa, hơn 3 mẫu thì băng chuyền tự cuộn, rê chuột dừng; chưa có mẫu nào đang bán thì khối "Mẫu nến mới đang được cập nhật" + nút liên hệ như web), chân trang.
+  - Hero hiện lúc nến chưa thắp. Ảnh hũ nến, lụa và logo dùng bản có sẵn của web (`bo/public/site-preview/`, chép từ `fe/public`) — không để khung đen.
   - **Thu nhỏ / Phóng to** (100–300%, cuộn ngang khi phóng to) và nút **Mở lớn** (cửa sổ gần toàn màn hình, chọn Máy tính / Điện thoại).
   - Gần đúng (chữ có chân dùng font máy, không phải Cormorant) — xem bản thật trên web sau khi đăng.
+
+> **Từ 26/12/2026** web dùng [hero hũ nến](../frontend.md#hero-hũ-nến), chỉ đổi được chữ. Ảnh, video nền, điểm lấy nét, nhãn nhỏ, câu lớn của hero cũ không còn ô nhập; dữ liệu đã lưu vẫn giữ nguyên khi sửa giao diện, web không hiện.
 
 | Khối | Trường | Quy tắc |
 |---|---|---|
 | Thanh thông báo | Hiện thanh thông báo (chỉ ở Mặc định) | Tắt thì web ẩn dải thông báo ở mọi trang |
 | | Nội dung | Tối đa 90 ký tự |
 | Logo | Logo sáng (trên hero tối), Logo tối (trên nền kem, chân trang) | PNG / SVG nền trong suốt, ngang từ 400px (nhỏ hơn thì cảnh báo, vẫn nhận). SVG giữ nguyên, ảnh khác nén WebP cạnh dài ≤ 1200px. **Cảnh báo logo khó thấy** (vẫn nhận, chỉ nhắc): logo màu sáng đặt ở ô Logo tối (khó thấy trên nền kem — trang Sản phẩm, Cẩm nang, chân trang, menu điện thoại), logo màu tối đặt ở ô Logo sáng (khó thấy trên ảnh hero tối), ảnh không có chỗ nào trong suốt (web hiện cả khung nền quanh logo). Gợi ý chọn bản màu khác hoặc **Bỏ ảnh** để dùng logo có sẵn (Mặc định) / logo của Mặc định (giao diện khác). Xem [Kiểm tra logo](#kiểm-tra-logo) |
-| Hero | Ảnh | Ngang từ 1600px (khoảng 3:2), chủ thể lệch phải. Nén WebP cạnh dài ≤ 2400px |
-| | Video nền (không bắt buộc) | MP4 / WebM / MOV quay ngang, nên 10–20 giây, dưới 15 MB (trên 15 MB cảnh báo, tối đa 40 MB — giới hạn biến đổi video của Cloudinary gói Free). Có video thì web chiếu video **thay ảnh**: tự phát lại liên tục, không tiếng, không nút điều khiển, không nhận chuột (rê / bấm phải không hiện công cụ của video); khung xem trước BO chiếu giống vậy. Xem [Video nền hero](#video-nền-hero) |
-| | Điểm lấy nét | Trái / Giữa / Phải — phần ảnh giữ lại khi màn hình hẹp (web đặt `object-position` 30% / 50% / 70%) |
-| | Nhãn nhỏ, Đoạn giới thiệu, Chữ trên nút | Tối đa 60 / 220 / 30 ký tự |
-| | Tiêu đề | Tối đa 2 dòng (xuống dòng để ngắt), mỗi dòng 30 ký tự |
-| | Câu lớn dưới ảnh | Tối đa 32 ký tự, một dòng — càng ngắn chữ càng to |
+| Hero | Tiêu đề | Tối đa 2 dòng, mỗi dòng 30 ký tự. Máy tính nằm một hàng đè lên hũ nến; dài hơn 26 ký tự thì chữ tự nhỏ lại |
+| | Đoạn giới thiệu, Chữ trên nút | Tối đa 220 / 30 ký tự |
 | Xưởng nến | Mẫu hiện trên trang chủ | Chọn tối đa 12, theo thứ tự chọn. 3 mẫu: lưới 3 thẻ; **hơn 3 mẫu: băng chuyền tự cuộn vô hạn** (rê chuột / focus thì dừng; máy bật giảm chuyển động thì thành hàng vuốt ngang, không tự chạy). Mẫu **Tạm ẩn** không chọn được; mẫu **Ngoài mùa** chọn được (chuẩn bị trước cho dịp lễ) — web chỉ hiện khi tới mùa. Không chọn: giao diện concept dùng mẫu của Mặc định (ghi rõ tên dưới ô), Mặc định cũng không thì web tự lấy mẫu nổi bật |
 | | Tên khối, Nhãn trên các thẻ, Câu dẫn, Ghi chú nhỏ | Tối đa 20 / 40 / 60 / 60 ký tự |
 
-**Để trống = giá trị dự phòng:** ở Mặc định là nội dung có sẵn của web (`fe/src/content/home.ts`, ô trống hiện sẵn chữ đó làm gợi ý); ở giao diện khác là giá trị **đã đăng** của Mặc định. Giao diện dịp lễ chỉ cần điền phần muốn khác (vd chỉ đổi ảnh hero + câu lớn). Nút hero vẫn dẫn tới khối "Xưởng nến".
+**Để trống = giá trị dự phòng:** ở Mặc định là nội dung có sẵn của web (`fe/src/content/home.ts`, ô trống hiện sẵn chữ đó làm gợi ý); ở giao diện khác là giá trị **đã đăng** của Mặc định. Giao diện dịp lễ chỉ cần điền phần muốn khác (vd chỉ đổi tiêu đề + hiệu ứng). Nút hero vẫn dẫn tới khối "Xưởng nến".
 
 ## Các khối trang chủ
 
@@ -57,26 +55,11 @@ Dưới khối Xưởng nến trong form: **Câu chuyện**, **Nghệ thuật đ
 | Chân trang | Ảnh, Khẩu hiệu | Khẩu hiệu 60 ký tự. Ở mọi trang |
 
 - **Hiện khối này** (công tắc): tắt = web không hiện khối trên trang chủ. Giao diện concept chưa bật / tắt thì theo Mặc định (công tắc hiện đúng trạng thái kế thừa); bật / tắt thì lưu riêng cho giao diện đó (vd Noel ẩn "Nghệ thuật đốt nến").
-- Ảnh tải lên Cloudinary khi Lưu như ảnh hero (thư mục `site`). Ảnh có sẵn của các khối chép sang `bo/public/site-preview/` (story, care, newsletter, footer).
+- Ảnh tải lên Cloudinary khi Lưu (thư mục `site`). Ảnh có sẵn của các khối chép sang `bo/public/site-preview/` (story, care, newsletter, footer).
 - **Xem trước trang chủ** vẽ đủ các khối (`components/site-theme/preview-blocks.tsx`), khối bị ẩn thì không vẽ; chân trang dùng ảnh + khẩu hiệu đang sửa.
 - Dữ liệu: `story`, `care` (`steps` luôn đủ 3 phần tử khi có bước nào được điền), `contact`, `footer` trong nội dung giao diện (`be/src/site-theme/blocks.ts`, ghép `mergeBlocks`; web `fe/src/lib/blocks.ts`).
 
 ## Hiệu ứng dịp lễ
-
-## Video nền hero
-
-- **Chọn video** chỉ giữ tệp trên máy để xem trước (link `blob:`); bấm **Lưu nháp / Lưu và đăng** thì BO xin chữ ký (`POST /api/admin/uploads/sign` với `resource: "video"`) và tải **thẳng** lên Cloudinary (`candle2510/site/giao-dien-<tên>-video-hero-…`), lưu URL vào `hero.video` (`bo/src/lib/site-theme/video.ts`). Video không lưu trong DB: chưa cấu hình Cloudinary (BE 503) thì báo lỗi, không lưu. Chế độ dữ liệu trên trình duyệt (chỉ e2e) lưu data URL.
-- **Ảnh + video đi theo cặp** khi ghép giao diện: giao diện concept có ảnh **hoặc** video thì dùng cả cặp của nó, không lấy video / ảnh của Mặc định (vd Mặc định có video, Tết chỉ có ảnh → web hiện ảnh Tết). Để trống cả hai thì theo Mặc định. BE `heroMedia()` trong `be/src/site-theme/theme.ts`, BO cùng tên trong `lib/site-theme/types.ts`.
-- **Web** (`fe/src/components/sections/hero-video.tsx`): Cloudinary nén tự động, rộng ≤ 1920px, luôn MP4 (`q_auto,vc_auto,c_limit,w_1920`); ảnh khung đầu (`so_0`, `.jpg`) làm poster. Phát khi hero trên màn hình, cuộn khỏi thì dừng. Máy bật "giảm chuyển động" hoặc trình duyệt chặn tự phát (iPhone tiết kiệm pin) thì đứng ở khung đầu, nút Play của Safari bị ẩn (`.hero-video` trong `globals.css`). Điểm lấy nét áp dụng cả cho video.
-- Đổi / bỏ video thì video cũ vẫn nằm trên Cloudinary — dọn ở BO › Cài đặt › [Kho ảnh](media.md) (lọc **Video**, video không dùng có ô chọn để xóa).
-
-Khối **Hiệu ứng dịp lễ** (ngay dưới Hero): công tắc **Bật hiệu ứng** + **Kiểu hiệu ứng**: Tuyết rơi — Noel, Hoa mai, đào rơi — Tết, Hoa anh đào, mai, lì xì — Tết, Tim bay — Valentine. Bật mà chưa có kiểu (của mình hoặc của Mặc định) thì nhắc ngay dưới ô — web không hiện gì.
-
-- Giao diện concept chưa bật / tắt hoặc chưa chọn kiểu thì theo Mặc định (công tắc hiện trạng thái kế thừa, ô kiểu gợi ý "Theo Mặc định: …"); tắt riêng được (`enabled: false` đè Mặc định). Cách dùng thường gặp: Mặc định tắt, giao diện Noel bật tuyết → hết mùa Noel web tự về Mặc định, hiệu ứng tự tắt.
-- **Web** (`fe/src/components/effects/`): hạt vẽ bằng canvas chỉ trong hero, dưới lớp chữ, không chặn bấm; bắt đầu sau khi hero mở (1,2 giây), ít hạt (điện thoại một nửa), dừng khi hero ra khỏi màn hình / đổi tab, không chạy khi máy bật "giảm chuyển động". Tuyết có thêm lớp tuyết đọng dưới đáy hero (dày ở hai góc, mỏng ở giữa để không che câu lớn). Hoa mai vàng + đào hồng (bông và cánh rời, xoay); hoa anh đào hồng + mai vàng + phong bao lì xì (bao to hơn, ít hơn, lật qua lại như giấy); tim bay lên.
-- **Nút tròn ở góc phải hero** (trên dòng câu lớn) cho khách tắt / bật hiệu ứng; trình duyệt nhớ lựa chọn (`localStorage` khóa `2510-hieu-ung`), mặc định bật.
-- **Xem trước** chạy cùng hiệu ứng (`bo/src/components/site-theme/preview-effect.tsx`, bản sao của web — sửa thì sửa cả hai, kể cả `lib/site-theme/effect-sprites.ts`).
-- Dữ liệu: `effect: { enabled?, kind? }` trong nội dung giao diện (`kind`: `snow` / `blossom` / `sakura` / `hearts`).
 
 ## Bản nháp và đăng (riêng từng giao diện)
 
@@ -119,7 +102,7 @@ Migration `20261112180000_site_theme_list` chuyển bản cũ (một JSON chung 
 ## Kiểm thử
 
 - BE: `be/src/site-theme/theme.spec.ts` (chọn giao diện theo mùa, ghép trường (cả chữ + mẫu Xưởng nến), một giao diện nhiều concept, bỏ qua bản chưa đăng; **lịch theo ngày**: trước / đúng ngày bắt đầu / ngày kết thúc / sau ngày kết thúc, khoảng trống giữa hai mùa của một giao diện, hai giao diện chồng mùa), `be/test/site-theme.e2e-spec.ts` (thêm / đổi tên / xóa, nháp / đăng / gỡ riêng từng giao diện, concept chỉ thuộc một giao diện, chặn dữ liệu sai, `/shop/home`; **giả đồng hồ**: đăng một lần, 23:59:59 giờ VN hôm trước vẫn Mặc định, 00:00 ngày bắt đầu tự đổi, 00:00 sau ngày kết thúc tự về Mặc định; **Xưởng nến**: quá 12 mẫu 400, chọn 4 mẫu thì trả đủ 4 theo thứ tự, bỏ mẫu không có, mẫu chọn đứng trước theo thứ tự rồi bù mẫu nổi bật, giao diện Noel chọn mẫu riêng, mẫu tạm ẩn bị bỏ qua; **các khối trang chủ**: lưu / ghép lên Mặc định / ẩn khối, quá số dòng / ký tự / ảnh http → 400; **hiệu ứng**: Mặc định tắt, giao diện Noel bật tuyết, kiểu lạ → 400). Unit `blocks.spec.ts` (ghép từng trường + từng bước, `hidden: false` đè Mặc định, kiểm tra số dòng, hiệu ứng: kiểu riêng / `enabled: false` đè Mặc định).
-- BO: `bo/e2e/site-theme.spec.ts` (danh sách + Mặc định: sửa, xem trước, tiêu đề quá 2 dòng, ảnh nhỏ cảnh báo, đăng; thêm giao diện Noel: gắn concept, nháp chưa lên web, đăng → web đang dùng, concept bị khóa ở giao diện khác, gỡ khỏi web, xóa; nhiều concept chưa tới mùa: câu thời gian áp dụng từng khoảng, hỏi lại khi đăng, danh sách "Đang chờ" + cột thời gian, Mặc định "Đang sử dụng"; Xưởng nến: chọn mẫu theo thứ tự, mẫu tạm ẩn bị khóa, hơn 3 mẫu thì xem trước chạy băng chuyền, xem trước đổi theo, giao diện concept ghi mẫu của Mặc định; các khối trang chủ: sửa, quá 2 dòng báo lỗi, ẩn khối, xem trước đổi theo, lưu đủ 3 bước, giao diện concept kế thừa gợi ý + công tắc; hiệu ứng: bật chưa chọn kiểu thì nhắc, xem trước có canvas, giao diện concept kế thừa rồi tắt riêng; đường dẫn không tồn tại), `bo/e2e/site-theme-collection.spec.ts` (xem trước Xưởng nến: còn 1 mẫu thì chỉ hiện mẫu đó; không còn mẫu nào thì "Mẫu nến mới đang được cập nhật" + nút liên hệ, ẩn nhãn bộ sưu tập), `bo/e2e/site-theme-logo.spec.ts` (logo màu kem ở ô Logo tối thì cảnh báo, ở ô Logo sáng thì không; đổi logo tối màu / bỏ ảnh thì hết; ảnh nền đặc báo riêng), `bo/e2e/logic/logo-contrast.spec.ts` (độ tương phản: kem trên nền kem, nâu đồng có sẵn đủ rõ, logo nhiều màu, viền mờ, ảnh trong suốt hết, ảnh nền đặc).
+- BO: `bo/e2e/site-theme.spec.ts` (danh sách + Mặc định: sửa, xem trước, tiêu đề quá 2 dòng, đăng; giao diện cũ có ảnh hero đã lưu thì sửa chữ không mất ảnh; thêm giao diện Noel: gắn concept, nháp chưa lên web, đăng → web đang dùng, concept bị khóa ở giao diện khác, gỡ khỏi web, xóa; nhiều concept chưa tới mùa: câu thời gian áp dụng từng khoảng, hỏi lại khi đăng, danh sách "Đang chờ" + cột thời gian, Mặc định "Đang sử dụng"; Xưởng nến: chọn mẫu theo thứ tự, mẫu tạm ẩn bị khóa, hơn 3 mẫu thì xem trước chạy băng chuyền, xem trước đổi theo, giao diện concept ghi mẫu của Mặc định; các khối trang chủ: sửa, quá 2 dòng báo lỗi, ẩn khối, xem trước đổi theo, lưu đủ 3 bước, giao diện concept kế thừa gợi ý + công tắc; hiệu ứng: bật chưa chọn kiểu thì nhắc, xem trước có canvas, giao diện concept kế thừa rồi tắt riêng; đường dẫn không tồn tại), `bo/e2e/site-theme-collection.spec.ts` (xem trước Xưởng nến: còn 1 mẫu thì chỉ hiện mẫu đó; không còn mẫu nào thì "Mẫu nến mới đang được cập nhật" + nút liên hệ, ẩn nhãn bộ sưu tập), `bo/e2e/site-theme-logo.spec.ts` (logo màu kem ở ô Logo tối thì cảnh báo, ở ô Logo sáng thì không; đổi logo tối màu / bỏ ảnh thì hết; ảnh nền đặc báo riêng), `bo/e2e/logic/logo-contrast.spec.ts` (độ tương phản: kem trên nền kem, nâu đồng có sẵn đủ rõ, logo nhiều màu, viền mờ, ảnh trong suốt hết, ảnh nền đặc).
 
 ## Chưa có
 

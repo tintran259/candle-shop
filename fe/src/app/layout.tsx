@@ -3,6 +3,7 @@ import { Cormorant_Garamond, Inter } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
+import { heroBody, heroDisplay } from "@/lib/fonts";
 import { OG_BASE, OG_IMAGE, SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "@/lib/site";
 
 const cormorant = Cormorant_Garamond({ subsets: ["latin", "vietnamese"], weight: ["400"], variable: "--font-cormorant", display: "swap" });
@@ -31,7 +32,7 @@ addEventListener('pointerdown',function(){delete document.documentElement.datase
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="vi" className={`${cormorant.variable} ${inter.variable}`} suppressHydrationWarning>
+    <html lang="vi" className={`${cormorant.variable} ${inter.variable} ${heroDisplay.variable} ${heroBody.variable}`} suppressHydrationWarning>
       <head>
         {/* Đánh dấu có JS trước khi vẽ trang — CSS ẩn sẵn phần tử có hiệu ứng, tránh nháy */}
         <script dangerouslySetInnerHTML={{ __html: KBD_SCRIPT }} />

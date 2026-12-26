@@ -1,86 +1,18 @@
-import type { CSSProperties } from "react";
 import { useCategories } from "@/hooks/use-categories";
 import { useConcepts } from "@/hooks/use-concepts";
 import { useProducts } from "@/hooks/use-products";
-import { PreviewEffect } from "@/components/site-theme/preview-effect";
+import { PreviewHero } from "@/components/site-theme/preview-hero";
+import { PreviewLogo } from "@/components/site-theme/preview-logo";
 import { PreviewBlocks } from "@/components/site-theme/preview-blocks";
 import { imageUrl } from "@/lib/image";
 import { blockDefaults } from "@/lib/site-theme/blocks";
 import { formatMoney } from "@/lib/format";
 import { outOfSeason } from "@/lib/products/concepts";
 import { C, PAGE, previewCards, sans, serif, type Device } from "@/lib/site-theme/preview";
-import { focusPosition, webAssets, webDefaults, type BaseTheme } from "@/lib/site-theme/types";
-import { videoPoster, videoUrl } from "@/lib/site-theme/video";
+import { webDefaults, type BaseTheme } from "@/lib/site-theme/types";
 
 // Trang chủ web thu nhỏ để xem trước (kích thước px như web ở bề ngang PAGE.w, khung ngoài thu phóng bằng CSS zoom).
 // Thanh thông báo + điều hướng, hero, Xưởng nến theo giao diện đang sửa (mẫu chọn như BE; chưa có mẫu nào thì lời mời liên hệ như web); phần còn lại là minh họa
-
-const ANNOUNCE_H = 28;
-
-// Logo: ảnh tải lên, không có thì logo có sẵn tô màu (như web: trắng trên hero, đồng trên nền kem)
-function Logo({ src, color, width }: { src?: string; color: string; width: number }) {
-  if (src) return <img src={imageUrl(src, width, false)} alt="" style={{ width, maxHeight: 64, objectFit: "contain", objectPosition: "left", display: "block" }} />;
-  const mask: CSSProperties = {
-    WebkitMaskImage: `url(${webAssets.logo})`,
-    maskImage: `url(${webAssets.logo})`,
-    WebkitMaskSize: "contain",
-    maskSize: "contain",
-    WebkitMaskRepeat: "no-repeat",
-    maskRepeat: "no-repeat",
-  };
-  return <span style={{ display: "block", width, aspectRatio: "1600 / 374", background: color, ...mask }} />;
-}
-
-// Thanh trên cùng (cố định khi cuộn). solid: đã cuộn qua hero → nền kem, chữ tối
-export function PreviewHeader({ theme, device, solid }: { theme: BaseTheme; device: Device; solid: boolean }) {
-  const mobile = device === "mobile";
-  const p = PAGE[device];
-  const tone = solid ? C.ink : C.linen;
-  return (
-    <div style={{ fontFamily: sans }}>
-      {theme.announcementOn !== false && (
-        <div
-          style={{
-            height: ANNOUNCE_H,
-            display: "grid",
-            placeItems: "center",
-            background: C.night,
-            color: "#f8f5ee",
-            fontSize: 10,
-            letterSpacing: "0.1em",
-            padding: "0 20px",
-            whiteSpace: "nowrap",
-            overflow: "hidden",
-          }}
-        >
-          {theme.announcement || webDefaults.announcement}
-        </div>
-      )}
-      <div
-        style={{
-          height: solid ? p.solidBar : p.bar,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          padding: mobile ? "0 20px" : "0 64px",
-          background: solid ? "rgb(245 242 233 / 0.94)" : "transparent",
-          borderBottom: `1px solid ${solid ? C.rule : "rgb(245 242 233 / 0.35)"}`,
-          transition: "height .4s, background .4s",
-        }}
-      >
-        <Logo src={solid ? theme.logo?.dark : theme.logo?.light} color={solid ? C.copper : C.linen} width={mobile ? 124 : 150} />
-        {!mobile && (
-          <div style={{ display: "flex", gap: 40, fontSize: 11, letterSpacing: "0.09em", textTransform: "uppercase", color: tone }}>
-            <span>Sản phẩm</span>
-            <span>Câu chuyện</span>
-            <span>Cẩm nang</span>
-          </div>
-        )}
-        <div style={{ fontSize: 11, letterSpacing: "0.09em", textTransform: "uppercase", color: tone }}>{mobile ? "Menu" : "⌕  Tìm kiếm"}</div>
-      </div>
-    </div>
-  );
-}
 
 const MARQUEE_CSS = "@keyframes preview-marquee { to { transform: translateX(-50%) } } .preview-marquee:hover > div { animation-play-state: paused }";
 
@@ -139,9 +71,7 @@ function PreviewCard({ c }: { c: Card }) {
 export function PreviewPage({ theme, device }: { theme: BaseTheme; device: Device }) {
   const mobile = device === "mobile";
   const p = PAGE[device];
-  const hero = theme.hero ?? {};
   const pad = mobile ? 20 : 64;
-  const title = (hero.title || webDefaults.title).split("\n");
   const coll = { ...webDefaults.collection, ...Object.fromEntries(Object.entries(theme.collection ?? {}).filter(([, v]) => v)) };
   const { products = [] } = useProducts();
   const { categories = [] } = useCategories();
@@ -156,60 +86,7 @@ export function PreviewPage({ theme, device }: { theme: BaseTheme; device: Devic
 
   return (
     <div style={{ width: p.w, background: C.cream, color: C.muted, fontFamily: sans }}>
-      {/* Hero */}
-      <section style={{ position: "relative", height: p.hero, overflow: "hidden", background: C.smoke, color: C.linen }}>
-        {/* Video nền (như web): lặp lại, không tiếng, không nút điều khiển; không có thì ảnh */}
-        {hero.video ? (
-          <video
-            key={hero.video}
-            src={videoUrl(hero.video, 1280)}
-            poster={videoPoster(hero.video, 1280)}
-            autoPlay
-            muted
-            loop
-            playsInline
-            disablePictureInPicture
-            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: focusPosition[hero.focus ?? "right"], pointerEvents: "none" }}
-          />
-        ) : (
-          <img
-            src={hero.image ? imageUrl(hero.image, 1400, false) : webAssets.hero}
-            alt=""
-            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: hero.image ? focusPosition[hero.focus ?? "right"] : "62% center" }}
-          />
-        )}
-        <div style={{ position: "absolute", inset: 0, background: "rgb(17 17 14 / 0.17)" }} />
-        <div style={{ position: "absolute", inset: 0, background: `linear-gradient(90deg, rgb(17 17 14 / ${mobile ? 0.45 : 0.25}), transparent ${mobile ? 60 : 45}%)` }} />
-        {theme.effect?.enabled && theme.effect.kind && <PreviewEffect key={theme.effect.kind} kind={theme.effect.kind} mobile={mobile} />}
-        <div style={{ position: "relative", height: "100%", display: "flex", flexDirection: "column", padding: `${mobile ? 150 : 270}px ${pad}px 0` }}>
-          <div style={{ fontSize: 11, letterSpacing: "0.16em", textTransform: "uppercase", color: C.sand }}>{hero.eyebrow || webDefaults.eyebrow}</div>
-          <div style={{ fontFamily: serif, fontSize: mobile ? 40 : 54, lineHeight: 1.06, marginTop: 24 }}>
-            {title.map((l, i) => (
-              <div key={i}>{l}</div>
-            ))}
-          </div>
-          <div style={{ marginTop: 28, maxWidth: 420, fontSize: 14, lineHeight: "23px", color: C.mist }}>{hero.text || webDefaults.text}</div>
-          <div
-            style={{
-              marginTop: mobile ? 40 : 56,
-              width: 242,
-              height: 44,
-              display: "flex",
-              alignItems: "center",
-              gap: 16,
-              padding: "0 16px",
-              border: "0.6px solid #e5dac1",
-              fontSize: 11,
-              letterSpacing: "0.07em",
-            }}
-          >
-            {hero.cta || webDefaults.cta} <span>↗</span>
-          </div>
-          <div style={{ marginTop: "auto", paddingBottom: 20, textAlign: "center", fontFamily: serif, fontSize: Math.min(116, p.w * 0.079), lineHeight: 1, whiteSpace: "nowrap" }}>
-            {hero.mark || webDefaults.mark}
-          </div>
-        </div>
-      </section>
+      <PreviewHero theme={theme} device={device} />
 
       {/* Cam kết */}
       <div style={{ display: "grid", gridTemplateColumns: mobile ? "1fr 1fr" : "repeat(4, 1fr)", gap: mobile ? 24 : 0, padding: `40px ${pad}px` }}>
@@ -263,7 +140,7 @@ export function PreviewPage({ theme, device }: { theme: BaseTheme; device: Devic
       <footer style={{ padding: `48px ${pad}px 32px`, borderTop: `1px solid ${C.rule}` }}>
         <div style={{ display: "grid", gridTemplateColumns: mobile ? "1fr" : "800fr 512fr", gap: 40, alignItems: "start" }}>
           <div>
-            <Logo src={theme.logo?.dark} color={C.copper} width={mobile ? 200 : 290} />
+            <PreviewLogo src={theme.logo?.dark} color={C.copper} width={mobile ? 200 : 290} />
             <div style={{ marginTop: 20, fontSize: 12 }}>{theme.footer?.tagline || blockDefaults.footer.tagline}</div>
           </div>
           <img

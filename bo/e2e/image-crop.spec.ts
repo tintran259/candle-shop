@@ -1,9 +1,9 @@
-// Chỉnh ảnh trước khi lưu (kéo cạnh / góc khung, xoay, tỉ lệ khung hoặc Tự do): ô ảnh sản phẩm (vuông như web), ảnh hero Giao diện web (3:2) — docs/pages/products.md#chỉnh-ảnh
+// Chỉnh ảnh trước khi lưu (kéo cạnh / góc khung, xoay, tỉ lệ khung hoặc Tự do): ô ảnh sản phẩm (vuông như web), ảnh khối Câu chuyện ở Giao diện web (3:2) — docs/pages/products.md#chỉnh-ảnh
 import { readFileSync } from "node:fs";
 import { expect, test } from "./support/harness.mjs";
 
-// Ảnh ngang 2528×1696 có sẵn trong BO
-const PHOTO = readFileSync(new URL("../public/site-preview/hero-2510.jpg", import.meta.url));
+// Ảnh ngang 2528×1696
+const PHOTO = readFileSync(new URL("./support/photo.jpg", import.meta.url));
 const drawer = (page) => page.locator(".ant-drawer-open");
 // Kéo nút ở cạnh / góc khung cắt thêm (dx, dy) px
 async function drag(page, handle: string, dx: number, dy: number) {
@@ -87,17 +87,17 @@ test("Sản phẩm: Tự do kéo cạnh đổi tỉ lệ; chỉnh lại trong c�
   expect(w / h).toBeLessThan(2528 / 1696 - 0.1);
 });
 
-test("Giao diện web: ảnh hero có nút Chỉnh ảnh, khung xem trước theo tỉ lệ 3:2 của web", async ({ page, t }) => {
+test("Giao diện web: ảnh khối Câu chuyện có nút Chỉnh ảnh, khung xem trước theo tỉ lệ 3:2 của web", async ({ page, t }) => {
   void t;
   await page.goto("/settings/site-theme/default");
-  const hero = page.getByRole("region", { name: "Hero" });
-  await expect(hero.getByRole("button", { name: "Chỉnh ảnh: Ảnh hero" })).toHaveCount(0);
-  await hero.locator("input[type=file]").first().setInputFiles({ name: "hero.jpg", mimeType: "image/jpeg", buffer: PHOTO });
-  await hero.getByRole("button", { name: "Chỉnh ảnh: Ảnh hero" }).click();
+  const story = page.getByRole("region", { name: "Câu chuyện" });
+  await expect(story.getByRole("button", { name: "Chỉnh ảnh: Ảnh Câu chuyện" })).toHaveCount(0);
+  await story.locator("input[type=file]").first().setInputFiles({ name: "story.jpg", mimeType: "image/jpeg", buffer: PHOTO });
+  await story.getByRole("button", { name: "Chỉnh ảnh: Ảnh Câu chuyện" }).click();
   const modal = page.getByRole("dialog", { name: "Chỉnh ảnh" });
   await expect(modal.getByRole("radio", { name: "3:2 · web" })).toBeChecked();
   await modal.getByRole("button", { name: "Áp dụng" }).click();
-  const frame = hero.getByRole("img", { name: "Ảnh hero" });
+  const frame = story.getByRole("img", { name: "Ảnh Câu chuyện" });
   const box = await frame.boundingBox();
   expect(Math.round((box!.width / box!.height) * 10)).toBe(15);
   // Logo không có nút chỉnh (giữ nền trong suốt, không cắt)

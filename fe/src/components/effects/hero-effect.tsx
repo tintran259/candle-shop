@@ -1,6 +1,6 @@
 "use client";
 // Hiệu ứng dịp lễ trên hero (BO › Giao diện web › Hiệu ứng): hạt (tuyết / hoa / tim) + lớp tuyết đọng khi là tuyết,
-// kèm nút tròn ở góc phải (trên dòng câu lớn) để khách tắt / bật — trình duyệt nhớ lựa chọn (localStorage), mặc định bật
+// kèm nút tròn ở góc phải trên, dưới thanh điều hướng, để khách tắt / bật — trình duyệt nhớ lựa chọn (localStorage), mặc định bật
 import { useEffect, useState } from "react";
 import type { EffectKind } from "@/lib/blocks";
 import { Particles } from "./particles";
@@ -53,7 +53,7 @@ export function HeroEffect({ kind }: { kind: EffectKind }) {
         <>
           <Particles kind={kind} />
           {kind === "snow" && (
-            <div className="snow-in">
+            <div className="snow-in absolute inset-0">
               <SnowDrift />
             </div>
           )}
@@ -65,7 +65,7 @@ export function HeroEffect({ kind }: { kind: EffectKind }) {
         aria-pressed={on}
         aria-label={`Hiệu ứng ${NAMES[kind]}`}
         title={on ? `Tắt hiệu ứng ${NAMES[kind]}` : `Bật hiệu ứng ${NAMES[kind]}`}
-        className="snow-in pointer-events-auto absolute right-4 bottom-[calc(clamp(20px,7.9vw,116px)+36px)] z-10 grid size-11 place-items-center rounded-full border-[0.6px] border-[#e5dac1]/70 bg-[rgb(17_17_14/0.25)] text-linen backdrop-blur-sm transition-colors duration-300 hover:bg-linen hover:text-night focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-linen md:right-10 xl:right-16"
+        className="snow-in pointer-events-auto absolute right-4 top-[120px] z-10 grid size-11 place-items-center rounded-full border-[0.6px] border-[#e5dac1]/70 bg-[rgb(17_17_14/0.25)] text-linen backdrop-blur-sm transition-colors duration-300 hover:bg-linen hover:text-night focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-linen md:right-10 xl:right-16"
       >
         <svg viewBox="0 0 24 24" className="size-5" aria-hidden>
           <Icon kind={kind} />

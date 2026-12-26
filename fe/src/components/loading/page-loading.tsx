@@ -1,10 +1,11 @@
 // Màn chờ khi trang đang lấy dữ liệu từ BE (app/**/loading.tsx — Next hiện ngay khi bấm link / mở trang, thay trang trắng).
 // Khung tĩnh: thanh điều hướng có logo + menu (vẫn bấm đi trang khác được), khối xương nhấp nháy nhẹ theo bố cục trang sắp hiện.
-// Không dùng data-reveal / data-intro (CSS ẩn sẵn chờ hiệu ứng) và không gọi BE. Chờ lâu (BE đang khởi động) thì SlowNotice báo thêm
+// Không dùng data-reveal (CSS ẩn sẵn chờ hiệu ứng) và không gọi BE. Chờ lâu (BE đang khởi động) thì SlowNotice báo thêm
 import Link from "next/link";
 import { nav } from "@/content/home";
 import { Container, cx, Logo } from "@/components/ui/primitives";
 import { SlowNotice } from "@/components/loading/slow-notice";
+import s from "@/components/site-header.module.css";
 
 // Khối xương: nền nhạt nhấp nháy (tắt khi máy bật giảm chuyển động)
 export function Bone({ className }: { className?: string }) {
@@ -14,22 +15,30 @@ export function Bone({ className }: { className?: string }) {
 export function LoadingShell({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-50 bg-cream/92 backdrop-blur">
-        <div className="mx-auto grid h-16 max-w-[1440px] grid-cols-[1fr_auto] items-center px-5 md:grid-cols-[1fr_auto_1fr] md:px-10 xl:px-16">
-          <Link href="/" aria-label="2510 Candle — về trang chủ" className="justify-self-start py-2 text-copper">
-            <Logo className="w-[124px] md:w-[150px]" />
-          </Link>
-          <nav aria-label="Điều hướng chính" className="hidden md:block">
-            <ul className="flex gap-10">
-              {nav.shop.map((n) => (
-                <li key={n.label}>
-                  <Link href={n.href} className="py-2 text-[11px] tracking-[0.09em] text-ink uppercase">
-                    {n.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
+      {/* Cùng dáng site-header.tsx: nền trắng, cao 76px (+28px dải thông báo), logo + chữ đỏ bằm, menu bên phải */}
+      <header className={s.top} data-gathered>
+        <div className={s.notice}>
+          <p>
+            <span>&nbsp;</span>
+          </p>
+        </div>
+        <div className={s.bar}>
+          <div className={s.row}>
+            <Link href="/" aria-label="2510 Candle — về trang chủ" className={s.logo}>
+              <Logo className="w-[124px] lg:w-[160px]" />
+            </Link>
+            <nav aria-label="Điều hướng chính" className={s.menu}>
+              <ul>
+                {nav.shop.map((n) => (
+                  <li key={n.label}>
+                    <Link href={n.href} className={s.item}>
+                      {n.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </div>
         </div>
       </header>
       <main id="main" aria-busy="true" className="min-h-[100svh] bg-cream">

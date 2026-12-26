@@ -1,0 +1,169 @@
+/* Hero "hũ nến" (bản thiết kế ở design/): nền đỏ bằm tối, rê / chạm vào bấc thì nến cháy và cả khung sáng lên.
+   [data-lit] trên khung = đã thắp. Cảnh hũ nến ở hero-scene.module.css */
+@property --ground {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+.hero {
+  --field: oklch(33% 0.122 20);
+  --field-dim: oklch(23% 0.088 20);
+  --soft: oklch(86% 0.035 20);
+  --paper: oklch(99.2% 0.003 20);
+  --dim: oklch(68% 0.035 25);
+  --dim-2: oklch(63% 0.035 25);
+  --glow: oklch(66% 0.17 42);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --bar: 104px; /* chỗ của thanh thông báo + điều hướng nằm đè lên hero */
+  --ground: var(--field-dim);
+  position: relative;
+  height: 100svh;
+  min-height: 640px;
+  overflow: hidden;
+  background: var(--ground);
+  color: var(--dim);
+  font-family: var(--font-hero-body), system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.55;
+  transition: --ground 0.8s var(--ease);
+}
+.hero[data-lit] {
+  --ground: var(--field);
+  color: var(--paper);
+  transition-duration: 1.3s;
+}
+
+/* Dòng giới thiệu + hai nút. Chừa đáy cho nút Liên hệ nổi (contact-fab.tsx) và lớp tuyết đọng */
+.text {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 3;
+  display: flex;
+  gap: 64px;
+  align-items: flex-end;
+  justify-content: space-between;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding: 0 64px 104px;
+  pointer-events: none;
+}
+.text > * {
+  pointer-events: auto;
+}
+.lead {
+  max-width: 26ch;
+  color: var(--dim-2);
+  font-size: clamp(1.125rem, 0.35vw + 1rem, 1.375rem);
+  line-height: 1.45;
+  transition: color 1s 0.2s var(--ease);
+}
+[data-lit] .lead {
+  color: var(--soft);
+}
+.actions {
+  display: flex;
+  gap: 40px;
+  align-items: center;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0 24px;
+  background: var(--dim);
+  color: var(--field-dim);
+  transition:
+    background-color 0.7s var(--ease),
+    color 0.7s var(--ease);
+}
+[data-lit] .primary,
+.primary:hover,
+.primary:focus-visible {
+  background: var(--paper);
+  color: var(--field);
+}
+[data-lit] .primary:hover {
+  background: oklch(91% 0.012 20);
+}
+.primary:active {
+  transform: translateY(1px);
+}
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.4em;
+}
+.secondary:hover {
+  color: var(--paper);
+  text-decoration-thickness: 2px;
+}
+
+/* Điện thoại / máy tính bảng: hero vẫn vừa một màn hình, chữ và nút canh giữa ở đáy, hũ nến lấy hết chỗ còn lại */
+@media (max-width: 60rem) {
+  .hero {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 100svh;
+  }
+  .text {
+    position: relative;
+    flex-direction: column;
+    gap: 24px;
+    align-items: center;
+    width: 100%;
+    padding: 0 20px calc(84px + env(safe-area-inset-bottom));
+    text-align: center;
+  }
+  .lead {
+    max-width: 52ch;
+    text-wrap: balance;
+  }
+}
+@media (max-width: 40rem) {
+  .lead {
+    max-width: 28ch;
+  }
+  .actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    width: 100%;
+  }
+  .actions > a {
+    min-height: 52px;
+    padding: 0 4px;
+  }
+  .secondary {
+    border: 1px solid color-mix(in oklch, currentColor 55%, transparent);
+    text-decoration: none;
+  }
+}
+
+/* Hiện sau câu chữ lớn, một lần khi mở trang */
+@media (prefers-reduced-motion: no-preference) {
+  .text > * {
+    animation: arrive 0.8s 1.35s var(--ease) backwards;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero,
+  .hero *,
+  .hero *::before {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}

@@ -2,14 +2,15 @@ import { ExpandOutlined, ZoomInOutlined, ZoomOutOutlined } from "@ant-design/ico
 import { Button, Flex, Modal, Segmented, Typography } from "antd";
 import { Tooltip } from "@/components/tooltip";
 import { useLayoutEffect, useRef, useState } from "react";
-import { PreviewHeader, PreviewPage } from "@/components/site-theme/preview-page";
+import { PreviewHeader } from "@/components/site-theme/preview-hero";
+import { PreviewPage } from "@/components/site-theme/preview-page";
 import { PAGE, type Device } from "@/lib/site-theme/preview";
 import type { BaseTheme } from "@/lib/site-theme/types";
 
 const ZOOMS = [1, 1.25, 1.5, 2, 3];
 
 // Khung xem trước cuộn được như đang lướt web: trang chủ dựng ở bề ngang thật (1280 / 390px) rồi thu cho vừa khung (CSS zoom);
-// phóng to thì cuộn ngang được. Thanh điều hướng dính trên cùng, cuộn qua hero thì đổi nền kem + logo tối như web
+// phóng to thì cuộn ngang được. Thanh điều hướng dính trên cùng, cứ cuộn là đổi nền trắng + logo tối như web
 function Frame({ theme, device, level, style }: { theme: BaseTheme; device: Device; level: number; style: React.CSSProperties }) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -22,7 +23,7 @@ function Frame({ theme, device, level, style }: { theme: BaseTheme; device: Devi
   }, []);
   const page = PAGE[device];
   const zoom = width ? (width / page.w) * level : 0;
-  const solid = zoom > 0 && top / zoom > page.hero - page.bar;
+  const solid = zoom > 0 && top / zoom > 24;
 
   return (
     <div

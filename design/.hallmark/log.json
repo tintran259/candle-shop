@@ -1,0 +1,27 @@
+[
+ {
+  "shape": "Catalogue",
+  "theme": "loom",
+  "axes": "light/roman-serif/warm",
+  "hero": "Ledge",
+  "nav": "edge-aligned",
+  "footer": "mast",
+  "imagery": "photographs, own 10",
+  "photos": [],
+  "entry": "none",
+  "fingerprint": "oxblood field into satin",
+  "sections": [
+   "Hero",
+   "Grid",
+   "Chart",
+   "Split",
+   "Rows",
+   "Form"
+  ],
+  "signature": "order note instead of cart",
+  "waived": [],
+  "prompt": "candle shop, no cart, white oxblood black",
+  "date": "2026-12-26",
+  "mode": "build"
+ }
+]

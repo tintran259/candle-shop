@@ -30,7 +30,7 @@ export default async function HomePage() {
     <SiteShell overHero>
       {/* Tên thương hiệu + tổ chức cho Google (lib/site-seo.ts) */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd(shopContact)).replace(/</g, "\\u003c") }} />
-      <Hero content={heroContent(home?.theme.hero)} effect={effectKind(home?.theme.effect)} />
+      <Hero content={heroContent(home?.theme.hero)} effect={effectKind(home?.theme.effect)} withContact={!contact.hidden} />
       <Promises />
       <Collection cards={featuredCards(home)} text={collectionText(home?.theme.collection)} contactUrl={zaloUrl(shopContact?.phone)} />
       {!story.hidden && <Story content={story} />}

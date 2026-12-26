@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import { api } from "@/lib/api";
 import { uploadImages } from "@/lib/image";
 import { slugify } from "@/lib/slug";
-import { uploadVideo } from "@/lib/site-theme/video";
 import { createLocalStore, useLocalStore } from "@/lib/local-store";
 import { compact, DEFAULT_THEME, defaultTheme, type SiteTheme, type ThemeContent } from "@/lib/site-theme/types";
 
@@ -13,12 +12,11 @@ const replaceAll = (saved: SiteTheme[]) => () => saved;
 const update = (id: string, change: (t: SiteTheme) => Partial<SiteTheme>) => (list: SiteTheme[]) => list.map((t) => (t.id === id ? { ...t, ...change(t), updatedAt: new Date().toISOString() } : t));
 
 // Tải ảnh mới chọn (data URL) + video nền mới chọn lên kho ảnh trước khi lưu; trả nội dung đã thay đường dẫn ảnh
-// Tên ảnh trên Cloudinary: "giao-dien-tet-hero-…", "giao-dien-tet-logo-sang-…"
+// Tên ảnh trên Cloudinary: "giao-dien-tet-logo-sang-…"
 async function withUploadedImages(id: string, content: ThemeContent): Promise<ThemeContent> {
   const next = structuredClone(compact(content));
   const theme = `Giao diện ${store.get().find((t) => t.id === id)?.name ?? id}`;
   const slots: { label: string; get: () => string | undefined; set: (v: string) => void }[] = [];
-  if (next.hero?.image) slots.push({ label: "hero", get: () => next.hero!.image, set: (v) => (next.hero!.image = v) });
   for (const k of ["light", "dark"] as const) if (next.logo?.[k]) slots.push({ label: k === "light" ? "logo sáng" : "logo tối", get: () => next.logo![k], set: (v) => (next.logo![k] = v) });
   // Ảnh các khối trang chủ (Câu chuyện, Nghệ thuật đốt nến, Gửi lời nhắn, chân trang)
   const blockLabel = { story: "câu chuyện", care: "nghệ thuật đốt nến", contact: "lời nhắn", footer: "chân trang" } as const;
@@ -32,8 +30,6 @@ async function withUploadedImages(id: string, content: ThemeContent): Promise<Th
     slots.map((s) => `${theme} ${s.label}`),
   );
   slots.forEach((s, i) => s.set(uploaded[i]));
-  // Video nền hero: tải riêng (đường tải video của Cloudinary)
-  if (next.hero?.video) next.hero.video = await uploadVideo(next.hero.video, `${theme} video hero`);
   return next;
 }
 

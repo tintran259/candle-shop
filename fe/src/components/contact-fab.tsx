@@ -130,7 +130,7 @@ export function ContactFab({ messenger, zalo }: { messenger: string | null; zalo
         aria-controls={menuId}
         aria-label={open ? "Đóng liên hệ" : "Liên hệ với 2510 Candle"}
         onClick={() => setOpen((v) => !v)}
-        className="pointer-events-auto grid size-12 place-items-center rounded-full bg-wine text-linen shadow-[0_8px_24px_rgb(40_39_32/0.25)] transition-colors duration-300 hover:bg-wine-dark md:size-14"
+        className="pointer-events-auto grid size-12 place-items-center rounded-full bg-wine text-linen shadow-[0_8px_24px_rgb(40_39_32/0.25)] ring-1 ring-linen/45 transition-colors duration-300 hover:bg-wine-dark md:size-14"
       >
         <span aria-hidden className={`grid place-items-center transition-transform duration-300 motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
           {open ? <CloseIcon /> : <ChatIcon />}

@@ -3,18 +3,16 @@
 // Trường trống / BE lỗi thì web dùng nội dung có sẵn (content/home.ts). Lưu đệm 60 giây như danh sách sản phẩm
 import { cache } from "react";
 import { footerContent, type BlocksTheme, type FooterContent } from "@/lib/blocks";
-import { API_URL, cloudinaryFit, cloudinaryPoster, cloudinaryVideo, formatPrice, isDataUrl, productUrl, type ShopCategory, type ShopProduct } from "@/lib/shop";
+import { API_URL, formatPrice, isDataUrl, productUrl, type ShopCategory, type ShopProduct } from "@/lib/shop";
 import { announcement as defaultAnnouncement, collection, hero as defaultHero } from "@/content/home";
 
-export type Focus = "left" | "center" | "right";
 export type SiteTheme = {
   themeId?: string | null;
   conceptId: string | null;
   announcementOn: boolean;
   announcement?: string;
   logo: { light?: string; dark?: string };
-  // video: video nền (URL Cloudinary) — có thì chiếu thay ảnh
-  hero: { image?: string; video?: string; focus?: Focus; eyebrow?: string; title?: string; text?: string; cta?: string; mark?: string };
+  hero: { title?: string; text?: string; cta?: string };
   // Khối Xưởng nến: chữ do BO sửa (mẫu chọn tay BE đã xếp sẵn vào featured)
   collection?: { title?: string; heading?: string; note?: string; eyebrow?: string };
 } & BlocksTheme;
@@ -42,22 +40,15 @@ export async function getChrome(): Promise<Chrome> {
   return { announcement: t && !t.announcementOn ? null : t?.announcement || defaultAnnouncement, logo: t?.logo ?? {}, footer: footerContent(t?.footer) };
 }
 
-// Hero: phần BO để trống lấy nội dung có sẵn. Điểm lấy nét: ảnh có sẵn đặt 62% (chủ thể lệch phải), ảnh tải lên theo lựa chọn ở BO
-const FOCUS: Record<Focus, string> = { left: "30% center", center: "50% center", right: "70% center" };
+// Hero: BO đổi được câu lớn (title), dòng giới thiệu (text), nhãn nút (cta); trống thì nội dung có sẵn.
+// Ảnh / video nền, điểm lấy nét, nhãn nhỏ (eyebrow), câu lớn đáy (mark) ở BO là của hero trước, hero hũ nến không dùng
 export function heroContent(t: SiteTheme["hero"] | undefined) {
-  const h = t ?? {};
+  const title = t?.title?.split("\n").filter((l) => l.trim());
   return {
-    eyebrow: h.eyebrow || defaultHero.eyebrow,
-    title: h.title ? h.title.split("\n").filter((l) => l.trim()) : defaultHero.title,
-    text: h.text || defaultHero.text,
-    cta: { label: h.cta || defaultHero.cta.label, href: defaultHero.cta.href },
-    mark: h.mark || defaultHero.mark,
-    footnote: defaultHero.footnote,
-    // Video nền: có thì hero chiếu video (ảnh khung đầu làm poster), không thì ảnh
-    video: h.video ? { src: cloudinaryVideo(h.video, 1920), poster: cloudinaryPoster(h.video, 1920), position: FOCUS[h.focus ?? "right"] } : null,
-    photo: h.image
-      ? { src: cloudinaryFit(h.image, 2400), alt: "Ảnh trang chủ 2510 Candle", position: FOCUS[h.focus ?? "right"], remote: true }
-      : { src: defaultHero.photo.src, alt: defaultHero.photo.alt, position: "62% center", remote: false },
+    title: title?.length ? title : defaultHero.title,
+    text: t?.text || defaultHero.text,
+    cta: { label: t?.cta || defaultHero.cta.label, href: defaultHero.cta.href },
+    order: defaultHero.order,
   };
 }
 export type HeroContent = ReturnType<typeof heroContent>;

@@ -13,7 +13,7 @@ export function EffectFields({ isBase, fallback }: { isBase: boolean; fallback?:
   return (
     <FormSection
       title="Hiệu ứng dịp lễ"
-      description="Hạt rơi nhẹ trên ảnh hero (tuyết có thêm lớp tuyết đọng dưới đáy). Chỉ chạy ở hero, tắt trên máy bật “giảm chuyển động”; khách tắt được bằng nút tròn ở góc hero."
+      description="Hạt rơi nhẹ trên hero (tuyết có thêm lớp tuyết đọng dưới đáy). Chỉ chạy ở hero, tắt trên máy bật “giảm chuyển động”; khách tắt được bằng nút tròn ở góc hero."
     >
       <Row gutter={16}>
         <Col xs={24} md={8}>

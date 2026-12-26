@@ -1,6 +1,6 @@
-// Trang trí Noel cho hero (đi kèm tuyết rơi): lớp tuyết đọng dọc đáy hero — dày ở hai góc, mỏng ở giữa để không che chữ sáng "câu lớn".
+// Trang trí Noel cho hero (đi kèm tuyết rơi): lớp tuyết đọng dọc đáy hero — dày ở hai góc, mỏng ở giữa.
 // Hai lớp (lớp sau mờ hơn, lệch nhịp) cho cảm giác tuyết dày, mềm. SVG dưới lớp chữ, không chặn bấm, trình đọc màn hình bỏ qua.
-// hero-effect.tsx bọc trong .snow-in (globals.css) để hiện dần sau khi hero mở xong. Điện thoại thấp hơn vì câu lớn chiếm gần hết bề ngang.
+// hero-effect.tsx bọc trong .snow-in (globals.css) để hiện dần sau khi hero mở xong. Điện thoại thấp hơn.
 
 export function SnowDrift() {
   return (

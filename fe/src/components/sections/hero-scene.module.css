@@ -1,0 +1,266 @@
+/* Cảnh hũ nến của hero (hero-scene.tsx). Biến màu, --bar, --ease lấy từ khung .hero (hero.module.css).
+   Mọi vị trí trong .scene tính theo % khung ảnh vuông (hũ + lụa) nên hũ to nhỏ thế nào thì lửa, chữ, vùng bấm vẫn khớp */
+.stage {
+  position: absolute;
+  inset: var(--bar) 0 0;
+  max-width: 1680px;
+  margin-inline: auto;
+  container-type: size;
+  isolation: isolate; /* tuyết, hoa rơi (hero-effect.tsx) nằm trên cả cảnh */
+}
+/* Chân ảnh tan vào nền */
+.stage::after {
+  content: "";
+  position: absolute;
+  inset: 80% 0 0;
+  z-index: 2;
+  background: linear-gradient(transparent, var(--ground) 92%);
+  pointer-events: none;
+}
+.scene {
+  --size: min(142cqh, 120cqw);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  height: var(--size);
+  aspect-ratio: 1;
+  transform: translate(-50%, -55.8%);
+}
+.scene > * {
+  position: absolute;
+}
+
+/* Quầng sáng sau hũ */
+.scene::before {
+  content: "";
+  position: absolute;
+  inset: -12% -2% 8%;
+  background: radial-gradient(closest-side, color-mix(in oklch, var(--glow) 62%, transparent), color-mix(in oklch, var(--glow) 20%, transparent) 52%, transparent);
+  transform: scale(0.2);
+}
+.silk,
+.jar {
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  transition: filter 0.8s var(--ease);
+}
+.silk {
+  filter: brightness(0.62);
+  mask: linear-gradient(90deg, transparent, #000 26%, #000 74%, transparent), linear-gradient(#000 78%, transparent 98%);
+  mask-composite: intersect;
+}
+.jar {
+  filter: brightness(0.72);
+}
+[data-lit] .silk {
+  filter: brightness(1.12);
+  transition-duration: 1.3s;
+}
+[data-lit] .jar {
+  filter: brightness(1.03);
+  transition-duration: 1.1s;
+}
+.warmth {
+  top: 38.5%;
+  left: 31%;
+  width: 38%;
+  height: 14%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in oklch, var(--glow) 45%, transparent), transparent);
+  mix-blend-mode: multiply;
+}
+.flame {
+  top: 27.6%;
+  left: 42.6%;
+  width: 14.4%;
+  height: 19%;
+  filter: blur(0.6px) drop-shadow(0 0 0.8rem color-mix(in oklch, var(--glow) 45%, transparent));
+  transform: scale(0.4, 0.1);
+  transform-origin: 50% 100%;
+}
+.scene::before,
+.warmth,
+.flame {
+  opacity: 0;
+  transition:
+    opacity 0.7s var(--ease),
+    transform 0.9s var(--ease);
+}
+[data-lit] .scene::before,
+[data-lit] .warmth,
+[data-lit] .flame {
+  opacity: 1;
+  transform: none;
+}
+[data-lit] .scene::before {
+  opacity: var(--flick, 1);
+}
+[data-lit] .flame {
+  transition-duration: 0.22s, 0.45s;
+}
+
+/* Câu chữ đè lên hũ: bản sáng nằm dưới, bản đỏ bằm chỉ hiện trong đường viền hũ (.onJar). --fit / --fitNarrow thu cỡ chữ khi BO đặt câu dài */
+.line {
+  position: absolute;
+  top: 60.5%;
+  left: 50%;
+  width: max-content;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  font-family: var(--font-hero-display), Georgia, serif;
+  font-size: calc(min(7.2vw, 19cqh, 6.5rem) * var(--fit));
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: color 1s 0.1s var(--ease);
+}
+.onJar {
+  inset: 0;
+  color: var(--field-dim);
+  pointer-events: none;
+  transition: color 1s var(--ease);
+  /* prettier-ignore */
+  clip-path: polygon(71.9% 55%, 71.7% 57.1%, 71.7% 59.3%, 71.8% 61.6%, 71.7% 64%, 71.4% 66.5%, 70.8% 68.9%, 69.6% 71.1%, 67.8% 72.8%, 65.9% 74.3%, 63.7% 75.5%, 61.5% 76.6%, 59.3% 77.4%, 57% 78.1%, 54.7% 78.6%, 52.4% 78.9%, 50% 78.8%, 47.7% 78.8%, 45.3% 78.7%, 42.9% 78.3%, 40.6% 77.7%, 38.3% 77%, 36% 76%, 33.8% 74.7%, 32% 73%, 30.6% 70.9%, 29.7% 68.6%, 29% 66.2%, 28.6% 63.9%, 28.6% 61.5%, 28.5% 59.3%, 28.4% 57.1%, 28% 55%, 27.7% 52.8%, 27.6% 50.5%, 27.8% 48.3%, 28.2% 46%, 29% 43.8%, 31.3% 42.5%, 33.5% 41.5%, 35.5% 40.5%, 37.4% 39.6%, 39.2% 38.9%, 41.1% 38.3%, 43% 38%, 44.8% 37.8%, 46.5% 37.6%, 48.3% 37.6%, 50% 37.5%, 51.7% 37.6%, 53.4% 37.7%, 55.1% 38.1%, 56.8% 38.6%, 58.5% 39.2%, 60.3% 39.6%, 62.4% 39.9%, 64.8% 40.2%, 67.5% 40.7%, 69.5% 42%, 70.9% 43.9%, 71.7% 46%, 72.2% 48.3%, 72.3% 50.6%, 72.1% 52.8%);
+}
+[data-lit] .onJar {
+  color: var(--field);
+}
+
+/* Lời mời thắp: nét mảnh chỉ xuống bấc, sáng trên nền tối và sậm lại khi đi vào lòng hũ; thắp rồi thì tắt */
+.hint {
+  top: 27%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  height: 17.6%;
+  color: var(--soft);
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity 0.5s var(--ease);
+  translate: -50% 0;
+}
+.hint::after {
+  content: "";
+  flex: 1;
+  width: 1px;
+  background: linear-gradient(to top, var(--field-dim) calc(var(--size) * 0.07), var(--soft) 0);
+}
+[data-lit] .hint {
+  opacity: 0;
+}
+.touch {
+  display: none;
+}
+@media (hover: none) {
+  .mouse {
+    display: none;
+  }
+  .touch {
+    display: inline;
+  }
+}
+.wick {
+  top: 36%;
+  left: 41%;
+  width: 18%;
+  height: 15%;
+  cursor: pointer;
+}
+/* Tàn đỏ le lói trên bấc */
+.wick::after {
+  content: "";
+  position: absolute;
+  top: 52%;
+  left: 24%;
+  width: 52%;
+  height: 28%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in oklch, var(--glow) 90%, transparent), color-mix(in oklch, var(--glow) 30%, transparent) 45%, transparent);
+  opacity: 0.55;
+  mix-blend-mode: screen;
+}
+
+@media (max-width: 60rem) {
+  /* Khung kéo lên tới mép trên để quầng sáng nằm sau thanh điều hướng; chân cảnh mờ bằng mask (lớp phủ màu nền để lộ một vệt mảnh) */
+  .stage {
+    position: relative;
+    inset: auto;
+    flex: 1 0 calc(280px + var(--bar));
+    width: 100%;
+    padding-top: var(--bar);
+    mask: linear-gradient(#000 68%, transparent 97%);
+  }
+  .stage::after {
+    display: none;
+  }
+  .scene {
+    top: calc(50% + var(--bar) / 2);
+    --size: min(142cqh, 170cqw);
+  }
+  .line {
+    font-size: calc(min(12vw, var(--size) * 0.08) * var(--fitNarrow));
+    line-height: 1.06;
+    text-align: center;
+  }
+  .line > span {
+    display: block;
+  }
+}
+
+/* Mở màn, chỉ chạy một lần: hũ hiện ra từ bóng tối, câu chữ tỏa từ hũ sang hai bên, rồi bấc le lói */
+@media (prefers-reduced-motion: no-preference) {
+  .scene {
+    animation: emerge 1.5s var(--ease) backwards;
+  }
+  .line {
+    animation: spread 1.3s 0.55s var(--ease) backwards;
+  }
+  .hint {
+    animation: arrive 0.9s 1.8s var(--ease) backwards;
+  }
+  .wick::after {
+    animation: ember 2.4s 1.7s ease-in-out 5 backwards;
+  }
+}
+@keyframes emerge {
+  from {
+    opacity: 0;
+    scale: 1.07;
+  }
+}
+@keyframes spread {
+  from {
+    opacity: 0;
+    clip-path: inset(-20% 50%);
+  }
+  to {
+    clip-path: inset(-20% -2%);
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ember {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  50% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0.55;
+    transform: scale(0.9);
+  }
+}

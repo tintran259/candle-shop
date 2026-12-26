@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2510 Candle, nến thơm đổ tay theo đơn</title>
+<meta name="claude:search" content="Bản thiết kế trang chủ cho shop nến thủ công 2510 Candle, tone trắng, đỏ bằm và đen. Khách xem mẫu nến, so giờ cháy, rồi soạn sẵn lời nhắn đặt nến để gửi qua Zalo thay cho giỏ hàng.">
+<meta name="description" content="Nến thơm thủ công 2510 Candle, đổ tay theo đơn và làm xong trong 2 đến 3 ngày. Đặt qua Zalo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500&family=Noto+Serif+Display:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#mau-nen">Tới các mẫu nến</a>
+<header class="top">
+  <div class="container">
+    <a class="logo" href="#top" aria-label="2510 Candle, về đầu trang"><img src="images/logo-2510.png" width="1600" height="374" alt=""><img class="logo-red" src="images/logo-2510-do.png" width="800" height="187" alt=""></a>
+    <button class="burger" type="button" aria-label="Mở menu" aria-expanded="false" aria-controls="menu"></button>
+    <nav class="menu" id="menu" aria-label="Điều hướng chính"><a href="#mau-nen">Mẫu nến</a><a href="#dip">Theo dịp</a><a href="#dat-nen">Đặt nến</a><p class="place">Shop online HCMC</p></nav>
+  </div>
+  <div class="scrim"></div>
+</header>
+<main id="top">
+  <section class="hero" aria-labelledby="h-hero">
+    <div class="stage">
+      <div class="scene">
+        <img class="silk" src="images/lua-do.webp" width="1536" height="1536" alt="">
+        <img class="jar" src="images/hu-trang.webp" width="1536" height="1536" alt="Hũ nến trắng miệng lượn sóng, bấc gỗ, đặt trên lụa đỏ bằm" fetchpriority="high">
+        <span class="warmth" aria-hidden="true"></span>
+        <canvas class="flame" width="120" height="168" aria-hidden="true"></canvas>
+        <h1 class="line" id="h-hero"><span>Thắp một ngọn,</span> <span>dịu cả ngày</span></h1>
+        <div class="on-jar" aria-hidden="true"><div class="line"><span>Thắp một ngọn,</span> <span>dịu cả ngày</span></div></div>
+        <div class="hint" aria-hidden="true"><span class="by-mouse">Rê chuột vào bấc nến để thắp</span><span class="by-touch">Chạm vào bấc nến để thắp</span></div>
+        <button class="wick" type="button" aria-label="Thắp nến"></button>
+      </div>
+    </div>
+    <div class="hero-text container">
+      <p class="lead">Nến thơm đổ tay theo đơn, xong trong 2 đến 3&nbsp;ngày.</p>
+      <p class="actions"><a class="btn btn--light" href="#mau-nen">Xem mẫu nến</a><a class="link" href="#dat-nen">Soạn lời nhắn đặt</a></p>
+    </div>
+  </section>
+
+  <section class="range" id="mau-nen" aria-labelledby="h-range">
+    <div class="container">
+      <h2 id="h-range">Tám mẫu&nbsp;nến đang&nbsp;bán</h2>
+      <figure class="podium">
+        <div class="shots">
+          <div class="shot is-on" data-slot="christmas-tree" data-kind="product" data-alt="Ảnh thật của nến Christmas Tree"><img src="images/buc-christmas-tree.webp" width="600" height="500" alt="Nến Christmas Tree: cây thông trong ly thủy tinh"></div>
+          <div class="shot" data-slot="snow-twist" data-kind="product" data-alt="Ảnh thật của nến Snow Twist"><img src="images/buc-snow-twist.webp" width="600" height="500" alt="Nến Snow Twist: dáng xoắn trắng như làn tuyết" loading=lazy></div>
+          <div class="shot" data-slot="winter-gnome" data-kind="product" data-alt="Ảnh thật của nến Winter Gnome"><img src="images/buc-winter-gnome.webp" width="600" height="500" alt="Nến Winter Gnome: chú lùn mùa đông đội mũ len" loading=lazy></div>
+          <div class="shot" data-slot="santa-egg" data-kind="product" data-alt="Ảnh thật của nến Santa Egg"><img src="images/buc-santa-egg.webp" width="600" height="500" alt="Nến Santa Egg: vỏ trứng nứt, ông già noel bên trong" loading=lazy></div>
+          <div class="shot" data-slot="frosted-jade" data-kind="product" data-alt="Ảnh thật của nến Frosted Jade"><img src="images/buc-frosted-jade.webp" width="600" height="500" alt="Nến Frosted Jade: hũ vuông vân đá xanh ngọc" loading=lazy></div>
+          <div class="shot" data-slot="snowy-blush" data-kind="product" data-alt="Ảnh thật của nến Snowy Blush"><img src="images/buc-snowy-blush.webp" width="600" height="500" alt="Nến Snowy Blush: hũ trắng, dải hồng phấn" loading=lazy></div>
+          <div class="shot" data-slot="forest-mist" data-kind="product" data-alt="Ảnh thật của nến Forest Mist"><img src="images/buc-forest-mist.webp" width="600" height="500" alt="Nến Forest Mist: hũ trắng, vân xanh rừng" loading=lazy></div>
+          <div class="shot" data-slot="winter-garden" data-kind="product" data-alt="Ảnh thật của nến Winter Garden"><img src="images/buc-winter-garden.webp" width="600" height="500" alt="Nến Winter Garden: khu vườn tuyết trong ly thủy tinh" loading=lazy></div>
+        </div>
+        <figcaption>
+          <p class="pick" aria-live="polite"><strong id="pick-name">Christmas Tree</strong> <span class="num" id="pick-price">170.000&nbsp;₫</span><span id="pick-note">Cây thông trong ly thủy tinh, cháy khoảng 24 giờ</span></p>
+          <a class="btn" id="pick-order" href="#dat-nen" data-pick="christmas-tree">Đặt mẫu này</a>
+        </figcaption>
+      </figure>
+      <ul class="names">
+        <li><button class="name" type="button" aria-pressed="true" data-show="christmas-tree" data-price="170.000&nbsp;₫" data-note="Cây thông trong ly thủy tinh, cháy khoảng 24 giờ"><span>Christmas Tree</span><span class="num">170.000&nbsp;₫</span></button></li>
+        <li><button class="name" type="button" aria-pressed="false" data-show="snow-twist" data-price="80.000&nbsp;₫" data-note="Dáng xoắn trắng như làn tuyết, cháy khoảng 24 giờ"><span>Snow Twist</span><span class="num">80.000&nbsp;₫</span></button></li>
+        <li><button class="name" type="button" aria-pressed="false" data-show="winter-gnome" data-price="80.000&nbsp;₫" data-note="Chú lùn mùa đông đội mũ len, cháy khoảng 24 giờ"><span>Winter Gnome</span><span class="num">80.000&nbsp;₫</span></button></li>
+        <li><button class="name" type="button" aria-pressed="false" data-show="santa-egg" data-price="105.000&nbsp;₫" data-note="Vỏ trứng nứt, ông già Noel bên trong, cháy khoảng 20 giờ"><span>Santa Egg</span><span class="num">105.000&nbsp;₫</span></button></li>
+        <li><button class="name" type="button" aria-pressed="false" data-show="frosted-jade" data-price="85.000&nbsp;₫" data-note="Hũ vuông vân đá xanh ngọc, cháy khoảng 24 giờ"><span>Frosted Jade</span><span class="num">85.000&nbsp;₫</span></button></li>
+        <li><button class="name" type="button" aria-pressed="false" data-show="snowy-blush" data-price="165.000&nbsp;₫" data-note="Hũ trắng, dải hồng phấn, cháy khoảng 36 giờ"><span>Snowy Blush</span><span class="num">165.000&nbsp;₫</span></button></li>
+        <li><button class="name" type="button" aria-pressed="false" data-show="forest-mist" data-price="165.000&nbsp;₫" data-note="Hũ trắng, vân xanh rừng, cháy khoảng 36 giờ"><span>Forest Mist</span><span class="num">165.000&nbsp;₫</span></button></li>
+        <li><button class="name" type="button" aria-pressed="false" data-show="winter-garden" data-price="170.000&nbsp;₫" data-note="Khu vườn tuyết trong ly thủy tinh"><span>Winter Garden</span><span class="num">170.000&nbsp;₫</span></button></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="burn" aria-labelledby="h-burn">
+    <div class="container">
+      <h2 id="h-burn">Mẫu nào cháy lâu nhất?</h2>
+      <table>
+        <caption class="visually-hidden">Thời gian cháy của từng mẫu nến, tính bằng giờ</caption>
+        <tbody>
+          <tr><th scope="row">Snowy Blush</th><td class="track"><span style="--h:36"></span></td><td class="num">36 giờ</td></tr>
+          <tr><th scope="row">Forest Mist</th><td class="track"><span style="--h:36"></span></td><td class="num">36 giờ</td></tr>
+          <tr><th scope="row">Christmas Tree</th><td class="track"><span style="--h:24"></span></td><td class="num">24 giờ</td></tr>
+          <tr><th scope="row">Snow Twist</th><td class="track"><span style="--h:24"></span></td><td class="num">24 giờ</td></tr>
+          <tr><th scope="row">Winter Gnome</th><td class="track"><span style="--h:24"></span></td><td class="num">24 giờ</td></tr>
+          <tr><th scope="row">Frosted Jade</th><td class="track"><span style="--h:24"></span></td><td class="num">24 giờ</td></tr>
+          <tr><th scope="row">Santa Egg</th><td class="track"><span style="--h:20"></span></td><td class="num">20 giờ</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="care" aria-labelledby="h-care">
+    <div class="care-photo" data-slot="care" data-alt="Hũ nến 2510 đang cháy trong ánh sáng tối"><img src="images/hu-den.jpg" width="1200" height="896" alt="Hũ nến đen đang cháy trên bệ đá, nắp đồng tựa bên cạnh" loading="lazy"></div>
+    <div class="care-text">
+      <h2 id="h-care">Đốt sao cho nến cháy đẹp</h2>
+      <dl>
+        <div><dt>Cắt bấc còn nửa phân</dt><dd>Lửa êm hơn và ít khói đen.</dd></div>
+        <div><dt>Lần đầu đốt 2 đến 3 giờ</dt><dd>Sáp tan đều ra sát thành hũ, nến không bị lõm giữa.</dd></div>
+        <div><dt>Đừng để nến cháy một mình</dt><dd>Đặt nơi phẳng, xa rèm cửa, trẻ nhỏ và thú cưng.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="season" id="dip" aria-labelledby="h-season">
+    <div class="container">
+      <h2 id="h-season">Nến theo dịp</h2>
+      <ul>
+        <li><a href="#dat-nen" data-season="Noel"><strong>Noel</strong><span>Đang bán, đến hết 31 tháng 12</span><em>Đặt cho Noel</em></a></li>
+        <li><a href="#dat-nen" data-season="Tết"><strong>Tết</strong><span>Bán từ 7 tháng 1 đến 12 tháng 2</span><em>Đặt cho Tết</em></a></li>
+        <li><a href="#dat-nen" data-season="Valentine"><strong>Valentine</strong><span>Bán từ 1 đến 14 tháng 2</span><em>Đặt cho Valentine</em></a></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="order" id="dat-nen" aria-labelledby="h-order">
+    <div class="container">
+      <form id="order">
+        <h2 id="h-order">Soạn sẵn lời nhắn, gửi qua Zalo</h2>
+        <div class="fields">
+          <fieldset class="wide chips"><legend>Mẫu nến</legend>
+            <input type="radio" name="candle" id="c-christmas-tree" value="christmas-tree" data-name="Christmas Tree" data-price="170000" checked><label for="c-christmas-tree">Christmas Tree</label>
+            <input type="radio" name="candle" id="c-snow-twist" value="snow-twist" data-name="Snow Twist" data-price="80000"><label for="c-snow-twist">Snow Twist</label>
+            <input type="radio" name="candle" id="c-winter-gnome" value="winter-gnome" data-name="Winter Gnome" data-price="80000"><label for="c-winter-gnome">Winter Gnome</label>
+            <input type="radio" name="candle" id="c-santa-egg" value="santa-egg" data-name="Santa Egg" data-price="105000"><label for="c-santa-egg">Santa Egg</label>
+            <input type="radio" name="candle" id="c-frosted-jade" value="frosted-jade" data-name="Frosted Jade" data-price="85000"><label for="c-frosted-jade">Frosted Jade</label>
+            <input type="radio" name="candle" id="c-snowy-blush" value="snowy-blush" data-name="Snowy Blush" data-price="165000"><label for="c-snowy-blush">Snowy Blush</label>
+            <input type="radio" name="candle" id="c-forest-mist" value="forest-mist" data-name="Forest Mist" data-price="165000"><label for="c-forest-mist">Forest Mist</label>
+            <input type="radio" name="candle" id="c-winter-garden" value="winter-garden" data-name="Winter Garden" data-price="170000"><label for="c-winter-garden">Winter Garden</label>
+          </fieldset>
+          <div class="field"><label for="qty">Số lượng</label><div class="stepper"><button type="button" data-step="-1" disabled aria-label="Bớt một hũ">−</button><input id="qty" name="qty" type="number" inputmode="numeric" min="1" max="99" value="1"><button type="button" data-step="1" aria-label="Thêm một hũ">+</button></div></div>
+          <div class="field"><label for="season">Dịp</label><select id="season" name="season"><option value="">Không theo dịp</option><option>Noel</option><option>Tết</option><option>Valentine</option></select></div>
+          <div class="field wide"><label for="note">Ghi chú (không bắt buộc)</label><input id="note" name="note" type="text" maxlength="140" autocomplete="off"></div>
+        </div>
+      </form>
+      <div class="sheet">
+        <blockquote id="message">Chào 2510 Candle, mình muốn đặt 1 Christmas Tree. Xưởng báo giúp mình ngày nhận nhé.</blockquote>
+        <dl class="total"><dt>Tiền nến, chưa gồm phí giao</dt><dd class="num" id="sum">170.000&nbsp;₫</dd></dl>
+        <a class="btn" id="send" href="https://zalo.me/0335339650" target="_blank" rel="noopener">Chép lời nhắn và mở Zalo</a>
+        <p class="status" id="status" role="status">Zalo mở ra thì dán lời nhắn vào khung chat.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="ask" aria-labelledby="h-ask">
+    <div class="container">
+      <h2 id="h-ask">Khách hay hỏi xưởng</h2>
+      <dl>
+        <div><dt>Đặt xong bao lâu thì có nến?</dt><dd>Xưởng đổ nến trong 2 đến 3 ngày, sau đó mới tính thời gian giao.</dd></div>
+        <div><dt>Muốn một mẫu riêng thì sao?</dt><dd>Được. Bạn tả ý mình muốn trong ô ghi chú, xưởng tư vấn hũ, mùi và báo giá.</dd></div>
+        <div><dt>Mua nhiều làm quà có giá khác không?</dt><dd>Có giá sỉ. Ghi số lượng và ngày cần để xưởng báo lại.</dd></div>
+        <div><dt>Hết nến thì hũ dùng làm gì?</dt><dd>Rửa sáp thừa bằng nước ấm rồi trồng cây nhỏ hay cắm bút.</dd></div>
+      </dl>
+    </div>
+  </section>
+</main>
+<footer>
+  <div class="container">
+    <img class="mast" src="images/logo-2510.png" width="1600" height="374" alt="2510 Candle">
+    <ul>
+      <li>Zalo <a href="https://zalo.me/0335339650" target="_blank" rel="noopener">0335 339 650</a></li>
+      <li><a href="https://www.facebook.com/profile.php?id=61597287832602" target="_blank" rel="noopener">Facebook</a></li>
+      <li><a href="https://www.instagram.com/2510.candle" target="_blank" rel="noopener">Instagram</a></li>
+    </ul>
+  </div>
+</footer>
+<script>window.hallmarkSlots = (m) => { for (const [k, v] of Object.entries(m)) { const s = document.querySelector(`[data-slot="${k}"]`); if (!s) continue; const im = new Image(); im.src = typeof v === 'string' ? v : v.src; im.alt = (typeof v === 'object' && v.alt) || s.dataset.alt || ''; s.querySelectorAll(':scope > img').forEach((o) => o.remove()); s.prepend(im); } };
+document.querySelectorAll('[data-slot] img').forEach((i) => { if (i.complete && !i.naturalWidth) i.remove(); else i.addEventListener('error', () => i.remove(), { once: true }); });</script>
+<script src="header.js"></script>
+<script src="range.js"></script>
+<script src="order.js"></script>
+<script src="flame.js"></script>
+</body>
+</html>

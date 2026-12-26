@@ -1,7 +1,6 @@
 // Cài đặt › Giao diện web (docs/pages/site-theme.md): danh sách + trang chi tiết — chế độ lưu trên trình duyệt
 import { expect, test } from "./support/harness.mjs";
 
-const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
 const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("bo-site-themes-v1") ?? "null"));
 const theme = async (page, id) => (await stored(page))?.find((t) => t.id === id);
 const preview = (page) => page.getByLabel("Xem trước trang chủ");
@@ -21,12 +20,12 @@ test("Danh sách có sẵn Mặc định; sửa Mặc định, xem trước đ�
   await page.getByRole("link", { name: "Mặc định", exact: true }).click();
   await expect(page).toHaveURL(/\/settings\/site-theme\/default$/);
   await expect(page.getByText("Chưa cấu hình — web đang dùng nội dung có sẵn")).toBeVisible();
-  await expect(preview(page)).toContainText("Made by hand, never twice.");
+  await expect(preview(page)).toContainText("dịu cả ngày");
   // Mặc định không gắn concept
   await expect(page.getByLabel("Dùng cho concept")).toHaveCount(0);
 
   await page.getByLabel("Nội dung thanh thông báo").fill("Miễn phí giao hàng nội thành");
-  await page.getByLabel("Câu lớn dưới ảnh").fill("Ánh nến của mùa đông");
+  await page.getByLabel("Chữ trên nút").fill("Ánh nến của mùa đông");
   await expect(preview(page)).toContainText("Ánh nến của mùa đông");
   await expect(page.getByText("Có thay đổi chưa lưu")).toBeVisible();
 
@@ -35,29 +34,15 @@ test("Danh sách có sẵn Mặc định; sửa Mặc định, xem trước đ�
   await page.getByLabel("Tiêu đề (tối đa 2 dòng)").fill("Ánh sáng nhỏ\nẤm áp lớn");
   await expect(preview(page)).toContainText("Ấm áp lớn");
 
-  // Chưa chọn ảnh: xem trước và ô ảnh dùng ảnh có sẵn của web
-  await expect(preview(page).locator("section img").first()).toHaveAttribute("src", "/site-preview/hero-2510.jpg");
-  await expect(page.getByRole("region", { name: "Hero" }).getByText("Ảnh có sẵn của web")).toBeVisible();
-  // Ảnh hero nhỏ: cảnh báo nhưng vẫn nhận
-  await page.getByRole("region", { name: "Hero" }).locator("input[type=file]").first().setInputFiles({ name: "hero.png", mimeType: "image/png", buffer: PNG });
-  await expect(page.getByText(/nên dùng ảnh rộng từ 1600px/)).toBeVisible();
-  await expect(preview(page).locator("section img").first()).toHaveAttribute("src", /^data:image/);
-  // Video nền: xem trước chiếu video thay ảnh — lặp, không tiếng, không nút điều khiển
-  const hero = page.getByRole("region", { name: "Hero" });
-  await hero.locator("input[type=file][accept^=video]").setInputFiles({ name: "hero.mp4", mimeType: "video/mp4", buffer: Buffer.from("video-thu") });
-  const video = preview(page).locator("section video");
-  await expect(video).toHaveAttribute("src", /^blob:/);
-  expect(await video.evaluate((v: HTMLVideoElement) => ({ loop: v.loop, muted: v.muted, controls: v.controls }))).toEqual({ loop: true, muted: true, controls: false });
-  await expect(hero.getByRole("button", { name: "Bỏ video: Video hero" })).toBeVisible();
+  // Hero hũ nến: chỉ đổi được chữ, không còn ô ảnh / video
+  await expect(preview(page).locator("section img").nth(1)).toHaveAttribute("src", "/site-preview/hu-nen.webp");
+  await expect(page.getByRole("region", { name: "Hero" }).locator("input[type=file]")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Lưu và đăng lên web" }).click();
   await expect(page.getByText(/Đã đăng giao diện lên web/)).toBeVisible();
   const saved = await theme(page, "default");
   expect(saved.draft).toBeNull();
-  expect(saved.published).toMatchObject({ announcement: "Miễn phí giao hàng nội thành", hero: { mark: "Ánh nến của mùa đông", title: "Ánh sáng nhỏ\nẤm áp lớn" } });
-  expect(saved.published.hero.image).toMatch(/^data:image/);
-  // Chế độ dữ liệu trên trình duyệt: video lưu dạng data URL (chế độ BE tải lên Cloudinary)
-  expect(saved.published.hero.video).toMatch(/^data:video\/mp4/);
+  expect(saved.published).toMatchObject({ announcement: "Miễn phí giao hàng nội thành", hero: { cta: "Ánh nến của mùa đông", title: "Ánh sáng nhỏ\nẤm áp lớn" } });
   expect(saved.published).not.toHaveProperty("conceptIds");
   await expect(page.getByText(/^Cập nhật lúc \d{2}:\d{2} /)).toBeVisible();
 
@@ -75,24 +60,20 @@ test("Thêm giao diện cho concept: gắn concept, Lưu nháp, Lưu và đăng 
   await expect(page.getByRole("heading", { name: "Giáng sinh 2026" })).toBeVisible();
   await expect(page.getByText("Chưa gắn concept — giao diện sẽ không lên web.")).toBeVisible();
   await expect(page.getByText("Để trống = dùng của Mặc định").first()).toBeVisible();
-  // Ô ảnh để trống (không hiện ảnh gốc như Mặc định)
-  await expect(page.getByRole("region", { name: "Hero" }).getByText("Dùng ảnh của Mặc định")).toBeVisible();
-  await expect(page.getByRole("img", { name: "Ảnh hero" }).locator("img")).toHaveCount(0);
-
   // Gắn Noel (dữ liệu mẫu: không đặt ngày → luôn trong mùa)
   await page.getByLabel("Dùng cho concept").click();
   await page.locator(".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option").filter({ hasText: "Noel" }).click();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("alert").filter({ hasText: "Giao diện sẽ tự lên web mọi ngày." })).toBeVisible();
 
-  await page.getByLabel("Câu lớn dưới ảnh").fill("Giáng sinh an lành");
+  await page.getByLabel("Chữ trên nút").fill("Giáng sinh an lành");
   await expect(preview(page)).toContainText("Giáng sinh an lành");
   await page.getByRole("button", { name: "Lưu nháp" }).click();
   await expect(page.getByText("Đã lưu nháp")).toBeVisible();
   await expect(page.getByText("Bản nháp chưa đăng lên web")).toBeVisible();
   const id = page.url().split("/").at(-1);
   // Chỉ lưu phần đã điền (khối khác rỗng)
-  expect((await theme(page, id)).draft).toMatchObject({ conceptIds: ["noel"], logo: {}, hero: { mark: "Giáng sinh an lành" }, collection: {} });
+  expect((await theme(page, id)).draft).toMatchObject({ conceptIds: ["noel"], logo: {}, hero: { cta: "Giáng sinh an lành" }, collection: {} });
   expect((await theme(page, id)).draft.care?.steps).toBeUndefined();
 
   // Nháp chưa đăng: web vẫn dùng Mặc định
@@ -315,4 +296,24 @@ test("Đường dẫn giao diện không tồn tại: báo không tìm thấy", 
   await expect(page.getByText("Không tìm thấy giao diện")).toBeVisible();
   await page.getByRole("button", { name: "Về danh sách giao diện" }).click();
   await expect(page).toHaveURL(/\/settings\/site-theme$/);
+});
+
+test("Giao diện cũ có ảnh hero đã lưu: sửa chữ rồi lưu thì ảnh cũ vẫn còn trong dữ liệu", async ({ page, t }) => {
+  void t;
+  await page.goto("/settings/site-theme");
+  const at = "2026-12-01T00:00:00.000Z";
+  const image = "/site-preview/story.jpg";
+  await page.evaluate(
+    ([at, image]) =>
+      localStorage.setItem(
+        "bo-site-themes-v1",
+        JSON.stringify([{ id: "default", name: "Mặc định", isDefault: true, published: { hero: { image, mark: "Câu cũ" } }, draft: null, publishedAt: at, updatedAt: at }]),
+      ),
+    [at, image],
+  );
+  await page.goto("/settings/site-theme/default");
+  await page.getByLabel("Chữ trên nút").fill("Xem nến");
+  await page.getByRole("button", { name: "Lưu và đăng lên web" }).click();
+  await expect(page.getByText(/Đã đăng giao diện lên web/)).toBeVisible();
+  expect((await theme(page, "default")).published.hero).toEqual({ image, mark: "Câu cũ", cta: "Xem nến" });
 });

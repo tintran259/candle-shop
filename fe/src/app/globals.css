@@ -72,14 +72,6 @@ html[data-contact-open] [data-back-to-top] {
   visibility: hidden !important;
 }
 
-/* Video nền hero (hero-video.tsx): Safari / iPhone không tự phát được (tiết kiệm pin) thì hiện nút Play giữa video — ẩn đi, chỉ để ảnh khung đầu */
-.hero-video::-webkit-media-controls,
-.hero-video::-webkit-media-controls-start-playback-button,
-.hero-video::-webkit-media-controls-overlay-play-button {
-  display: none !important;
-  -webkit-appearance: none;
-}
-
 /* Màn chờ (components/loading/slow-notice.tsx): thẻ "Máy chủ đang khởi động" chỉ hiện khi chờ quá 4 giây — CSS thuần, không cần JS */
 .slow-notice {
   opacity: 0;
@@ -129,8 +121,7 @@ html {
 /* Phần tử có hiệu ứng ẩn sẵn tới khi GSAP chạy (tránh nháy); lưới an toàn tự hiện sau 3 giây nếu script lỗi.
    Không có JS hoặc bật giảm chuyển động thì hiện bình thường */
 @media (prefers-reduced-motion: no-preference) {
-  .js [data-reveal],
-  .js [data-intro] {
+  .js [data-reveal] {
     visibility: hidden;
     animation: reveal-fallback 0s 3s forwards;
   }
