@@ -61,7 +61,7 @@ function Care({ t, mobile, pad }: { t: CareTheme; mobile: boolean; pad: number }
               <li key={i} style={{ display: "grid", gridTemplateColumns: "50px 1fr", padding: "0 0 28px", marginBottom: 19, borderBottom: `1px solid ${C.rule}` }}>
                 <span style={{ fontSize: 10, color: C.wine, paddingTop: 6 }}>{String(i + 1).padStart(2, "0")}</span>
                 <div>
-                  <div style={{ fontFamily: serif, fontSize: 24, color: C.ink }}>{t.steps?.[i]?.title || d.title}</div>
+                  <div style={{ fontFamily: serif, fontSize: 24, color: C.wine }}>{t.steps?.[i]?.title || d.title}</div>
                   <div style={{ fontSize: 12, lineHeight: "20px", marginTop: 8 }}>{t.steps?.[i]?.text || d.text}</div>
                 </div>
               </li>

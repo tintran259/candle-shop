@@ -29,7 +29,7 @@ export function Care({ content: care }: { content: CareContent }) {
                   <div data-reveal="fade" className="grid grid-cols-[50px_1fr] pb-[31px] pl-0.5">
                     <span className="pt-[3px] text-[10px] leading-3 text-wine tabular-nums">{String(i + 1).padStart(2, "0")}</span>
                     <div>
-                      <h3 className="display text-2xl leading-[29px] text-ink">{s.title}</h3>
+                      <h3 className="display text-2xl leading-[29px] text-wine">{s.title}</h3>
                       <p className="mt-2 text-[12px] leading-5 text-muted">{s.text}</p>
                     </div>
                   </div>

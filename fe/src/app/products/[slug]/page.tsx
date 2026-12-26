@@ -187,7 +187,7 @@ export default async function ProductDetailPage({ params }: Props) {
                 <p data-reveal="fade" className="eyebrow">
                   {t.suggest.eyebrow}
                 </p>
-                <h2 id="suggest-title" data-reveal="lines" className="display mt-3 text-[clamp(32px,3.4vw,48px)] text-ink">
+                <h2 id="suggest-title" data-reveal="lines" className="display mt-3 text-[clamp(32px,3.4vw,48px)] text-wine">
                   {t.suggest.title}
                 </h2>
               </div>

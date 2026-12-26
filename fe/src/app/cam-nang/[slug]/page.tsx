@@ -131,7 +131,7 @@ export default async function PostPage({ params }: Props) {
       {attached.length > 0 && (
         <section aria-labelledby="post-products" className="mt-24 md:mt-28">
           <Container>
-            <h2 id="post-products" className="display border-t border-rule pt-12 text-[clamp(30px,3.2vw,44px)] text-ink">
+            <h2 id="post-products" className="display border-t border-rule pt-12 text-[clamp(30px,3.2vw,44px)] text-wine">
               {blog.inPost}
             </h2>
             <ul className="mt-10 grid grid-cols-2 gap-x-4 gap-y-12 md:grid-cols-4 md:gap-x-6">
@@ -149,7 +149,7 @@ export default async function PostPage({ params }: Props) {
         <section aria-labelledby="post-related" className="mt-24 pb-24 md:mt-28 md:pb-28">
           <Container>
             <div className="flex items-end justify-between gap-4 border-t border-rule pt-12">
-              <h2 id="post-related" className="display text-[clamp(30px,3.2vw,44px)] text-ink">
+              <h2 id="post-related" className="display text-[clamp(30px,3.2vw,44px)] text-wine">
                 {blog.related}
               </h2>
               <Link href="/cam-nang" className="py-2 text-[11px] tracking-[0.07em] text-wine uppercase">

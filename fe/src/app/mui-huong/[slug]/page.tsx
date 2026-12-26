@@ -138,7 +138,7 @@ export default async function ScentPage({ params }: Props) {
       <section aria-labelledby="scent-products" className="mt-24 md:mt-32">
         <Container>
           <div className="flex flex-col gap-4 border-t border-rule pt-12 md:flex-row md:items-end md:justify-between md:pt-16">
-            <h2 id="scent-products" data-reveal="lines" className="display text-[clamp(32px,3.4vw,48px)] text-ink">
+            <h2 id="scent-products" data-reveal="lines" className="display text-[clamp(32px,3.4vw,48px)] text-wine">
               {t.products(s.name)}
             </h2>
             <div data-reveal="fade">
@@ -164,7 +164,7 @@ export default async function ScentPage({ params }: Props) {
       {related.length > 0 && (
         <section aria-labelledby="scent-related" className="mt-24 pb-24 md:mt-32 md:pb-28">
           <Container>
-            <h2 id="scent-related" data-reveal="lines" className="display border-t border-rule pt-12 text-[clamp(32px,3.4vw,48px)] text-ink md:pt-16">
+            <h2 id="scent-related" data-reveal="lines" className="display border-t border-rule pt-12 text-[clamp(32px,3.4vw,48px)] text-wine md:pt-16">
               {t.related}
             </h2>
             <ul className="mt-10 grid gap-x-6 gap-y-14 sm:grid-cols-2 lg:grid-cols-3 md:mt-12">

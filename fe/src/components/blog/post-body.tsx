@@ -63,7 +63,7 @@ export function PostBody({ blocks, products }: { blocks: Block[]; products: Map<
         switch (b.t) {
           case "h2":
             return (
-              <h2 key={i} id={b.id} className="display mt-14 mb-4 scroll-mt-28 text-[30px] leading-[1.15] text-ink md:text-[34px]">
+              <h2 key={i} id={b.id} className="display mt-14 mb-4 scroll-mt-28 text-[30px] leading-[1.15] text-wine md:text-[34px]">
                 {b.text}
               </h2>
             );

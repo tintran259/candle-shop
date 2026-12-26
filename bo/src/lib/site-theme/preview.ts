@@ -34,7 +34,7 @@ export const C = {
   mist: "#eee9de",
   ink: "#312d28",
   muted: "#615e54",
-  wine: "#650f21",
+  wine: "oklch(33% 0.122 20)", // = đỏ của hero
   copper: "#876042",
   rule: "#bbb4a4",
   // Hero hũ nến + thanh điều hướng

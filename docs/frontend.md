@@ -114,8 +114,8 @@ Từ 26/12/2026. Hũ nến trong bóng tối; rê chuột (điện thoại: ch�
 | Token | Giá trị | Dùng cho |
 |---|---|---|
 | `cream` | `#f5f2e9` | Nền trang |
-| `wine` | `#650f21` | Tiêu đề lớn, tên nến, liên kết |
-| `ink` | `#312d28` | Tiêu đề phụ |
+| `wine` | `oklch(33% 0.122 20)` (≈ `#660b19`) | Đỏ bằm của hero: tiêu đề (class `display`), tên nến, liên kết, thanh điều hướng. Hero và thanh điều hướng đọc chung token này; BO chép ở `bo/src/lib/site-theme/preview.ts` |
+| `ink` | `#312d28` | Câu phụ dưới tiêu đề, chữ đậm trong đoạn văn |
 | `muted` | `#615e54` | Chữ thường, nhãn |
 | `night` | `#282720` | Dải thông báo |
 | `rule` / `divider` / `field` | `#bbb4a4` / `#c9c3b4` / `#9d9585` | Đường kẻ, vạch dọc, gạch chân ô email |

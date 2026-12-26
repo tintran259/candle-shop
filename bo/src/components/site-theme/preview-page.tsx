@@ -22,7 +22,7 @@ function ShopEmpty({ mobile }: { mobile: boolean }) {
   return (
     <div style={{ maxWidth: 672, margin: `${mobile ? 48 : 64}px auto 0`, padding: `${mobile ? 56 : 80}px 0`, borderTop: `1px solid ${C.rule}`, textAlign: "center" }}>
       <div style={{ fontSize: 11, letterSpacing: "0.16em", textTransform: "uppercase" }}>Sắp lên kệ</div>
-      <div style={{ marginTop: 16, fontFamily: serif, fontSize: mobile ? 30 : 44, lineHeight: 1.1, color: C.ink }}>Mẫu nến mới đang được cập nhật</div>
+      <div style={{ marginTop: 16, fontFamily: serif, fontSize: mobile ? 30 : 44, lineHeight: 1.1, color: C.wine }}>Mẫu nến mới đang được cập nhật</div>
       <div style={{ maxWidth: 448, margin: "20px auto 0", fontSize: 14, lineHeight: "24px" }}>
         Các mẫu nến đang được đưa lên web. Cần nến cho dịp nào, bạn nhắn shop để được tư vấn mùi hương và đổ nến theo ý bạn.
       </div>

@@ -41,7 +41,7 @@ export function PostPreview({ title, excerpt, content }: { title: string; excerp
         switch (b.t) {
           case "h2":
             return (
-              <h2 key={i} style={{ fontFamily: serif, color: C.ink, fontSize: 30, fontWeight: 400, margin: "40px 0 12px" }}>
+              <h2 key={i} style={{ fontFamily: serif, color: C.wine, fontSize: 30, fontWeight: 400, margin: "40px 0 12px" }}>
                 {b.text}
               </h2>
             );

@@ -8,7 +8,7 @@ export function ShopEmpty({ contactUrl, heading: Heading = "h2" }: { contactUrl:
   return (
     <div className="mx-auto mt-12 max-w-2xl border-t border-rule py-14 text-center md:mt-16 md:py-20">
       <p className="eyebrow">{t.eyebrow}</p>
-      <Heading className="display mt-4 text-[clamp(30px,3.6vw,44px)] text-balance text-ink">{t.title}</Heading>
+      <Heading className="display mt-4 text-[clamp(30px,3.6vw,44px)] text-balance text-wine">{t.title}</Heading>
       <p className="mx-auto mt-5 max-w-md text-[14px] leading-6 text-muted">{t.text}</p>
       <div className="mx-auto mt-10 max-w-sm">
         {contactUrl ? (

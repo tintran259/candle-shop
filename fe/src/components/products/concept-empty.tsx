@@ -56,7 +56,7 @@ export function ConceptEmpty({ concept, contactUrl }: { concept: ShopConcept; co
   return (
     <section aria-live="polite" className="mx-auto mt-12 max-w-2xl border-t border-rule py-14 text-center md:mt-16 md:py-20">
       <p className="eyebrow">{upcoming ? t.upcomingEyebrow : t.emptyEyebrow}</p>
-      <h2 className="display mt-4 text-[clamp(30px,3.6vw,44px)] text-ink">{upcoming ? t.upcomingTitle(concept.name) : t.emptyTitle(concept.name)}</h2>
+      <h2 className="display mt-4 text-[clamp(30px,3.6vw,44px)] text-wine">{upcoming ? t.upcomingTitle(concept.name) : t.emptyTitle(concept.name)}</h2>
       {upcoming && concept.startsOn ? (
         <>
           <Countdown startsOn={concept.startsOn} />
