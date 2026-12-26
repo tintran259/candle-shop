@@ -4,12 +4,13 @@
 // Nút Tìm kiếm (hoặc Ctrl / ⌘ + K) mở hộp tìm kiếm. Dưới 1024px: nút hamburger kéo bảng menu từ trên xuống. Giao diện ở site-header.module.css
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { nav } from "@/content/home";
 import type { Chrome } from "@/lib/home";
 import { BrandLogo, cx } from "@/components/ui/primitives";
 import { SearchDialog } from "@/components/search/search-dialog";
 import { lockScroll } from "@/lib/scroll-lock";
+import { scrollToTop } from "@/lib/scroll-top";
 import s from "./site-header.module.css";
 
 // season: concept đang mùa (site-shell.tsx) — chèn sau "Sản phẩm"
@@ -35,6 +36,15 @@ export function SiteHeader({ overHero = false, chrome, season }: { overHero?: bo
   const closeSearch = () => {
     setSearching(false);
     trigger.current?.focus();
+  };
+
+  // Logo: đang ở trang chủ thì cuộn về đầu, thấy trọn hero (Link của Next không cuộn khi địa chỉ không đổi). Trang khác: về trang chủ như thường
+  const onLogo = (e: MouseEvent) => {
+    setOpen(false);
+    if (path !== "/" || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    if (window.location.hash) window.history.replaceState(null, "", "/");
+    scrollToTop();
   };
 
   useEffect(() => {
@@ -91,7 +101,7 @@ export function SiteHeader({ overHero = false, chrome, season }: { overHero?: bo
       )}
       <div className={s.bar}>
         <div className={s.row}>
-          <Link href="/" aria-label="2510 Candle — về trang chủ" onClick={() => setOpen(false)} className={s.logo}>
+          <Link href="/" aria-label="2510 Candle — về trang chủ" onClick={onLogo} className={s.logo}>
             <BrandLogo src={gathered ? chrome.logo.dark : chrome.logo.light} className="w-[124px] lg:w-[160px]" />
           </Link>
           <nav ref={menu} id="menu" aria-label="Điều hướng chính" className={s.menu}>

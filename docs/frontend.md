@@ -80,7 +80,7 @@ Khung chung mọi trang: `components/site-shell.tsx` (bỏ qua tới nội dung,
 
 | Figma | Khối | Thành phần | File |
 |---|---|---|---|
-| (không theo Figma, 26/12/2026) | Thông báo + điều hướng | Dải tối 28px + thanh 76px. Đầu trang chủ: trong suốt, chữ chìm theo hero tới khi thắp nến, nội dung trải tối đa 1680px. Cuộn quá 24px (hoặc trang khác, hoặc mở menu): nền trắng hết bề ngang, logo + chữ đỏ bằm, nội dung trượt vào khung 1440px; dải thông báo thu lại; thanh luôn đi theo, không ẩn. Dưới 1024px: hamburger hai nét | `components/site-header.tsx`, `site-header.module.css` |
+| (không theo Figma, 26/12/2026) | Thông báo + điều hướng | Dải tối 28px + thanh 76px. Đầu trang chủ: trong suốt, chữ chìm theo hero tới khi thắp nến, nội dung trải tối đa 1680px. Bấm logo khi đang ở trang chủ thì cuộn mượt về đầu, thấy trọn hero (`lib/scroll-top.ts`). Cuộn quá 24px (hoặc trang khác, hoặc mở menu): nền trắng hết bề ngang, logo + chữ đỏ bằm, nội dung trượt vào khung 1440px; dải thông báo thu lại; thanh luôn đi theo, không ẩn. Dưới 1024px: hamburger hai nét | `components/site-header.tsx`, `site-header.module.css` |
 | (không theo Figma, 26/12/2026) | Hero | Hũ nến trên lụa đỏ bằm, bản thiết kế ở `design/`. Xem [Hero hũ nến](#hero-hũ-nến) | `sections/hero.tsx`, `sections/hero-scene.tsx`, `lib/flame.ts` |
 | `2:6` | Cam kết | 4 nhãn in hoa canh giữa, vạch dọc giữa các nhãn (điện thoại: lưới 2×2) | `sections/promises.tsx` |
 | `2:7` | Bộ sưu tập | "ATELIER" 90px, câu dẫn + ghi chú canh phải, nhãn bộ sưu tập, 3 thẻ nến (ảnh 416×420, nhóm hương, tên + giá, nốt hương, dung tích), "Explore all candles ↗" | `sections/collection.tsx` |

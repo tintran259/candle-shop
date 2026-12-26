@@ -3,6 +3,7 @@
 // Bấm: cuộn mượt lên đầu (giảm chuyển động thì nhảy thẳng), đưa focus về logo để người dùng bàn phím tiếp tục từ đầu
 import { useRef } from "react";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
+import { scrollToTop } from "@/lib/scroll-top";
 
 const R = 22;
 const C = 2 * Math.PI * R;
@@ -26,8 +27,7 @@ export function BackToTop({ raised = false }: { raised?: boolean }) {
   );
 
   const toTop = () => {
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+    scrollToTop();
     document.querySelector<HTMLElement>("header a")?.focus({ preventScroll: true });
   };
 
