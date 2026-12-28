@@ -1,24 +1,28 @@
 import { DeleteOutlined, EnvironmentOutlined } from "@ant-design/icons";
-import { Button, Drawer, Form, Grid, Input, Popconfirm, Segmented, Typography } from "antd";
+import { Button, Drawer, Flex, Form, Grid, Input, Popconfirm, Segmented, Typography } from "antd";
 import { DrawerFooter } from "@/components/drawer-footer";
+import { AddressField } from "@/components/form/address-input";
 import { ImageUpload } from "@/components/form/image-upload";
 import { supplierIcons } from "@/components/suppliers/supplier-icons";
 import { useSuppliers } from "@/hooks/use-suppliers";
 import { useSaving } from "@/hooks/use-saving";
 import { useAskLeave } from "@/hooks/use-unsaved";
 import { searchMap } from "@/lib/delivery/links";
+import type { AddressArea } from "@/lib/address/admin";
 import { uploadImages } from "@/lib/image";
 import { isValidLink, normalizeLink, phoneDigits, SUPPLIER_ICONS, type Supplier, type SupplierIcon } from "@/lib/suppliers/types";
 
-type Values = { name: string; description?: string; avatar: "image" | "icon"; images?: string[]; icon?: SupplierIcon; link?: string; phone?: string; address?: string };
+type Values = { name: string; description?: string; avatar: "image" | "icon"; images?: string[]; icon?: SupplierIcon; link?: string; phone?: string; address?: string; area?: AddressArea };
+const EDITABLE: (keyof Values)[] = ["name", "description", "avatar", "images", "icon", "link", "phone", "address"];
 
-// Thêm / sửa nguồn sỉ: tên, mô tả, ảnh hoặc icon, link hoặc SĐT (ít nhất một), địa chỉ. supplier = null: thêm mới
+// Thêm / sửa nguồn sỉ: tên, mô tả, ảnh hoặc icon, link hoặc SĐT (ít nhất một), địa chỉ (ô địa chỉ như Tạo đơn + nút Google Maps). supplier = null: thêm mới
 export function SupplierDrawer({ open, supplier, onClose }: { open: boolean; supplier: Supplier | null; onClose: () => void }) {
   const { save, remove } = useSuppliers();
   const [form] = Form.useForm<Values>();
   const { saving, run } = useSaving();
   const askLeave = useAskLeave();
-  const close = () => !saving && askLeave(form.isFieldsTouched(), onClose);
+  // Mã tỉnh / phường (area) ô địa chỉ tự nhận khi mở form không tính là sửa; đổi tỉnh / phường thì address cũng đổi
+  const close = () => !saving && askLeave(form.isFieldsTouched(EDITABLE), onClose);
   const avatar = Form.useWatch("avatar", form) ?? "icon";
   const phone = Form.useWatch("phone", form);
   const address = Form.useWatch("address", form)?.trim();
@@ -34,6 +38,7 @@ export function SupplierDrawer({ open, supplier, onClose }: { open: boolean; sup
         link: supplier.link,
         phone: supplier.phone,
         address: supplier.address,
+        area: supplier.area,
       }
     : { name: "", avatar: "icon", images: [], icon: "shop" };
 
@@ -51,6 +56,7 @@ export function SupplierDrawer({ open, supplier, onClose }: { open: boolean; sup
         link: normalizeLink(v.link),
         phone: v.phone?.trim() || undefined,
         address: v.address?.trim().replace(/\s+/g, " ") || undefined,
+        area: v.address?.trim() ? v.area : undefined,
         createdAt: supplier?.createdAt ?? new Date().toISOString(),
       };
       await save(next);
@@ -169,22 +175,16 @@ export function SupplierDrawer({ open, supplier, onClose }: { open: boolean; sup
         </div>
 
         <div className="supplier-section">
-          <Form.Item
-            name="address"
-            label="Địa chỉ"
-            extra={
-              address ? (
-                <Typography.Link href={searchMap(address)} target="_blank" rel="noreferrer">
-                  <EnvironmentOutlined aria-hidden /> Xem thử trên Google Maps
-                </Typography.Link>
-              ) : (
-                "Kho, cửa hàng hoặc sạp chợ. Có địa chỉ thì thẻ có nút mở Google Maps."
-              )
-            }
-            style={{ marginBottom: 0 }}
-          >
-            <Input.TextArea autoSize={{ minRows: 1, maxRows: 4 }} maxLength={300} placeholder="Số nhà, tên đường, phường, tỉnh / thành phố" autoComplete="off" />
-          </Form.Item>
+          <AddressField form={form} name="address" areaName="area" label="Địa chỉ" style={{ marginBottom: 12 }} />
+          <Flex gap={8} align="center" wrap>
+            {/* Mở đúng địa chỉ đang nhập (cả khi chưa lưu) */}
+            <Button icon={<EnvironmentOutlined />} href={address ? searchMap(address) : undefined} target="_blank" rel="noreferrer" disabled={!address}>
+              Mở Google Maps
+            </Button>
+            <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+              {address ? "Xem đúng chỗ trước khi lưu." : "Kho, cửa hàng hoặc sạp chợ."}
+            </Typography.Text>
+          </Flex>
         </div>
       </Form>
     </Drawer>

@@ -465,7 +465,8 @@ Danh bạ nơi mua sỉ nguyên liệu ([pages/suppliers.md](./pages/suppliers.m
 | `icon` | string? | Một trong `shop`, `truck`, `factory`, `inbox`, `experiment`, `fire`, `color`, `gift`, `global`, `phone` |
 | `link` | string? | Không có giao thức thì BE thêm `https://` |
 | `phone` | string? | Số, dấu cách, `+ ( ) . -`; ít nhất 8 chữ số |
-| `address` | string? | Chữ tự do, tối đa 300 ký tự, gộp khoảng trắng |
+| `address` | string? | Địa chỉ đầy đủ, tối đa 300 ký tự, gộp khoảng trắng |
+| `area` | object? | Mã hành chính `{ kind: "new" \| "old", province, district?, ward }` như `shippingArea` của đơn (BE chỉ kiểm dạng; sai dạng `400`). Không có `address` thì bỏ |
 | `createdAt` | string | ISO |
 
 Bắt buộc có **`link` hoặc `phone`** (ít nhất một), không thì `400 "Nhập link hoặc số điện thoại."`.

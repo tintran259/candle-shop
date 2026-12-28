@@ -1,4 +1,6 @@
 // Nguồn sỉ nguyên liệu (docs/pages/suppliers.md): danh bạ nơi mua sỉ. API /api/admin/suppliers (docs/api.md#nguồn-sỉ)
+import type { AddressArea } from "@/lib/address/admin";
+
 export type Supplier = {
   id: string;
   name: string;
@@ -10,8 +12,9 @@ export type Supplier = {
   // Link (Shopee, Facebook, web…) hoặc SĐT — ít nhất một
   link?: string;
   phone?: string;
-  // Chữ tự do (kho, cửa hàng, sạp chợ…), mở trên Google Maps
+  // Địa chỉ đầy đủ (kho, cửa hàng, sạp chợ…) nhập bằng ô địa chỉ như Tạo đơn, mở trên Google Maps; area = mã tỉnh / (quận) / phường
   address?: string;
+  area?: AddressArea;
   createdAt: string;
 };
 

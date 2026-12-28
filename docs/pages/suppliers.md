@@ -23,13 +23,13 @@ Bán hàng › **Nguồn sỉ** (`/suppliers`, thay mục Đánh giá trên menu
 | Hình đại diện | | **Chọn icon** (10 icon: cửa hàng, giao hàng, xưởng, bao bì / hũ, hương liệu, bấc / sáp, màu, quà / phụ kiện, web / sàn, liên hệ) hoặc **Tải ảnh** (1 ảnh, tải lên Cloudinary khi bấm Lưu, thư mục "Khác" ở Kho ảnh, tên ảnh theo tên nguồn) |
 | Link | Link **hoặc** SĐT | Không cần gõ `https://`. Kiểm tra dạng link |
 | Số điện thoại | Link **hoặc** SĐT | Số, dấu cách, `+ ( ) . -`, ít nhất 8 chữ số |
-| Địa chỉ | | Chữ tự do, tối đa 300 ký tự (kho, cửa hàng, sạp chợ). Đang nhập có link "Xem thử trên Google Maps". Không thay được link / SĐT |
+| Địa chỉ | | **Ô địa chỉ như Tạo đơn** ([address.md](./address.md)): gõ / dán cả địa chỉ → tự nhận Tỉnh › (Quận) › Phường, nút Dán, Địa chỉ mới / cũ, chọn tay được; lưu chuỗi đầy đủ + mã `area`. Dưới ô có nút **Mở Google Maps** (tắt khi chưa nhập) để xem đúng chỗ trước khi lưu. Kho, cửa hàng, sạp chợ. Không thay được link / SĐT |
 
-Thiếu cả link lẫn SĐT thì báo "Nhập link hoặc số điện thoại." ở cả hai ô. Xóa ở chân drawer (xác nhận trước).
+Thiếu cả link lẫn SĐT thì báo "Nhập link hoặc số điện thoại." ở cả hai ô. Xóa ở chân drawer (xác nhận trước). Mở rồi đóng mà không sửa gì thì không hỏi "Bỏ thay đổi" (mã tỉnh / phường ô địa chỉ tự nhận lúc mở không tính là sửa).
 
 ## Dữ liệu
 
-- BE: bảng `Supplier` (`address` thêm bằng migration `supplier_address`), API `/api/admin/suppliers` ([api.md](../api.md#nguồn-sỉ)). BO: `bo/src/hooks/use-suppliers.ts` (kho `bo-suppliers-v1`), trang `bo/src/pages/suppliers.tsx`, `bo/src/components/suppliers/`.
+- BE: bảng `Supplier` (`address` thêm bằng migration `supplier_address`, mã `area` bằng `supplier_area`), API `/api/admin/suppliers` ([api.md](../api.md#nguồn-sỉ)). BO: `bo/src/hooks/use-suppliers.ts` (kho `bo-suppliers-v1`), trang `bo/src/pages/suppliers.tsx`, `bo/src/components/suppliers/`.
 - Kho ảnh biết ảnh nguồn sỉ đang dùng ("Nguồn sỉ: <tên>"), không cho xóa nhầm. Xóa toàn bộ dữ liệu (Cài đặt) xóa cả nguồn sỉ.
 - Chế độ dữ liệu trên trình duyệt (bộ e2e) có 2 nguồn mẫu.
 

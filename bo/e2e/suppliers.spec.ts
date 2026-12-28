@@ -59,16 +59,28 @@ test("Nguồn sỉ: danh sách mẫu, thêm, kiểm tra link / SĐT, tìm, sửa
   // Sửa: thêm SĐT → có nút Gọi + Zalo
   await page.getByRole("button", { name: "Sửa Bấc gỗ Đà Lạt" }).click();
   await drawer.getByLabel("Số điện thoại").fill("0912 000 111");
-  await drawer.getByLabel("Địa chỉ").fill("5 Phan Đình Phùng, Phường 2, Đà Lạt");
-  await expect(drawer.getByRole("link", { name: "Xem thử trên Google Maps" })).toHaveAttribute("href", maps("5 Phan Đình Phùng, Phường 2, Đà Lạt"));
+  // Ô địa chỉ như Tạo đơn: chưa nhập thì nút Google Maps tắt; gõ cả địa chỉ → tự nhận phường / tỉnh, ô chữ còn số nhà, chuỗi lưu ghi đủ tên + mã
+  const full = "67/10 Đường 38, Phường Hiệp Bình, Thành phố Hồ Chí Minh";
+  await expect(drawer.getByRole("button", { name: "Mở Google Maps" })).toBeDisabled();
+  await drawer.getByLabel("Địa chỉ", { exact: true }).fill("67/10 Đường 38, Phường Hiệp Bình, TP HCM");
+  await expect(drawer.locator(".address-input")).toContainText("Phường Hiệp Bình");
+  await drawer.getByLabel("Địa chỉ", { exact: true }).blur();
+  await expect(drawer.getByLabel("Địa chỉ", { exact: true })).toHaveValue("67/10 Đường 38");
+  await expect(drawer.getByRole("link", { name: "Mở Google Maps" })).toHaveAttribute("href", maps(full));
   await drawer.getByRole("button", { name: "Lưu" }).click();
   await expect(drawer).toBeHidden();
   await expect(added.getByRole("link", { name: /Gọi/ })).toHaveAttribute("href", "tel:0912000111");
   await expect(added.getByRole("link", { name: /Nhắn Zalo/ })).toBeVisible();
 
-  await expect(added.getByRole("link", { name: /Mở Google Maps/ })).toHaveAttribute("href", maps("5 Phan Đình Phùng, Phường 2, Đà Lạt"));
-  expect((await stored(page)).find((s) => s.name === "Bấc gỗ Đà Lạt").address).toBe("5 Phan Đình Phùng, Phường 2, Đà Lạt");
-  await page.getByLabel("Tìm nguồn sỉ").fill("phan dinh phung");
+  await expect(added.getByRole("link", { name: /Mở Google Maps/ })).toHaveAttribute("href", maps(full));
+  expect((await stored(page)).find((s) => s.name === "Bấc gỗ Đà Lạt")).toMatchObject({ address: full, area: { kind: "new", province: 79, ward: expect.any(Number) } });
+  // Mở lại: ô chữ chỉ còn số nhà, phường / tỉnh giữ trong ô chọn
+  await page.getByRole("button", { name: "Sửa Bấc gỗ Đà Lạt" }).click();
+  await expect(drawer.getByLabel("Địa chỉ", { exact: true })).toHaveValue("67/10 Đường 38");
+  await expect(drawer.locator(".address-input")).toContainText("Phường Hiệp Bình");
+  await drawer.getByRole("button", { name: "Hủy" }).click();
+  await expect(drawer).toBeHidden();
+  await page.getByLabel("Tìm nguồn sỉ").fill("hiep binh");
   await expect(page.locator(".supplier-card")).toHaveCount(1);
   await page.getByLabel("Tìm nguồn sỉ").fill("");
 

@@ -1,38 +1,15 @@
-// Nguồn sỉ nguyên liệu (docs/pages/suppliers.md): danh bạ nơi mua sỉ — tên, mô tả, ảnh hoặc icon, link hoặc SĐT (ít nhất một), địa chỉ.
+// Nguồn sỉ nguyên liệu (docs/pages/suppliers.md): danh bạ nơi mua sỉ — tên, mô tả, ảnh hoặc icon, link hoặc SĐT (ít nhất một), địa chỉ + mã tỉnh / phường.
 // Chỉ lưu thông tin liên lạc, chưa nối với Kho (nguyên liệu, phiếu nhập)
-import {
-  BadRequestException,
-  Body,
-  ConflictException,
-  Controller,
-  Delete,
-  Get,
-  HttpCode,
-  Injectable,
-  Module,
-  NotFoundException,
-  Param,
-  Post,
-  Put,
-} from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Delete, Get, HttpCode, Injectable, Module, NotFoundException, Param, Post, Put } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { IsOptional, IsString, Matches, MaxLength } from 'class-validator';
-import type { Supplier } from '../generated/prisma/client.js';
+import { Type } from 'class-transformer';
+import { IsOptional, IsString, Matches, MaxLength, ValidateNested } from 'class-validator';
+import { AreaDto, areaFromDb, areaToDb } from '../common/address-area.js';
+import { Prisma, type Supplier } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 // Tên icon có sẵn ở BO (lib/suppliers/types.ts)
-export const SUPPLIER_ICONS = [
-  'shop',
-  'truck',
-  'factory',
-  'inbox',
-  'experiment',
-  'fire',
-  'color',
-  'gift',
-  'global',
-  'phone',
-] as const;
+export const SUPPLIER_ICONS = ['shop', 'truck', 'factory', 'inbox', 'experiment', 'fire', 'color', 'gift', 'global', 'phone'] as const;
 
 class SupplierDto {
   @IsOptional() @IsString() @MaxLength(60) id?: string;
@@ -50,6 +27,8 @@ class SupplierDto {
   })
   phone?: string;
   @IsOptional() @IsString() @MaxLength(300) address?: string;
+  // Mã tỉnh / (quận) / phường của địa chỉ — ô địa chỉ như Tạo đơn, không bắt buộc
+  @IsOptional() @ValidateNested() @Type(() => AreaDto) area?: AreaDto;
 }
 
 const opt = <T>(v: T | null) => v ?? undefined;
@@ -62,6 +41,7 @@ const toDto = (s: Supplier) => ({
   link: opt(s.link),
   phone: opt(s.phone),
   address: opt(s.address),
+  area: areaFromDb(s.area),
   createdAt: s.createdAt.toISOString(),
 });
 
@@ -88,18 +68,15 @@ export class SuppliersService {
     const name = dto.name.trim();
     if (!name) throw new BadRequestException('Nhập tên nguồn sỉ.');
     const link = normalizeLink(dto.link);
-    if (link && !/^https?:\/\/[^\s.]+\.[^\s]+$/i.test(link))
-      throw new BadRequestException('Link không hợp lệ.');
+    if (link && !/^https?:\/\/[^\s.]+\.[^\s]+$/i.test(link)) throw new BadRequestException('Link không hợp lệ.');
     const phone = dto.phone?.trim() || null;
-    if (phone && phone.replace(/\D/g, '').length < 8)
-      throw new BadRequestException('Số điện thoại quá ngắn.');
-    if (!link && !phone)
-      throw new BadRequestException('Nhập link hoặc số điện thoại.');
+    if (phone && phone.replace(/\D/g, '').length < 8) throw new BadRequestException('Số điện thoại quá ngắn.');
+    if (!link && !phone) throw new BadRequestException('Nhập link hoặc số điện thoại.');
     const icon = dto.icon?.trim() || null;
-    if (icon && !(SUPPLIER_ICONS as readonly string[]).includes(icon))
-      throw new BadRequestException('Icon không hợp lệ.');
+    if (icon && !(SUPPLIER_ICONS as readonly string[]).includes(icon)) throw new BadRequestException('Icon không hợp lệ.');
     // Có ảnh thì không cần icon
     const image = dto.image?.trim() || null;
+    const address = dto.address?.trim().replace(/\s+/g, ' ') || null;
     return {
       name,
       description: dto.description?.trim() || null,
@@ -107,15 +84,16 @@ export class SuppliersService {
       icon: image ? null : icon,
       link,
       phone,
-      address: dto.address?.trim().replace(/\s+/g, ' ') || null,
+      address,
+      // Không còn địa chỉ thì bỏ luôn mã
+      area: address ? areaToDb(dto.area) : Prisma.DbNull,
     };
   }
 
   async create(dto: SupplierDto) {
     const data = this.data(dto);
     const id = dto.id ?? `sup-${Date.now().toString(36)}`;
-    if (await this.prisma.supplier.findUnique({ where: { id } }))
-      throw new ConflictException('Nguồn sỉ đã tồn tại.');
+    if (await this.prisma.supplier.findUnique({ where: { id } })) throw new ConflictException('Nguồn sỉ đã tồn tại.');
     return toDto(await this.prisma.supplier.create({ data: { id, ...data } }));
   }
 

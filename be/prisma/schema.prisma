@@ -610,6 +610,8 @@ model Supplier {
   link        String?
   phone       String?
   address     String?
+  // Mã hành chính của địa chỉ { kind, province, district?, ward } như Order.shippingArea (be/src/common/address-area.ts)
+  area        Json?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }
