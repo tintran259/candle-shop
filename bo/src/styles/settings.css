@@ -45,7 +45,8 @@
   padding: 20px;
   background: #fff;
 }
-@container (max-width: 559px) {
+/* Phương thức giao: hàng rộng có cột cố định 394px (công tắc, phí, số ngày, xóa, khoảng cách) — dưới 600px ô tên còn dưới ~200px thì xếp chồng */
+@container (max-width: 599px) {
   .ship-head {
     display: none;
   }
@@ -58,7 +59,7 @@
     padding-bottom: 12px;
     border-bottom: 1px solid #f1ece4;
   }
-  .ship-switch {
+  .ship-row .ship-switch {
     grid-area: switch;
   }
   .ship-name {
@@ -70,9 +71,11 @@
   .ship-days {
     grid-area: days;
   }
-  .ship-remove {
+  .ship-row .ship-remove {
     grid-area: remove;
   }
+}
+@container (max-width: 559px) {
   /* Đơn vị vận chuyển: mỗi đơn vị một thẻ — tên + xóa, link tra cứu, hai công tắc có chữ (Đang dùng · Bắt buộc mã vận đơn) */
   .carrier-row {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px;

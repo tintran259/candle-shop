@@ -13,11 +13,13 @@ test("Nguồn sỉ: danh sách mẫu, thêm, kiểm tra link / SĐT, tìm, sửa
   await expect(page.getByRole("menuitem", { name: /Nguồn sỉ/ })).toBeVisible();
   await expect(page.getByRole("menuitem", { name: /Đánh giá/ })).toHaveCount(0);
 
-  // Thẻ mẫu: nút Gọi (tel:), Zalo, Mở link
+  // Thẻ mẫu: dòng SĐT · địa chỉ · trang web, hàng nút Gọi (tel:), Zalo, Link, Bản đồ
   const wax = card(page, "Sáp Minh Long");
   await expect(wax.getByRole("link", { name: /Gọi Sáp Minh Long/ })).toHaveAttribute("href", "tel:0901234567");
   await expect(wax.getByRole("link", { name: /Nhắn Zalo/ })).toHaveAttribute("href", "https://zalo.me/0901234567");
-  await expect(wax.getByRole("link", { name: /Mở link/ })).toHaveText(/shopee\.vn/);
+  // Nút Link (tên đầy đủ có tên trang cho trình đọc màn hình); tên trang hiện ở dòng thông tin
+  await expect(wax.getByRole("link", { name: /Mở link Sáp Minh Long: shopee\.vn/ })).toHaveAttribute("href", /shopee\.vn/);
+  await expect(wax.locator(".supplier-card-info")).toContainText("shopee.vn");
 
   // Địa chỉ + nút Google Maps; nguồn không có địa chỉ thì không có nút
   await expect(wax).toContainText("12 Hải Thượng Lãn Ông, Phường Chợ Lớn, TP.HCM");

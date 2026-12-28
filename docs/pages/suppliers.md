@@ -4,13 +4,16 @@ Bán hàng › **Nguồn sỉ** (`/suppliers`, thay mục Đánh giá trên menu
 
 ## Danh sách
 
-- Mỗi nguồn một thẻ: ảnh hoặc icon (không có thì chữ cái đầu của tên), tên, mô tả (2 dòng), địa chỉ.
-- Nút liên lạc ngay trên thẻ:
-  - **SĐT** — bấm để gọi (`tel:`).
-  - **Zalo** — mở `zalo.me/<số>` (khi có SĐT).
-  - **Link** — mở trong tab mới, nút ghi tên miền gọn (vd `shopee.vn`).
-  - **Google Maps** — mở địa chỉ trên Google Maps (điện thoại tự mở app), bấm Đường đi ở đó để chỉ đường. Chỉ có khi nguồn có địa chỉ.
-- Bấm phần trên của thẻ (ảnh, tên) để sửa.
+- Mỗi nguồn một thẻ (`components/suppliers/supplier-card.tsx`), ba phần:
+  - **Đầu thẻ** — ảnh hoặc icon (không có thì chữ cái đầu của tên), tên, mô tả (tối đa 2 dòng), biểu tượng bút. Bấm để sửa.
+  - **Dòng thông tin** (khối nền nhạt, mỗi mục một icon) — SĐT, địa chỉ (tối đa 2 dòng), tên miền gọn của link (vd `shopee.vn`). Mục nào trống thì không hiện.
+  - **Hàng nút** ở đáy thẻ, các ô bằng nhau (số cột = số nút), icon trên chữ, cao 52px, cách nhau 8px:
+    - **Gọi** — gọi số (`tel:`).
+    - **Zalo** — mở `zalo.me/<số>` (khi có SĐT).
+    - **Link** — mở link trong tab mới.
+    - **Bản đồ** — mở địa chỉ trên Google Maps (điện thoại tự mở app), bấm Đường đi ở đó để chỉ đường. Chỉ có khi nguồn có địa chỉ.
+  - Tên đầy đủ cho trình đọc màn hình giữ như cũ ("Gọi <tên>: <số>", "Nhắn Zalo <tên>", "Mở link <tên>: <tên miền>", "Mở Google Maps <tên>: <địa chỉ>").
+- Thẻ cùng hàng cao bằng nhau nên hàng nút thẳng hàng.
 - Ô **tìm** theo tên, mô tả, địa chỉ, SĐT, link — không phân biệt dấu ("sap" khớp "Sáp").
 - Mới thêm nằm trước. Điện thoại: một cột.
 

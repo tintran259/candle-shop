@@ -1,14 +1,12 @@
-import { EnvironmentOutlined, LinkOutlined, MessageOutlined, PhoneOutlined, PlusOutlined, SearchOutlined } from "@ant-design/icons";
+import { PlusOutlined, SearchOutlined } from "@ant-design/icons";
 import { Button, Card, Empty, Flex, Input, Typography } from "antd";
 import { useMemo, useState } from "react";
 import { CategoriesSkeleton } from "@/components/skeletons";
-import { SupplierAvatar } from "@/components/suppliers/supplier-avatar";
+import { SupplierCard } from "@/components/suppliers/supplier-card";
 import { SupplierDrawer } from "@/components/suppliers/supplier-drawer";
 import { useSuppliers } from "@/hooks/use-suppliers";
-import { searchMap } from "@/lib/delivery/links";
 import { formatNumber } from "@/lib/format";
-import { zaloLink } from "@/lib/messages";
-import { linkHost, type Supplier } from "@/lib/suppliers/types";
+import type { Supplier } from "@/lib/suppliers/types";
 import { useTitle } from "@/lib/use-title";
 import { useDrawerTarget } from "@/lib/use-open-param";
 
@@ -44,7 +42,7 @@ export function SuppliersPage() {
             Nguồn sỉ
           </Typography.Title>
           <Typography.Text type="secondary">
-            Danh bạ nơi mua sỉ nguyên liệu: sáp, hũ, bấc, hương liệu, bao bì… Bấm số để gọi hoặc nhắn Zalo, bấm link để mở shop, bấm Google Maps để xem đường tới.
+            Danh bạ nơi mua sỉ nguyên liệu: sáp, hũ, bấc, hương liệu, bao bì… Bấm số để gọi hoặc nhắn Zalo, bấm link để mở shop, bấm Bản đồ để xem đường tới.
           </Typography.Text>
         </div>
         <div className="mobile-dock">
@@ -89,48 +87,5 @@ export function SuppliersPage() {
 
       <SupplierDrawer key={drawerKey} open={editing !== undefined} supplier={editing ?? null} onClose={() => setEditing(undefined)} />
     </Flex>
-  );
-}
-
-// Thẻ một nguồn: ảnh / icon, tên, mô tả; địa chỉ; hàng nút liên lạc (Gọi, Zalo, Mở link, Google Maps). Bấm phần trên để sửa
-function SupplierCard({ supplier: s, onEdit }: { supplier: Supplier; onEdit: () => void }) {
-  const zalo = s.phone ? zaloLink(s.phone) : null;
-  return (
-    <article className="supplier-card">
-      <button type="button" className="supplier-card-main" onClick={onEdit} aria-label={`Sửa ${s.name}`}>
-        <SupplierAvatar supplier={s} />
-        <span className="supplier-card-text">
-          <span className="supplier-card-name">{s.name}</span>
-          {s.description && <span className="supplier-card-desc">{s.description}</span>}
-          {s.address && (
-            <span className="supplier-card-address">
-              <EnvironmentOutlined aria-hidden /> <span>{s.address}</span>
-            </span>
-          )}
-        </span>
-      </button>
-      <div className="supplier-card-actions">
-        {s.phone && (
-          <Button href={`tel:${s.phone.replace(/[^\d+]/g, "")}`} icon={<PhoneOutlined />} aria-label={`Gọi ${s.name}: ${s.phone}`}>
-            {s.phone}
-          </Button>
-        )}
-        {zalo && (
-          <Button href={zalo} target="_blank" rel="noreferrer" icon={<MessageOutlined />} aria-label={`Nhắn Zalo ${s.name}`}>
-            Zalo
-          </Button>
-        )}
-        {s.link && (
-          <Button href={s.link} target="_blank" rel="noreferrer" icon={<LinkOutlined />} aria-label={`Mở link ${s.name}: ${linkHost(s.link)}`} className="supplier-card-link">
-            {linkHost(s.link)}
-          </Button>
-        )}
-        {s.address && (
-          <Button href={searchMap(s.address)} target="_blank" rel="noreferrer" icon={<EnvironmentOutlined />} aria-label={`Mở Google Maps ${s.name}: ${s.address}`}>
-            Google Maps
-          </Button>
-        )}
-      </div>
-    </article>
   );
 }

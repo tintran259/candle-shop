@@ -10,10 +10,11 @@
     gap: 12px;
   }
 }
+/* Thẻ: đầu (bấm sửa) → dòng thông tin → hàng nút ở đáy; thẻ cùng hàng cao bằng nhau nên hàng nút thẳng hàng */
 .supplier-card {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   padding: 16px;
   border-radius: 20px;
   background: var(--ant-color-bg-container);
@@ -22,8 +23,9 @@
 .supplier-card-main {
   display: flex;
   align-items: flex-start;
-  gap: 14px;
+  gap: 12px;
   width: 100%;
+  min-height: 48px;
   padding: 0;
   border: 0;
   background: none;
@@ -38,15 +40,17 @@
   outline-offset: 4px;
 }
 .supplier-card-text {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   min-width: 0;
 }
 .supplier-card-name {
   font-weight: 600;
   font-size: 16px;
   line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 .supplier-card-desc {
   font-size: 13px;
@@ -56,34 +60,110 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  white-space: pre-line;
 }
-.supplier-card-address {
+/* Gợi ý bấm để sửa: mờ, đậm lên khi rê chuột */
+.supplier-card-edit {
+  flex: none;
+  margin-top: 3px;
+  font-size: 14px;
+  color: var(--ant-color-text-quaternary);
+  transition: color 0.15s;
+}
+.supplier-card-main:hover .supplier-card-edit,
+.supplier-card-main:focus-visible .supplier-card-edit {
+  color: var(--ant-color-primary);
+}
+/* Dòng thông tin: icon + chữ, mỗi mục một dòng */
+.supplier-card-info {
   display: flex;
+  flex-direction: column;
   gap: 6px;
+  margin: 0;
+  padding: 10px 12px;
+  list-style: none;
+  border-radius: 12px;
+  background: var(--ant-color-fill-quaternary);
   font-size: 13px;
   line-height: 1.5;
-  color: var(--ant-color-text-secondary);
-  overflow-wrap: anywhere;
 }
-.supplier-card-address > .anticon {
-  margin-top: 3px;
-}
-.supplier-card-actions {
+.supplier-card-info li {
   display: flex;
-  flex-wrap: wrap;
   gap: 8px;
-  margin-top: auto;
+  min-width: 0;
 }
-.supplier-card-link {
-  max-width: 100%;
+.supplier-card-info-icon {
+  flex: none;
+  color: var(--ant-color-text-tertiary);
 }
-.supplier-card-link > span:last-child {
+.supplier-card-info-text {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
-@media (pointer: coarse) {
-  .supplier-card-actions .ant-btn {
-    min-height: 40px;
+/* Địa chỉ dài: tối đa 2 dòng */
+.supplier-card-address .supplier-card-info-text {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+/* Hàng nút liên hệ: các ô bằng nhau (số cột = số nút), icon trên chữ, cao 52px, luôn ở đáy thẻ */
+.supplier-card-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--ant-color-border-secondary);
+}
+.supplier-card-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 6px 4px;
+  border-radius: 12px;
+  border: 1px solid var(--ant-color-border-secondary);
+  background: #fff;
+  color: var(--ant-color-text);
+  font-size: 12px;
+  line-height: 1.2;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s,
+    color 0.15s;
+}
+.supplier-card-action > .anticon {
+  font-size: 18px;
+  color: var(--ant-color-primary);
+}
+.supplier-card-action > span:last-child {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.supplier-card-action:hover {
+  border-color: var(--ant-color-primary);
+  background: var(--ant-color-primary-bg);
+  color: var(--ant-color-text);
+}
+.supplier-card-action:active {
+  background: var(--ant-color-primary-bg-hover);
+}
+.supplier-card-action:focus-visible {
+  outline: 2px solid var(--ant-color-primary);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .supplier-card-action,
+  .supplier-card-edit {
+    transition: none;
   }
 }
 
