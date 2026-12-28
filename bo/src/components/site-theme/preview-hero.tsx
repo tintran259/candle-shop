@@ -15,7 +15,7 @@ export function PreviewHeader({ theme, device, solid }: { theme: BaseTheme; devi
   return (
     <div style={{ fontFamily: heroSans, fontSize: 16, fontWeight: 500 }}>
       {theme.announcementOn !== false && (
-        <div style={{ height: solid ? 0 : ANNOUNCE_H, overflow: "hidden", background: C.night, color: "#f8f5ee", transition: "height .4s" }}>
+        <div style={{ height: solid ? 0 : ANNOUNCE_H, overflow: "hidden", background: C.wine, color: "#f8f5ee", transition: "height .4s" }}>
           <div style={{ padding: "0 16px", fontSize: 12, fontWeight: 400, lineHeight: `${ANNOUNCE_H}px`, textAlign: "center", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
             {theme.announcement || webDefaults.announcement}
           </div>

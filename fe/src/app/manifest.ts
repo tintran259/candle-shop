@@ -15,7 +15,8 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     // Màn hình mở app (Android): nền đỏ, cùng màu icon
     background_color: "#660b19",
-    theme_color: "#282720",
+    // Thanh trạng thái khi mở app: đỏ, cùng dải thông báo đầu trang
+    theme_color: "#660b19",
     icons: [
       { src: "/pwa/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/pwa/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },

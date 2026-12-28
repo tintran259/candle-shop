@@ -117,7 +117,7 @@ Từ 26/12/2026. Hũ nến trong bóng tối; rê chuột (điện thoại: ch�
 | `wine` | `oklch(33% 0.122 20)` (≈ `#660b19`) | Đỏ bằm của hero: tiêu đề (class `display`), tên nến, liên kết, thanh điều hướng. Hero và thanh điều hướng đọc chung token này; BO chép ở `bo/src/lib/site-theme/preview.ts` |
 | `ink` | `#312d28` | Câu phụ dưới tiêu đề, chữ đậm trong đoạn văn |
 | `muted` | `#615e54` | Chữ thường, nhãn |
-| `night` | `#282720` | Dải thông báo |
+| `night` | `#282720` | Nút Về đầu trang, nền hộp tìm kiếm, báo chậm. Dải thông báo đổi sang `wine` (28/12/2026) cho liền thanh trạng thái điện thoại (`themeColor` / `theme_color` `#660b19`) và hero |
 | `rule` / `divider` / `field` | `#bbb4a4` / `#c9c3b4` / `#9d9585` | Đường kẻ, vạch dọc, gạch chân ô email |
 | `linen` / `sand` / `mist` | `#f5f2e9` / `#e2d7bd` / `#eee9de` | Chữ sáng trên hero |
 

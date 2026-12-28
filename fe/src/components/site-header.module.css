@@ -25,13 +25,13 @@
   transition: color 0.3s var(--ease);
 }
 
-/* Dải thông báo: chỉ ở đầu trang, cuộn xuống thì thu lại nhường chỗ */
+/* Dải thông báo: chỉ ở đầu trang, cuộn xuống thì thu lại nhường chỗ. Nền đỏ wine = thanh trạng thái điện thoại (themeColor) → đầu trang một khối đỏ liền hero */
 .notice {
   position: relative;
   z-index: 1;
   display: grid;
   grid-template-rows: 1fr;
-  background: var(--color-night);
+  background: var(--color-wine);
   color: #f8f5ee;
   transition: grid-template-rows 0.4s var(--ease);
 }

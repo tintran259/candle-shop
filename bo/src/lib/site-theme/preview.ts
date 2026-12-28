@@ -30,11 +30,10 @@ export function previewCards(
 // Màu, font của trang chủ web (fe/src/app/globals.css) dùng trong khung xem trước
 export const C = {
   cream: "#f5f2e9",
-  night: "#282720",
   mist: "#eee9de",
   ink: "#312d28",
   muted: "#615e54",
-  wine: "oklch(33% 0.122 20)", // = đỏ của hero
+  wine: "oklch(33% 0.122 20)", // = đỏ của hero, cũng là nền dải thông báo
   copper: "#876042",
   rule: "#bbb4a4",
   // Hero hũ nến + thanh điều hướng

@@ -22,7 +22,8 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "2510 Candle", statusBarStyle: "default" },
 };
 
-export const viewport: Viewport = { themeColor: "#282720" };
+// Thanh trạng thái / thanh địa chỉ điện thoại: đỏ thương hiệu, cùng màu dải thông báo (≈ --color-wine)
+export const viewport: Viewport = { themeColor: "#660b19" };
 
 // Đánh dấu có JS (CSS ẩn sẵn phần tử có hiệu ứng) + cách người dùng đang thao tác: bấm Tab → data-kbd (hiện vòng focus, globals.css),
 // chạm / bấm chuột → bỏ. Trước đây vòng focus hiện cả khi chạm (vd đóng ô tìm kiếm, focus trả về nút → viền trắng quanh nút / logo)

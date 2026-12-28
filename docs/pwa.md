@@ -21,7 +21,7 @@ Tên dưới icon: **2510 BO** (Back Office), **2510 Candle** (web). Icon BO n�
 | Manifest | `public/manifest.webmanifest` | `src/app/manifest.ts` (Next tạo `/manifest.webmanifest`) |
 | Icon | `public/pwa/` — `icon-192.png`, `icon-512.png`, `maskable-512.png`, `apple-touch-icon.png` (180) | `public/pwa/` (192, 512, maskable) + `src/app/apple-icon.png` (180, Next tự gắn) |
 | Thẻ trong `<head>` | `index.html`: `manifest`, `apple-touch-icon`, `theme-color`, `apple-mobile-web-app-*` | `layout.tsx`: `appleWebApp` trong `metadata`, `themeColor` trong `viewport` |
-| Màu | `#6b5242` (mocha) | icon / màn hình mở app `#660b19`, thanh trình duyệt (`theme_color`) `#282720` |
+| Màu | `#6b5242` (mocha) | icon / màn hình mở app `#660b19`, thanh trạng thái / thanh trình duyệt (`theme_color`, `themeColor`) cũng `#660b19` — cùng màu dải thông báo đầu trang (28/12/2026; trước là nâu đen `#282720`) |
 
 - **Không có service worker** (không chạy ngoại tuyến): cài lên màn hình chính không cần service worker, và không có bộ nhớ đệm thì mỗi lần mở luôn là bản mới nhất sau khi deploy (BO đã có hàng đợi ghi khi mất mạng, `lib/write-queue.ts`). Cần chạy ngoại tuyến hoặc thông báo đẩy thì mới thêm.
 - **Icon maskable:** Android cắt icon thành hình tròn / bo góc — logo nằm trong vùng an toàn (80% giữa), nền phủ kín.

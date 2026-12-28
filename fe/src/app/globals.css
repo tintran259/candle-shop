@@ -7,7 +7,7 @@
   --color-muted: #615e54; /* chữ thường, nhãn */
   --color-wine: oklch(33% 0.122 20); /* đỏ bằm của hero — tiêu đề, tên nến, liên kết, thanh điều hướng; đổi ở đây là đổi cả web */
   --color-wine-dark: oklch(26% 0.1 20); /* nút nền rượu vang khi rê chuột */
-  --color-night: #282720; /* thanh thông báo */
+  --color-night: #282720; /* nút Về đầu trang, hộp tìm kiếm, báo chậm (dải thông báo dùng wine từ 28/12/2026) */
   --color-smoke: #39372f; /* nền hero khi ảnh chưa tải */
   --color-rule: #bbb4a4; /* đường kẻ */
   --color-divider: #c9c3b4; /* vạch dọc giữa cam kết */
