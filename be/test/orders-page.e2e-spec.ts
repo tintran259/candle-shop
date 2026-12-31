@@ -20,7 +20,8 @@ const order = (name: string, phone: string) => ({
   paymentPlan: 'full',
   paymentMethod: 'cod',
   received: true,
-  readyDate: '2026-12-30',
+  // Hạn làm xa hẳn: ngày cố định gần hiện tại sẽ thành "trễ hạn" khi qua ngày đó (late=1 hỏng)
+  readyDate: '2099-12-31',
   channel: 'zalo',
 });
 

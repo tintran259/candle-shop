@@ -265,7 +265,7 @@ export function OrderCreateDrawer({ open, customerId, wholesale, order, onClose,
                   depositPercent={settings.depositPercent}
                   values={v}
                 />
-                <NoteFields />
+                <NoteFields greeting={!editing} />
                 {!wide && summary}
               </Flex>
             </Col>

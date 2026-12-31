@@ -92,3 +92,11 @@ export const mockGreetings: Greeting[] = [
     updatedAt: "2026-12-21T08:00:00.000Z",
   },
 ];
+
+// Gắn thiệp theo mã khách gửi vào đơn mới (form Tạo đơn): lỗi, hoặc null nếu gắn được
+export function greetingProblem(g: Greeting | undefined, raw: string) {
+  if (!g) return `Không tìm thấy thiệp ${raw.trim()} — kiểm tra lại mã khách gửi.`;
+  if (g.orderCode) return `Thiệp ${formatCode(g.code)} đang gắn đơn ${g.orderCode}.`;
+  if (g.status === "hidden") return `Thiệp ${formatCode(g.code)} đang ẩn — mở lại ở trang Thiệp lời chúc trước.`;
+  return null;
+}

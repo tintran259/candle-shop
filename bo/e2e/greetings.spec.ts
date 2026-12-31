@@ -91,3 +91,38 @@ test("Chi tiết đơn: gắn thiệp theo mã khách gửi, bỏ gắn", async 
   await drawer.getByRole("button", { name: "Bỏ gắn" }).click();
   await expect(drawer.getByText("K7QM-2X9P")).toHaveCount(0);
 });
+
+test("Tạo đơn: ô Mã thiệp kiểm tra mã, tạo đơn xong tự gắn thiệp (thiệp chờ → đã mở)", async ({ page, t }) => {
+  void t;
+  await page.goto("/orders");
+  await page.getByRole("button", { name: "Tạo đơn hàng" }).click();
+  const drawer = page.locator(".ant-drawer-open");
+  await drawer.locator("input#customerId").fill("Wing Sun");
+  await page.keyboard.press("Enter");
+  await expect(drawer.locator("#name")).toHaveValue("Wing Sun");
+  await drawer.getByRole("button", { name: "Nến có sẵn" }).click();
+  await drawer.locator('[aria-label="Chọn sản phẩm"]').first().fill("Moon Morning");
+  await page.keyboard.press("Enter");
+
+  const code = drawer.locator("input#greetingCode");
+  const field = drawer.locator(".ant-form-item").filter({ has: page.locator("input#greetingCode") });
+  await code.fill("ABCD-EFGH");
+  await expect(field).toContainText("Không tìm thấy thiệp ABCD-EFGH");
+  await code.fill("q3hv-8trn");
+  await expect(field).toContainText("đang gắn đơn SC261220001");
+  // Mã sai thì không cho tạo đơn
+  await drawer.locator(".ant-drawer-footer").getByRole("button", { name: /Tạo đơn/ }).click();
+  await expect(drawer).toBeVisible();
+  await code.fill("k7qm 2x9p");
+  await expect(field).toContainText("Thiệp gửi Lan");
+  await expect(field).toContainText("mở khi tạo đơn");
+  await drawer.locator(".ant-drawer-footer").getByRole("button", { name: /Tạo đơn/ }).click();
+  await expect(page.getByText(/Đã tạo đơn SC\d+ · gắn thiệp gửi Lan/)).toBeVisible();
+
+  const orderCode = await page.evaluate(() => JSON.parse(localStorage.getItem("bo-orders-v4") ?? "[]")[0].code);
+  const g = (await stored(page)).find((x: { code: string }) => x.code === "K7QM2X9P");
+  expect(g.orderCode).toBe(orderCode);
+  expect(g.status).toBe("active");
+  // Chi tiết đơn vừa mở có thiệp trong mục Thiệp lời chúc
+  await expect(page.locator(".ant-drawer-open").getByText("K7QM-2X9P")).toBeVisible();
+});

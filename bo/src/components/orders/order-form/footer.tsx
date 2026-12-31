@@ -1,5 +1,6 @@
 import { Button, Col, Flex, Form, Grid, Input, Row, Typography } from "antd";
 import { FormSection } from "@/components/form/form-section";
+import { GreetingCodeField } from "@/components/orders/order-form/greeting-field";
 import { formatMoney } from "@/lib/format";
 
 type Props = {
@@ -53,8 +54,8 @@ export function OrderFormFooter({ wide, total, editing, submitting, onClose, onD
   );
 }
 
-// Khối Ghi chú: ghi chú của khách và ghi chú nội bộ
-export function NoteFields() {
+// Khối Ghi chú: ghi chú của khách và ghi chú nội bộ; greeting: thêm ô Mã thiệp lời chúc (form Tạo đơn)
+export function NoteFields({ greeting }: { greeting?: boolean }) {
   const screens = Grid.useBreakpoint();
   return (
     <FormSection title="Ghi chú">
@@ -69,6 +70,11 @@ export function NoteFields() {
             <Input.TextArea autoSize={{ minRows: 2, maxRows: 4 }} maxLength={300} placeholder="Chỉ shop thấy" />
           </Form.Item>
         </Col>
+        {greeting && (
+          <Col xs={24} md={12} style={{ marginTop: 16 }}>
+            <GreetingCodeField />
+          </Col>
+        )}
       </Row>
     </FormSection>
   );

@@ -14,7 +14,7 @@ Giai đoạn 1 (31/12/2026): lời chúc + tối đa 3 ảnh. Chưa có video.
    - nút **Chép tin nhắn & mở Zalo**: chép sẵn câu có mã thiệp, mở Zalo của shop (SĐT ở BO › Cài đặt). Zalo không cho điền sẵn tin nên khách tự dán;
    - **link sửa** `/loi-chuc/sua/<mã>#<mã sửa>`. Mã sửa nằm sau dấu `#` nên không gửi lên máy chủ web. Ai có link đều sửa được.
    Máy khách nhớ các thiệp đã tạo (localStorage), hiện "Thiệp bạn đã tạo trên máy này" cuối trang.
-3. Khách gửi mã cho shop khi đặt nến. Ở BO, shop **gắn thiệp vào đơn**: ở trang Thiệp lời chúc (nút Gắn đơn, nhập mã đơn) hoặc trong chi tiết đơn (mục Thiệp lời chúc, nhập mã thiệp). Gắn đơn cho thiệp nháp thì thiệp **mở**.
+3. Khách gửi mã cho shop khi đặt nến. Ở BO, shop **gắn thiệp vào đơn**: nhập mã ở ô Mã thiệp khi Tạo đơn, ở trang Thiệp lời chúc (nút Gắn đơn, nhập mã đơn) hoặc trong chi tiết đơn (mục Thiệp lời chúc, nhập mã thiệp). Gắn đơn cho thiệp nháp thì thiệp **mở**.
 4. Shop **In thẻ QR** (PDF), gửi kèm hũ nến.
 5. Người nhận quét QR → `/thiep/<mã>`: bìa vừa màn hình, chạm để mở → bên trong + "Ngọn nến này được đổ tay tại 2510 Candle · Xem các mẫu nến". Không quét được thì vào `/thiep`, gõ mã in dưới QR.
 
@@ -61,7 +61,12 @@ Chi tiết đơn có mục **Thiệp lời chúc** (`components/greetings/order-
 - ô nhập mã thiệp khách gửi + **Gắn thiệp**. Không thấy mã trong kho thì tải lại một lần (khách vừa tạo sau khi mở BO). Thiệp đang gắn đơn khác thì báo;
 - **Tạo thiệp hộ khách**, mã đơn điền sẵn.
 
-Chưa làm ở giai đoạn 1: ô Mã thiệp trong form Tạo / sửa đơn, và nút **Dán & nhập tự động** tự nhận mã thiệp trong tin Zalo.
+Form **Tạo đơn** có ô **Mã thiệp lời chúc** (mục Ghi chú, `components/orders/order-form/greeting-field.tsx`):
+- gõ mã khách gửi (thường / có gạch / dấu cách đều được) → kiểm tra ngay: không có thiệp, thiệp đang gắn đơn khác, thiệp đang ẩn thì báo lỗi và không cho tạo đơn; đúng thì hiện "Thiệp gửi … · mẫu · trạng thái → mở khi tạo đơn";
+- tạo đơn xong (đã có mã đơn) BO gắn thiệp vào đơn, thông báo "Đã tạo đơn … · gắn thiệp gửi …". Gắn lỗi thì đơn vẫn giữ, chỉ báo để gắn lại ở chi tiết đơn;
+- sửa đơn không có ô này — gắn / bỏ gắn ở mục Thiệp trong chi tiết đơn.
+
+Chưa làm: nút **Dán & nhập tự động** tự nhận mã thiệp trong tin Zalo.
 
 ## In thẻ QR
 

@@ -7,6 +7,8 @@ import { guestProfile, type OrderFormValues } from "@/components/orders/order-fo
 import { staffName } from "@/lib/auth";
 import type { CustomersApi } from "@/hooks/use-customers";
 import { releaseDiscount } from "@/hooks/use-discounts";
+import { useGreetings } from "@/hooks/use-greetings";
+import { greetingProblem } from "@/lib/greetings/types";
 import { flushOrderDraft, saveOrderDraft } from "@/hooks/use-order-draft";
 import type { OrdersApi } from "@/hooks/use-orders";
 import type { Customer } from "@/lib/customers/types";
@@ -52,6 +54,7 @@ export function useOrderSubmit(a: Args) {
   const navigate = useNavigate();
   const { form, order, lockItems, discount, profile } = a;
   const editing = !!order;
+  const greetings = useGreetings();
   // Khóa ngay khi bấm (state đổi chậm một nhịp nên bấm đúp vẫn lọt): đang gửi hoặc đã tạo xong thì bỏ qua lần bấm sau. Chỉ mở lại khi tạo lỗi
   const locked = useRef(false);
   const [submitting, setSubmitting] = useState(false);
@@ -75,6 +78,21 @@ export function useOrderSubmit(a: Args) {
       setSubmitting(false);
       // 401: đã về trang đăng nhập, đơn nháp vẫn còn
       if (!(e instanceof ApiError && e.status === 401)) message.error(`${failed}: ${e instanceof Error ? e.message : "có lỗi, thử lại."} Thông tin đã nhập vẫn còn.`, 6);
+    }
+  };
+
+  // Đơn đã tạo xong mới gắn thiệp (cần mã đơn); gắn lỗi thì chỉ báo — đơn vẫn giữ, gắn lại ở mục Thiệp trong chi tiết đơn. Trả tên người nhận nếu gắn được
+  const attachGreeting = async (raw: string | undefined, orderCode: string) => {
+    if (!raw?.trim()) return null;
+    try {
+      const g = await greetings.findByCode(raw);
+      const problem = greetingProblem(g, raw);
+      if (problem || !g) throw new Error(problem ?? "");
+      await greetings.update(g.id, { orderCode });
+      return g.to;
+    } catch (e) {
+      message.warning(`Đơn ${orderCode} đã tạo nhưng chưa gắn được thiệp: ${e instanceof Error ? e.message : "thử lại"} Gắn lại ở mục Thiệp lời chúc trong chi tiết đơn.`, 8);
+      return null;
     }
   };
 
@@ -122,7 +140,8 @@ export function useOrderSubmit(a: Args) {
       });
     if (discount.discount && !REMOTE) a.patchDiscount(discount.discount.id, { used: discount.discount.used + 1 });
     saveOrderDraft(null);
-    message.success(`Đã tạo đơn ${created.code}${profile ? "" : " · thêm khách mới"}`);
+    const card = await attachGreeting(values.greetingCode, created.code);
+    message.success(`Đã tạo đơn ${created.code}${profile ? "" : " · thêm khách mới"}${card ? ` · gắn thiệp gửi ${card}` : ""}`);
     if (visible.current) a.onCreated?.(created.id);
   };
 

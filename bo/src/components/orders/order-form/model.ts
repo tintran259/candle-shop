@@ -47,6 +47,8 @@ export type OrderFormValues = {
   transactionId?: string;
   note?: string;
   internalNote?: string;
+  // Mã thiệp lời chúc khách gửi (chỉ form Tạo đơn) — tạo đơn xong gắn thiệp vào đơn
+  greetingCode?: string;
 };
 
 // Lọc lựa chọn Select theo chuỗi search (không dấu)

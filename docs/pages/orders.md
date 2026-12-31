@@ -62,7 +62,7 @@ Drawer 2 cột trên màn rộng: form bên trái, tóm tắt dính bên phải.
 | Sản phẩm | Nến có sẵn, Nến theo yêu cầu, số lượng | Sản phẩm đang ẩn vẫn chọn được, có nhãn "Đang ẩn". Thiếu nguyên liệu cho cả đơn thì hỏi lại, vẫn nhận được ([Thiếu nguyên liệu](#thiếu-nguyên-liệu)) |
 | Giao hàng | Phương thức, phí vận chuyển (khách trả), đơn vị vận chuyển, ngày xưởng làm xong | Phí tự điền theo phương thức, sửa được cho đơn này. Đơn vị vận chuyển chọn từ [Cài đặt](./settings.md#đơn-vị-vận-chuyển), lúc giao chọn sẵn đơn vị này. Mặc định xong sau 3 ngày |
 | Thanh toán | Mã giảm giá, hình thức **Cọc / Trả đủ / Trả sau**, ô **% cọc** (khi Cọc), kênh thanh toán (Trả sau: "Khách trả bằng"), **Đã nhận tiền** (Trả sau: **Xác nhận đơn luôn**), mã giao dịch (không có khi Trả sau) | % cọc điền sẵn theo Cài đặt, sửa được cho đơn này (khác Cài đặt thì ghi "Cài đặt: 50%"). Tóm tắt đơn: Cọc → "Cọc 30% tiền hàng khi đặt" + "Thu nốt khi giao"; Trả sau → "Thu khi nhận hàng" toàn bộ. Áp mã thì dưới ô hiện số tiền giảm và luật thật của mã (vd "TET2027 −80%, tối đa 300.000 ₫, chỉ nến có sẵn"), không lấy mô tả tự gõ |
-| Ghi chú | Ghi chú của khách, ghi chú nội bộ | |
+| Ghi chú | Ghi chú của khách, ghi chú nội bộ, Mã thiệp lời chúc (chỉ Tạo đơn — tạo xong tự gắn thiệp, xem [greetings.md](./greetings.md)) | |
 
 **Nến theo yêu cầu:** popup chọn công thức từ Kho, giá nhập tay — xem [mục dưới](#nến-theo-yêu-cầu).
 
