@@ -28,7 +28,24 @@ import {
   THANKS,
 } from "@/lib/orders/paste-rules";
 
-export type PastedCustomer = { name?: string; phone?: string; email?: string; channel?: OrderChannel; address?: string; note?: string };
+export type PastedCustomer = { name?: string; phone?: string; email?: string; channel?: OrderChannel; address?: string; note?: string; greetingCode?: string };
+
+// Mã thiệp lời chúc (docs/pages/greetings.md) trong tin: link /thiep/<mã> hoặc /loi-chuc/sua/<mã>, "Mã thiệp: K7QM 2X9P", hoặc dạng K7QM-2X9P
+// (bảng chữ không có I / O / 0 / 1, phải có cả chữ lẫn số). Lấy mã ra khỏi tin để không lẫn vào địa chỉ / ghi chú
+const CODE_CHARS = "[A-HJ-NP-Za-hj-np-z2-9]";
+const CARD_CODE = [
+  new RegExp(`https?://\\S*/(?:thiep|loi-chuc/sua)/(${CODE_CHARS}{4}-?${CODE_CHARS}{4})\\S*`, "u"),
+  new RegExp(`m[aã] thi[eệ]p\\s*[:：]?\\s*(${CODE_CHARS}{4}[-\\s]?${CODE_CHARS}{4})(?!\\w)`, "iu"),
+  new RegExp(`(?<![\\w-])(${CODE_CHARS}{4}-${CODE_CHARS}{4})(?![\\w-])`, "u"),
+];
+function takeGreetingCode(text: string) {
+  for (const re of CARD_CODE) {
+    const m = text.match(re);
+    const code = m?.[1].replace(/[-\s]/g, "").toUpperCase();
+    if (m && code && /\d/.test(code) && /[A-Z]/.test(code)) return { code: `${code.slice(0, 4)}-${code.slice(4)}`, rest: text.replace(m[0], "\n") };
+  }
+  return { rest: text };
+}
 // phones: mọi số trong tin (từ 2 số thì cho chọn); check: ô chưa chắc, kèm lý do để hiện "cần kiểm tra"
 export type Pasted = { values: PastedCustomer; phones: string[]; check: Partial<Record<keyof PastedCustomer, string>> };
 type Admins = Partial<Record<AddressKind, Admin>>;
@@ -149,7 +166,9 @@ export function parseCustomer(text: string, admins: Admins = {}): Pasted {
   const phones: string[] = [];
   const notes: string[] = [];
   const addPhones = (s: string) => (s.match(PHONES) ?? []).map(formatPhone).forEach((p) => !phones.includes(p) && phones.push(p));
-  const source = normalize(text);
+  const greeting = takeGreetingCode(normalize(text));
+  v.greetingCode = greeting.code;
+  const source = greeting.rest;
   v.channel = channelOf(source);
 
   let body = "";

@@ -9,14 +9,14 @@ Giai đoạn 1 (31/12/2026): lời chúc + tối đa 3 ảnh. Chưa có video.
 1. Khách vào web `/loi-chuc` (menu **Lời chúc**). Mục 01 hiện mẫu đang chọn + nút **Xem & đổi mẫu** mở **catalog** (modal, `template-catalog.tsx`): lọc Tất cả / Hằng ngày / Dịp lễ (`group` trong `templates/index.ts`), lưới bìa thu nhỏ, xem trước Bìa / Bên trong với lời chúc đang viết, nút **Dùng mẫu này** (điện thoại: bấm mẫu → xem trước, nút quay lại danh sách; Esc / bấm nền để đóng). Nhập Gửi tới / Ký tên / Lời chúc (≤ 300 ký tự, có mẫu câu gợi ý), thêm ảnh (nén trên máy: cạnh dài ≤ 1600px, WebP). Có xem trước Bìa / Bên trong.
 2. Bấm **Tạo thiệp** → thiệp **nháp** + màn hình kết quả:
    - mã thiệp `XXXX-XXXX`;
-   - QR mờ, ghi "Mở được sau khi shop gắn vào đơn nến";
-   - nút Chép mã, Tải ảnh QR;
+   - mã QR (chỉ hình QR, không chữ phụ): chấm tròn, mắt định vị đỏ, huy hiệu lửa ở giữa — xem [Mã QR](#mã-qr);
+   - nút Chép mã, Tải ảnh QR (PNG 1024px vẽ lại từ SVG, giữ nguyên kiểu);
    - nút **Chép tin nhắn & mở Zalo**: chép sẵn câu có mã thiệp, mở Zalo của shop (SĐT ở BO › Cài đặt). Zalo không cho điền sẵn tin nên khách tự dán;
    - **link sửa** `/loi-chuc/sua/<mã>#<mã sửa>`. Mã sửa nằm sau dấu `#` nên không gửi lên máy chủ web. Ai có link đều sửa được.
    Máy khách nhớ các thiệp đã tạo (localStorage), hiện "Thiệp bạn đã tạo trên máy này" cuối trang.
 3. Khách gửi mã cho shop khi đặt nến. Ở BO, shop **gắn thiệp vào đơn**: nhập mã ở ô Mã thiệp khi Tạo đơn, ở trang Thiệp lời chúc (nút Gắn đơn, nhập mã đơn) hoặc trong chi tiết đơn (mục Thiệp lời chúc, nhập mã thiệp). Gắn đơn cho thiệp nháp thì thiệp **mở**.
 4. Shop **In thẻ QR** (PDF), gửi kèm hũ nến.
-5. Người nhận quét QR → `/thiep/<mã>`: bìa vừa màn hình, chạm để mở → bên trong + "Ngọn nến này được đổ tay tại 2510 Candle · Xem các mẫu nến". Không quét được thì vào `/thiep`, gõ mã in dưới QR.
+5. Người nhận quét QR → `/thiep/<mã>`: bìa vừa màn hình, **buộc ruy băng satin đỏ** (dây dọc + ngang gặp nhau ở góc dưới trái, nơ ở chỗ gặp — `ribbon.tsx`). Chạm để mở: nơ phồng rồi bung rơi, bốn đoạn dây tuột ra bốn phía, bìa nhấc lên mờ dần (~1,25 giây) → bên trong. Xem lại bìa thì không buộc ruy băng nữa; máy bật giảm chuyển động thì mở ngay → + "Ngọn nến này được đổ tay tại 2510 Candle · Xem các mẫu nến". Không quét được thì vào `/thiep`, gõ mã in dưới QR.
 
 ## Trạng thái
 
@@ -66,7 +66,7 @@ Form **Tạo đơn** có ô **Mã thiệp lời chúc** (mục Ghi chú, `compon
 - tạo đơn xong (đã có mã đơn) BO gắn thiệp vào đơn, thông báo "Đã tạo đơn … · gắn thiệp gửi …". Gắn lỗi thì đơn vẫn giữ, chỉ báo để gắn lại ở chi tiết đơn;
 - sửa đơn không có ô này — gắn / bỏ gắn ở mục Thiệp trong chi tiết đơn.
 
-Chưa làm: nút **Dán & nhập tự động** tự nhận mã thiệp trong tin Zalo.
+Nút **Dán & nhập tự động** (form Tạo đơn) nhận mã thiệp trong tin khách dán: câu Zalo mẫu của web ("Mã thiệp: K7QM-2X9P"), link `/thiep/<mã>` / `/loi-chuc/sua/<mã>`, hoặc dạng `K7QM-2X9P` đứng riêng (phải có cả chữ lẫn số). Mã được lấy khỏi tin (không lẫn vào địa chỉ / ghi chú), hiện dòng **Mã thiệp** trong bảng xem trước và điền vào ô Mã thiệp (`takeGreetingCode` trong `bo/src/lib/orders/paste.ts`). Sửa đơn không nhận mã thiệp.
 
 ## In thẻ QR
 
@@ -75,6 +75,16 @@ Chưa làm: nút **Dán & nhập tự động** tự nhận mã thiệp trong ti
 - Mặt trước: 2510 CANDLE, "Một lời chúc dành cho", tên người nhận, QR (~32 mm, mức sửa lỗi M, trên nền trắng), "Mở camera, quét để đọc lời chúc", mã chữ.
 - Mặt sau (trang kế): nền đỏ rượu vang, logo, "Thắp một ngọn, dịu cả ngày", tên miền. Thứ tự từng hàng đảo ngược → in hai mặt **lật cạnh dài** thì trùng thẻ.
 - QR dẫn tới `VITE_SITE_URL/thiep/<mã>` (mặc định web thật).
+
+## Mã QR
+
+Vẽ ở `fe/src/lib/qr-art.ts` (web) và `bo/src/lib/greetings/qr-art.ts` (thẻ in PDF) — hai bản giống nhau, sửa cả hai:
+- mức sửa lỗi **H** (để chừa chỗ giữa cho logo, ô logo ~22% cạnh mã ≈ 5% diện tích);
+- chấm dữ liệu **tròn** (đường kính 0,9 ô) màu nâu đậm `#2b241e`;
+- ba mắt định vị **đỏ rượu vang** `#660b19`: viền bo 1 ô, tròng gần tròn — **đừng bo viền tròn hơn**: từ 1,4 ô trở lên bộ giải mã OpenCV không nhận ra mắt;
+- giữa mã: **huy hiệu tròn đỏ** có ngọn lửa kem lõi vàng, quanh huy hiệu một vòng trắng (bỏ chấm có tâm nằm trong); nền trắng bo góc, lề 2 ô.
+
+Đã thử quét bằng ZXing (lõi máy quét Android): đọc được từ 160px trở lên, thẻ PDF từ 100 dpi. OpenCV chập chờn với mọi kiểu (cả QR vuông thường) nên không dùng làm thước đo.
 
 ## Bảo mật, riêng tư
 

@@ -1,9 +1,9 @@
 // Thẻ QR in kèm hũ nến (docs/pages/greetings.md#in-thẻ-qr): A4 dọc, 9 thẻ 55 × 85 mm / trang, viền mảnh để cắt.
-// Mặt trước (trang lẻ): 2510 CANDLE, "Một lời chúc dành cho", tên người nhận, QR trên nền trắng (≈ 32 mm, mức sửa lỗi M), mã chữ để gõ tay.
+// Mặt trước (trang lẻ): 2510 CANDLE, "Một lời chúc dành cho", tên người nhận, QR chấm tròn, mắt đỏ, huy hiệu lửa giữa (lib/greetings/qr-art.ts, ≈ 32 mm, mức sửa lỗi H), mã chữ để gõ tay.
 // Mặt sau (trang chẵn): nền đỏ rượu vang, logo, câu thương hiệu, tên miền — cột đảo ngược để in hai mặt lật cạnh dài trùng thẻ
-import { Document, Image, Page, Path, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
-import QRCode from "qrcode";
+import { Circle, Document, G, Image, Page, Path, Rect, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
 import "@/components/pdf/pdf-fonts";
+import { QR_COLORS, qrArt } from "@/lib/greetings/qr-art";
 import { formatCode, greetingUrl, siteHost, type Greeting } from "@/lib/greetings/types";
 
 const MM = 72 / 25.4;
@@ -20,7 +20,7 @@ const s = StyleSheet.create({
   brand: { fontSize: 7, letterSpacing: 2.4, color: C.wine, marginTop: 8 },
   to: { fontSize: 6.5, letterSpacing: 1.6, color: C.copper, marginTop: 14, textTransform: "uppercase" },
   name: { fontSize: 20, fontWeight: 600, color: C.wine, marginTop: 4, textAlign: "center", maxLines: 2 },
-  qr: { marginTop: 10, padding: 5, backgroundColor: "#ffffff" },
+  qr: { marginTop: 10 },
   scan: { fontSize: 7, color: C.ink, marginTop: 8, textAlign: "center" },
   code: { fontSize: 8, letterSpacing: 1.6, color: C.muted, marginTop: "auto" },
   back: { backgroundColor: C.wine, justifyContent: "center", borderColor: C.wine },
@@ -30,16 +30,9 @@ const s = StyleSheet.create({
   host: { fontSize: 7, letterSpacing: 2, color: C.soft, textTransform: "uppercase" },
 });
 
-// Ma trận QR → một đường SVG (mỗi ô tối một hình vuông)
-function qrPath(text: string) {
-  const { modules } = QRCode.create(text, { errorCorrectionLevel: "M" });
-  let d = "";
-  for (let y = 0; y < modules.size; y++) for (let x = 0; x < modules.size; x++) if (modules.data[y * modules.size + x]) d += `M${x} ${y}h1v1h-1z`;
-  return { d, size: modules.size };
-}
-
 function Front({ g }: { g: Greeting }) {
-  const qr = qrPath(greetingUrl(g.code));
+  const { size, dots, eyes, logo } = qrArt(greetingUrl(g.code));
+  const k = logo.scale;
   const side = 32 * MM;
   return (
     <View style={s.tag}>
@@ -48,8 +41,15 @@ function Front({ g }: { g: Greeting }) {
       <Text style={s.to}>Một lời chúc dành cho</Text>
       <Text style={[s.name, g.to.length > 12 ? { fontSize: 14 } : {}]}>{g.to}</Text>
       <View style={s.qr}>
-        <Svg width={side} height={side} viewBox={`0 0 ${qr.size} ${qr.size}`}>
-          <Path d={qr.d} fill={C.ink} />
+        <Svg width={side} height={side} viewBox={`0 0 ${size} ${size}`}>
+          <Rect x={0} y={0} width={size} height={size} rx={size * 0.07} fill={QR_COLORS.light} />
+          <Path d={dots} fill={QR_COLORS.dark} />
+          <Path d={eyes} fill={QR_COLORS.eye} fillRule="evenodd" />
+          <Circle cx={logo.cx} cy={logo.cy} r={logo.r} fill={QR_COLORS.badge} />
+          <G transform={`translate(${logo.cx - 12 * k} ${logo.cy - 12.4 * k}) scale(${k})`}>
+            <Path d={logo.flame} fill={QR_COLORS.flame} />
+            <Path d={logo.core} fill={QR_COLORS.core} />
+          </G>
         </Svg>
       </View>
       <Text style={s.scan}>Mở camera, quét để đọc lời chúc</Text>

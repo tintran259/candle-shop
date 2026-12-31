@@ -55,7 +55,6 @@ export const greetingResult = {
   title: (to: string) => `Còn một bước nữa là lời chúc tới tay ${to}`,
   lead: "Gửi mã thiệp cho shop khi đặt nến. Chúng tôi in mã QR thành thẻ nhỏ, gửi kèm hũ nến.",
   codeLabel: "Mã thiệp của bạn",
-  pending: "Mở được sau khi shop gắn vào đơn nến",
   copyCode: "Chép mã",
   copied: "Đã chép",
   downloadQr: "Tải ảnh QR",

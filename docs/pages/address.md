@@ -51,7 +51,7 @@ Mỗi lần gõ, BO dò tên trong chữ (`bo/src/lib/address/detect.ts`):
 ## Dán & nhập tự động
 
 - **Nút "Dán" trên ô địa chỉ**: lấy chữ trong bộ nhớ tạm (xuống dòng đổi thành dấu phẩy), dán vào ô rồi tự nhận tỉnh / phường như khi gõ.
-- **Nút "Dán & nhập tự động"** ở đầu mục Khách hàng (Tạo / Sửa đơn): mở hộp dán tin nhắn của khách (tự lấy sẵn bộ nhớ tạm nếu trình duyệt cho phép), xem trước từng ô **Tên khách / Số điện thoại / Email / Khách đặt qua / Địa chỉ giao / Ghi chú**, bấm **"Điền N ô vào form"**. Chỉ điền ô nhận ra được, ô khác giữ nguyên; địa chỉ ghép gọn "số nhà, tên đường, Phường …, Tỉnh …" kèm mã (`tidyAddress`); điền SĐT thì bỏ chọn "Khách đã có" để BO nhận lại theo SĐT; Sửa đơn không đổi kênh đặt. Ghi chú **nối** vào Ghi chú của khách, không đè (tối đa 300 ký tự).
+- **Nút "Dán & nhập tự động"** ở đầu mục Khách hàng (Tạo / Sửa đơn): mở hộp dán tin nhắn của khách (tự lấy sẵn bộ nhớ tạm nếu trình duyệt cho phép), xem trước từng ô **Tên khách / Số điện thoại / Email / Khách đặt qua / Địa chỉ giao / Mã thiệp / Ghi chú** (Mã thiệp lời chúc chỉ khi Tạo đơn, xem [greetings.md](./greetings.md)), bấm **"Điền N ô vào form"**. Chỉ điền ô nhận ra được, ô khác giữ nguyên; địa chỉ ghép gọn "số nhà, tên đường, Phường …, Tỉnh …" kèm mã (`tidyAddress`); điền SĐT thì bỏ chọn "Khách đã có" để BO nhận lại theo SĐT; Sửa đơn không đổi kênh đặt, không nhận mã thiệp. Ghi chú **nối** vào Ghi chú của khách, không đè (tối đa 300 ký tự).
 - Mỗi ô có ba trạng thái: nhận ra (xanh), **Cần kiểm tra** kèm lý do (cam), chưa nhận ra (xám). Cần kiểm tra khi:
   - Tên bắt đầu bằng "Anh / Chị / Cô / Chú" viết hoa (có thể là tên thật như "Anh Thư") → giữ nguyên.
   - Địa chỉ chưa thấy tỉnh, chưa thấy phường, hoặc phường nhận ra trùng tên quận / huyện cũ ("Đống Đa, Hà Nội").

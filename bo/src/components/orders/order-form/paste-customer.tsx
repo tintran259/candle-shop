@@ -11,13 +11,14 @@ const ROWS: { key: keyof PastedCustomer; label: string }[] = [
   { key: "email", label: "Email" },
   { key: "channel", label: "Khách đặt qua" },
   { key: "address", label: "Địa chỉ giao" },
+  { key: "greetingCode", label: "Mã thiệp" },
   { key: "note", label: "Ghi chú" },
 ];
 
 const PASTE_EXAMPLE = "VD:\nNgô Thanh Vy\n0944 889 900\n12 Lê Lợi, P. Bến Thành, TP.HCM";
 
-// Hộp "Dán & nhập tự động": dán tin nhắn của khách → xem trước từng ô (nhận ra / cần kiểm tra / chưa nhận ra) → điền vào form (docs/pages/address.md#dán--nhập-tự-động)
-export function PasteCustomer({ open, onClose, onApply, withChannel }: { open: boolean; onClose: () => void; onApply: (v: PastedCustomer) => void; withChannel: boolean }) {
+// Hộp "Dán & nhập tự động": dán tin nhắn của khách → xem trước từng ô (Kênh đặt + Mã thiệp chỉ khi tạo đơn — creating) (nhận ra / cần kiểm tra / chưa nhận ra) → điền vào form (docs/pages/address.md#dán--nhập-tự-động)
+export function PasteCustomer({ open, onClose, onApply, creating }: { open: boolean; onClose: () => void; onApply: (v: PastedCustomer) => void; creating: boolean }) {
   const [text, setText] = useState("");
   const [admins, setAdmins] = useState<Partial<Record<AddressKind, Admin>>>({});
   // Số người dùng chọn khi tin có nhiều số
@@ -40,9 +41,9 @@ export function PasteCustomer({ open, onClose, onApply, withChannel }: { open: b
   const shownText = useDeferredValue(text);
   const read = useMemo(() => parseCustomer(shownText, admins), [shownText, admins]);
   const picked = phone && read.phones.includes(phone) ? phone : undefined;
-  const found: PastedCustomer = { ...read.values, ...(picked && { phone: picked }), ...(!withChannel && { channel: undefined }) };
+  const found: PastedCustomer = { ...read.values, ...(picked && { phone: picked }), ...(!creating && { channel: undefined, greetingCode: undefined }) };
   const check = { ...read.check, ...(picked && { phone: undefined }) };
-  const rows = ROWS.filter((r) => withChannel || r.key !== "channel");
+  const rows = ROWS.filter((r) => creating || (r.key !== "channel" && r.key !== "greetingCode"));
   const count = rows.filter((r) => found[r.key]).length;
 
   const close = () => {
@@ -85,7 +86,7 @@ export function PasteCustomer({ open, onClose, onApply, withChannel }: { open: b
                 ) : key === "channel" && v ? (
                   channelLabels[v as keyof typeof channelLabels]
                 ) : (
-                  v || (key === "note" ? "Không có" : "Chưa nhận ra")
+                  v || (key === "note" || key === "greetingCode" ? "Không có" : "Chưa nhận ra")
                 )}
                 {doubt && <span className="paste-doubt">Cần kiểm tra: {doubt}</span>}
               </dd>

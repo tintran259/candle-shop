@@ -111,12 +111,18 @@ test("Tạo đơn: ô Mã thiệp kiểm tra mã, tạo đơn xong tự gắn th
   await code.fill("q3hv-8trn");
   await expect(field).toContainText("đang gắn đơn SC261220001");
   // Mã sai thì không cho tạo đơn
-  await drawer.locator(".ant-drawer-footer").getByRole("button", { name: /Tạo đơn/ }).click();
+  await drawer
+    .locator(".ant-drawer-footer")
+    .getByRole("button", { name: /Tạo đơn/ })
+    .click();
   await expect(drawer).toBeVisible();
   await code.fill("k7qm 2x9p");
   await expect(field).toContainText("Thiệp gửi Lan");
   await expect(field).toContainText("mở khi tạo đơn");
-  await drawer.locator(".ant-drawer-footer").getByRole("button", { name: /Tạo đơn/ }).click();
+  await drawer
+    .locator(".ant-drawer-footer")
+    .getByRole("button", { name: /Tạo đơn/ })
+    .click();
   await expect(page.getByText(/Đã tạo đơn SC\d+ · gắn thiệp gửi Lan/)).toBeVisible();
 
   const orderCode = await page.evaluate(() => JSON.parse(localStorage.getItem("bo-orders-v4") ?? "[]")[0].code);
@@ -125,4 +131,19 @@ test("Tạo đơn: ô Mã thiệp kiểm tra mã, tạo đơn xong tự gắn th
   expect(g.status).toBe("active");
   // Chi tiết đơn vừa mở có thiệp trong mục Thiệp lời chúc
   await expect(page.locator(".ant-drawer-open").getByText("K7QM-2X9P")).toBeVisible();
+});
+
+test("Tạo đơn: Dán & nhập tự động nhận mã thiệp trong tin Zalo, điền vào ô Mã thiệp", async ({ page, t }) => {
+  void t;
+  await page.goto("/orders");
+  await page.getByRole("button", { name: "Tạo đơn hàng" }).click();
+  const drawer = page.locator(".ant-drawer-open");
+  await drawer.getByRole("button", { name: "Dán & nhập tự động" }).click();
+  const dialog = page.getByRole("dialog", { name: "Dán & nhập tự động" });
+  await dialog.getByLabel("Tin nhắn của khách").fill("Shop ơi, mình muốn đặt nến kèm thiệp lời chúc. Mã thiệp: K7QM-2X9P\nNgô Thanh Vy 0944889900\n12 Lê Lợi, P. Bến Thành, TP.HCM");
+  await expect(dialog.locator(".paste-preview .is-found").filter({ hasText: "Mã thiệp" })).toContainText("K7QM-2X9P");
+  await dialog.getByRole("button", { name: /Điền \d+ ô vào form/ }).click();
+  await expect(drawer.locator("input#greetingCode")).toHaveValue("K7QM-2X9P");
+  await expect(drawer.locator(".ant-form-item").filter({ has: page.locator("input#greetingCode") })).toContainText("Thiệp gửi Lan");
+  await expect(drawer.locator("#name")).toHaveValue("Ngô Thanh Vy");
 });

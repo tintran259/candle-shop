@@ -1,11 +1,12 @@
 "use client";
-// Người nhận xem thiệp (/thiep/<mã>): bìa vừa màn hình, chạm để mở → bên trong (cuộn nếu lời chúc dài) + chân trang 2510 Candle.
+// Người nhận xem thiệp (/thiep/<mã>): bìa vừa màn hình, buộc ruy băng (ribbon.tsx); chạm để mở → nơ bung, dây tuột, bìa mờ dần → bên trong (cuộn nếu lời chúc dài) + chân trang 2510 Candle.
 // Cũng dùng cho người tạo xem lại thiệp nháp (trang sửa thiệp)
 import Link from "next/link";
 import { useState } from "react";
 import { greetingView as t } from "@/content/greetings";
 import { greetingFonts } from "@/lib/greeting-fonts";
 import type { GreetingCard } from "@/lib/greetings";
+import { Ribbon } from "./ribbon";
 import { Stage } from "./stage";
 import { templateOf } from "./templates";
 import fx from "./card.module.css";
@@ -19,10 +20,23 @@ const isDark = (hex: string) => {
 export function CardView({ card }: { card: GreetingCard }) {
   const tpl = templateOf(card.template);
   const [open, setOpen] = useState(false);
+  // Ruy băng chỉ buộc lần đầu: xem lại bìa thì bìa không còn ruy băng
+  const [tied, setTied] = useState(true);
+  const [opening, setOpening] = useState(false);
   const dark = isDark(tpl.backdrop);
   const toggle = (v: boolean) => {
     setOpen(v);
     window.scrollTo({ top: 0 });
+  };
+  const unwrap = () => {
+    if (opening) return;
+    if (!tied || matchMedia("(prefers-reduced-motion: reduce)").matches) return (setTied(false), toggle(true));
+    setOpening(true);
+    setTimeout(() => {
+      setOpening(false);
+      setTied(false);
+      toggle(true);
+    }, 1250);
   };
 
   return (
@@ -47,9 +61,12 @@ export function CardView({ card }: { card: GreetingCard }) {
           </footer>
         </div>
       ) : (
-        <button key="cover" type="button" onClick={() => toggle(true)} aria-label={t.open} className={`block h-[100dvh] w-full cursor-pointer ${fx.enter}`}>
-          <Stage fit="contain" max={1.3} className={`h-full w-full ${fx.invite}`}>
-            <tpl.Cover card={card} />
+        <button key="cover" type="button" onClick={unwrap} aria-label={t.open} className={`block h-[100dvh] w-full cursor-pointer ${fx.enter}`}>
+          <Stage fit="contain" max={1.3} className={`h-full w-full ${opening ? fx.leave : fx.invite}`}>
+            <div className="relative">
+              <tpl.Cover card={card} />
+              {tied && <Ribbon opening={opening} />}
+            </div>
           </Stage>
         </button>
       )}

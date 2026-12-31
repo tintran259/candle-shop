@@ -49,6 +49,7 @@ export function CustomerFields({ form, customers, fromCustomer, editing, profile
       ...(v.channel && !editing && { channel: v.channel }),
       ...(addr && { address: addr.address, area: addr.area }),
       ...(note && { note }),
+      ...(v.greetingCode && !editing && { greetingCode: v.greetingCode }),
     };
     form.setFieldsValue(values);
     form.validateFields(Object.keys(values).filter((k) => k !== "customerId" && k !== "area") as (keyof OrderFormValues)[]).catch(() => undefined);
@@ -62,7 +63,7 @@ export function CustomerFields({ form, customers, fromCustomer, editing, profile
         </Typography.Text>
         <PasteButton onClick={() => setPasting(true)} />
       </Flex>
-      <PasteCustomer open={pasting} onClose={() => setPasting(false)} onApply={apply} withChannel={!editing} />
+      <PasteCustomer open={pasting} onClose={() => setPasting(false)} onApply={apply} creating={!editing} />
       <Form.Item name="customerId" label="Khách đã có">
         <Select
           allowClear

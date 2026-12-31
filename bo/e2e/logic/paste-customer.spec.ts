@@ -208,3 +208,16 @@ test("Tin rất dài (dán nhầm cả đoạn chat) vẫn đọc nhanh", () => 
   read(long);
   expect(performance.now() - t0).toBeLessThan(300);
 });
+
+test("Mã thiệp lời chúc: tin Zalo mẫu của web, link thiệp, dạng có gạch; không lẫn vào địa chỉ / ghi chú", () => {
+  const zalo = read("Shop ơi, mình muốn đặt nến kèm thiệp lời chúc. Mã thiệp: K7QM-2X9P\nNgô Thanh Vy 0944889900\n12 Lê Lợi, P. Bến Thành, TP.HCM");
+  expect(zalo.values.greetingCode).toBe("K7QM-2X9P");
+  expect(zalo.values.name).toBe("Ngô Thanh Vy");
+  expect(zalo.values.address).toBe("12 Lê Lợi, P. Bến Thành, TP.HCM");
+  expect(zalo.values.note ?? "").not.toContain("K7QM");
+  expect(read("mã thiệp k7qm 2x9p, giao giúp em nhé").values.greetingCode).toBe("K7QM-2X9P");
+  expect(read("Thiệp: https://2510candle.vn/thiep/Q3HV8TRN\nLan 0912345678").values.greetingCode).toBe("Q3HV-8TRN");
+  expect(read("Lan 0912345678, thiệp q3hv-8trn").values.greetingCode).toBe("Q3HV-8TRN");
+  // Không phải mã thiệp: SĐT có gạch, ngày, mã đơn, chữ thường có gạch không có số
+  for (const s of ["0944-889-900", "2026-12-31", "SC261231001", "nhà-xinh dễ-thương", "ABCD-EFGH"]) expect(read(`Lan ${s}`).values.greetingCode).toBeUndefined();
+});

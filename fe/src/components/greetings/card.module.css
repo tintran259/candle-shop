@@ -6,6 +6,16 @@
   .invite {
     animation: invite 3.2s ease-in-out 1.2s infinite;
   }
+  /* Ruy băng tuột xong thì bìa nhấc lên, mờ dần (card-view: mở bên trong sau 1,25 giây) */
+  .leave {
+    animation: leave 0.4s ease-in 0.85s forwards;
+  }
+}
+@keyframes leave {
+  to {
+    opacity: 0;
+    transform: translateY(-10px) scale(1.03);
+  }
 }
 @keyframes enter {
   from {

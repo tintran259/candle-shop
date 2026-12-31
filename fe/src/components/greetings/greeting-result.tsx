@@ -1,6 +1,6 @@
 "use client";
-// Màn hình sau khi tạo thiệp: mã thiệp + QR (mờ, chờ shop gắn đơn), chép mã / tải ảnh QR, 3 bước tiếp theo (gửi mã qua Zalo, lưu link sửa, thiệp mở).
-// QR dẫn tới <web>/thiep/<mã>; thư viện qrcode tải riêng khi tới màn hình này
+// Màn hình sau khi tạo thiệp: mã thiệp + QR (bo góc, lửa giữa — lib/qr-art.ts), chép mã / tải ảnh QR, 3 bước tiếp theo (gửi mã qua Zalo, lưu link sửa, thiệp mở).
+// QR dẫn tới <web>/thiep/<mã>; bộ vẽ QR (thư viện qrcode) tải riêng khi tới màn hình này
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { greetingResult as t } from "@/content/greetings";
@@ -24,16 +24,22 @@ export function GreetingResult({ greeting, siteUrl, zalo, onAgain }: { greeting:
   const [svg, setSvg] = useState("");
   const [done, setDone] = useState("");
   useEffect(() => {
-    void import("qrcode").then((Q) => Q.toString(viewUrl, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#2b241e", light: "#ffffff" } }).then(setSvg));
+    void import("@/lib/qr-art").then((q) => setSvg(q.qrSvg(viewUrl)));
   }, [viewUrl]);
   const flash = (key: string) => {
     setDone(key);
     setTimeout(() => setDone((d) => (d === key ? "" : d)), 2000);
   };
+  // Ảnh PNG 1024px vẽ lại từ SVG (giữ bo góc + lửa)
   const downloadQr = async () => {
-    const Q = await import("qrcode");
+    const img = new Image();
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    await img.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1024;
+    canvas.getContext("2d")?.drawImage(img, 0, 0, 1024, 1024);
     const a = document.createElement("a");
-    a.href = await Q.toDataURL(viewUrl, { width: 1024, margin: 2, errorCorrectionLevel: "M" });
+    a.href = canvas.toDataURL("image/png");
     a.download = `thiep-2510-${greeting.code}.png`;
     a.click();
   };
@@ -48,15 +54,14 @@ export function GreetingResult({ greeting, siteUrl, zalo, onAgain }: { greeting:
       <div className="flex flex-col items-center gap-5 border border-divider bg-[#fbf9f4] px-8 py-10">
         <p className="eyebrow text-muted">{t.codeLabel}</p>
         <p className="display text-[44px] tracking-[0.08em] text-wine">{code}</p>
-        <div className="relative size-[220px] bg-white p-3">
-          {svg && <div aria-label={`Mã QR mở thiệp ${code}`} role="img" className="size-full opacity-35 blur-[1.5px] [&_svg]:size-full" dangerouslySetInnerHTML={{ __html: svg }} />}
-          <p className="absolute inset-0 grid place-items-center px-6 text-center text-[13px] leading-5 text-ink">{t.pending}</p>
+        <div className="size-[232px] rounded-[18px] shadow-[0_10px_30px_rgb(43_36_30/0.12)]">
+          {svg && <div aria-label={`Mã QR mở thiệp ${code}`} role="img" className="size-full [&_svg]:size-full" dangerouslySetInnerHTML={{ __html: svg }} />}
         </div>
         <div className="flex gap-3">
           <button type="button" onClick={() => void copy(code).then(() => flash("code"))} className={line}>
             {done === "code" ? t.copied : t.copyCode}
           </button>
-          <button type="button" onClick={() => void downloadQr()} className={line}>
+          <button type="button" disabled={!svg} onClick={() => void downloadQr()} className={line}>
             {t.downloadQr}
           </button>
         </div>
