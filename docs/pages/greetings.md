@@ -16,7 +16,7 @@ Giai đoạn 1 (31/12/2026): lời chúc + tối đa 3 ảnh. Chưa có video.
    Máy khách nhớ các thiệp đã tạo (localStorage), hiện "Thiệp bạn đã tạo trên máy này" cuối trang.
 3. Khách gửi mã cho shop khi đặt nến. Ở BO, shop **gắn thiệp vào đơn**: nhập mã ở ô Mã thiệp khi Tạo đơn, ở trang Thiệp lời chúc (nút Gắn đơn, nhập mã đơn) hoặc trong chi tiết đơn (mục Thiệp lời chúc, nhập mã thiệp). Gắn đơn cho thiệp nháp thì thiệp **mở**.
 4. Shop **In thẻ QR** (PDF), gửi kèm hũ nến.
-5. Người nhận quét QR → `/thiep/<mã>`: bìa vừa màn hình, **buộc ruy băng satin đỏ** (dây dọc + ngang gặp nhau ở góc dưới trái, nơ ở chỗ gặp — `ribbon.tsx`). Chạm để mở: nơ phồng rồi bung rơi, bốn đoạn dây tuột ra bốn phía, bìa nhấc lên mờ dần (~1,25 giây) → bên trong. Xem lại bìa thì không buộc ruy băng nữa; máy bật giảm chuyển động thì mở ngay → + "Ngọn nến này được đổ tay tại 2510 Candle · Xem các mẫu nến". Không quét được thì vào `/thiep`, gõ mã in dưới QR.
+5. Người nhận quét QR → `/thiep/<mã>`: bìa vừa màn hình, chạm để mở → bên trong + "Ngọn nến này được đổ tay tại 2510 Candle · Xem các mẫu nến". Không quét được thì vào `/thiep`, gõ mã in dưới QR.
 
 ## Trạng thái
 
