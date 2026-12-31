@@ -1,0 +1,28 @@
+/* Mở thiệp: bên trong hiện dần, trượt nhẹ lên; bìa rung nhẹ mời chạm. Bật giảm chuyển động thì hiện ngay */
+@media (prefers-reduced-motion: no-preference) {
+  .enter {
+    animation: enter 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .invite {
+    animation: invite 3.2s ease-in-out 1.2s infinite;
+  }
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+}
+@keyframes invite {
+  0%,
+  86%,
+  100% {
+    transform: none;
+  }
+  90% {
+    transform: rotate(-0.6deg) scale(1.006);
+  }
+  95% {
+    transform: rotate(0.5deg) scale(1.006);
+  }
+}

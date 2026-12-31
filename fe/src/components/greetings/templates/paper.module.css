@@ -1,0 +1,209 @@
+/* Chất liệu giấy dùng chung của 6 mẫu thiệp (thiết kế: giấy thật — vân giấy, sợi kraft, mực con dấu loang, tem răng cưa, băng keo).
+   Mỗi trang thiệp vẽ ở khung 390px (bìa cao 800px, bên trong cao tối thiểu 800px), Stage phóng to / thu nhỏ theo chỗ hiển thị */
+.page {
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .25 0 0 0 0 .2 0 0 0 0 .15 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --fiber: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .6' numOctaves='4' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .2 0 0 0 0 .1 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  --inkmask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='8'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.4 2.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
+  position: relative;
+  width: 390px;
+  overflow: hidden;
+  font-family: var(--g-serif), serif;
+  overflow-wrap: anywhere;
+}
+.cover {
+  height: 800px;
+}
+.inside {
+  min-height: 800px;
+}
+.abs {
+  position: absolute;
+}
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--grain);
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+.msg {
+  white-space: pre-line;
+}
+.photo {
+  background: #d9d2c4 center / cover no-repeat;
+}
+.hand {
+  font:
+    400 23px/1.55 var(--g-hand),
+    cursive;
+  color: #2c3e66;
+}
+.script {
+  font-family: var(--g-script), cursive;
+  font-weight: 500;
+}
+.mono {
+  font:
+    500 11px var(--g-mono),
+    monospace;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #6b5f52;
+}
+.tapHint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+}
+
+/* Tem bưu điện răng cưa */
+.stamp {
+  position: absolute;
+  width: 64px;
+  height: 78px;
+  background: #f6f0e3;
+  padding: 6px;
+  -webkit-mask:
+    linear-gradient(#000 0 0) center / calc(100% - 7px) calc(100% - 7px) no-repeat,
+    radial-gradient(circle 3px, #0000 96%, #000) -4px -4px / 8px 8px;
+  mask:
+    linear-gradient(#000 0 0) center / calc(100% - 7px) calc(100% - 7px) no-repeat,
+    radial-gradient(circle 3px, #0000 96%, #000) -4px -4px / 8px 8px;
+}
+.stampIn {
+  width: 100%;
+  height: 100%;
+  background: #7a1a26;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 5px;
+  color: #f3e2cf;
+  font:
+    500 7px var(--g-mono),
+    monospace;
+  letter-spacing: 0.08em;
+}
+
+/* A · Thư tay */
+.desk {
+  background-color: #3b302a;
+  background-image: var(--grain), radial-gradient(120% 80% at 50% 20%, #5a4a40, #2a221d);
+}
+.env {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: 200px;
+  height: 300px;
+  background: #cfb08a var(--fiber);
+  box-shadow:
+    0 18px 30px #0006,
+    0 2px 3px #0004;
+  transform: rotate(-2.5deg);
+}
+.flap {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 170px;
+  background: #c3a27b var(--fiber);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  filter: drop-shadow(0 2px 2px #0003);
+}
+.letter {
+  background: #f7f2e6 var(--grain);
+}
+.polaroid {
+  position: relative;
+  background: #fbf9f4;
+  padding: 12px 12px 46px;
+  box-shadow:
+    0 6px 14px #0003,
+    0 1px 2px #0002;
+}
+.tape {
+  position: absolute;
+  width: 96px;
+  height: 28px;
+  background: #e8dcc0b8;
+  box-shadow: 0 1px 1px #0001;
+  clip-path: polygon(0 8%, 4% 0, 8% 10%, 12% 0, 100% 0, 96% 12%, 100% 22%, 96% 36%, 100% 50%, 96% 64%, 100% 78%, 96% 90%, 100% 100%, 0 100%, 4% 88%, 0 74%, 4% 60%, 0 46%, 4% 32%, 0 18%);
+}
+
+/* B · Bưu thiếp */
+.pcard {
+  background: #f4efe2 var(--grain);
+}
+.ruled {
+  background: repeating-linear-gradient(#0000 0 37px, #b9ad97 37px 38px);
+  line-height: 38px;
+}
+
+/* C · Nhãn kraft */
+.kraft {
+  background-color: #c09c74;
+  background-image: var(--fiber), var(--grain);
+}
+.rubber {
+  -webkit-mask: var(--inkmask);
+  mask: var(--inkmask);
+  color: #7a1a26;
+}
+.twine {
+  position: absolute;
+  left: -20px;
+  right: -20px;
+  height: 5px;
+  background: repeating-linear-gradient(115deg, #e6d6b8 0 4px, #b89d76 4px 7px);
+  box-shadow: 0 2px 2px #0003;
+}
+.slip {
+  background: #f4ecdc var(--grain);
+}
+.typed {
+  font:
+    400 16px/1.75 var(--g-mono),
+    monospace;
+  color: #2b241e;
+}
+.staple {
+  position: absolute;
+  width: 26px;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(#d8d8d8, #8a8a8a);
+  box-shadow: 0 1px 1px #0005;
+}
+
+/* D · In nổi */
+.cotton {
+  background: #efebe3;
+}
+.deckle {
+  position: relative;
+  background: #fbf9f4 var(--grain);
+  box-shadow:
+    0 10px 26px #0002,
+    0 1px 2px #0001;
+}
+.emboss {
+  color: #fbf9f4;
+  filter: drop-shadow(-1px -1px 0 #fff) drop-shadow(1px 1.4px 0 #00000026);
+}
+.foil {
+  background: linear-gradient(100deg, #6a1420, #9b2a36 40%, #5a0f19 60%, #8c2230);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* F · Tết: góc khung vàng */
+.corner {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border: 1px solid #d9a95b;
+}

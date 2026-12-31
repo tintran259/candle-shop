@@ -13,6 +13,7 @@ export const nav = {
   shop: [
     { label: "Sản phẩm", href: "/products" },
     { label: "Mùi hương", href: "/mui-huong" },
+    { label: "Lời chúc", href: "/loi-chuc" },
     { label: "Cẩm nang", href: "/cam-nang" },
     { label: "Liên hệ", href: "/#contact" },
   ] satisfies Link[],

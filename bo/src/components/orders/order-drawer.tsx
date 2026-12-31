@@ -7,6 +7,7 @@ import { CustomerSection } from "@/components/orders/order-customer";
 import { PaymentSection } from "@/components/orders/order-payment";
 import { HistorySection } from "@/components/orders/order-history";
 import { ComplaintsSection, ItemsSection, NotesSection } from "@/components/orders/order-sections";
+import { OrderGreetingsSection } from "@/components/greetings/order-greetings";
 import { OrderDetailSkeleton } from "@/components/skeletons";
 import type { OrdersApi } from "@/hooks/use-orders";
 import { addFromOrder } from "@/hooks/use-cancelled-products";
@@ -70,6 +71,7 @@ export function OrderDrawer({ open, order, api, onClose, onEdit }: Props) {
             <Col xs={24} lg={15}>
               <Flex vertical gap={16}>
                 <ItemsSection order={order} />
+                <OrderGreetingsSection order={order} />
                 <ComplaintsSection order={order} />
                 <HistorySection order={order} />
               </Flex>

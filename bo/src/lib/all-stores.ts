@@ -15,6 +15,7 @@ import "@/hooks/use-settings";
 import "@/hooks/use-site-themes";
 import "@/hooks/use-messages";
 import "@/hooks/use-suppliers";
+import "@/hooks/use-greetings";
 import "@/hooks/use-posts";
 import "@/hooks/use-post-topics";
 import "@/hooks/use-scents";

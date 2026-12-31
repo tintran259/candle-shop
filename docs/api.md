@@ -1667,3 +1667,61 @@ Mọi lời nhắn, mới nhất trước.
 ### `DELETE /admin/messages/:id`
 
 Xóa một lời nhắn, trả lại danh sách. Không có → 404.
+
+## Thiệp lời chúc
+
+Xem [pages/greetings.md](./pages/greetings.md).
+
+`Greeting` (bản BO): `{ id, code, template, to, from, message, photos, status, source, orderId, orderCode, views, createdAt, updatedAt }`:
+- `code`: 8 ký tự `A–Z 2–9`, không có I / O / 0 / 1;
+- `template`: `thu-tay | buu-thiep | kraft | in-noi | valentine | tet`;
+- `status`: `draft | active | hidden`;
+- `source`: `web | shop`.
+
+Giới hạn: `to` / `from` ≤ 40 ký tự, `message` ≤ 300 ký tự, `photos` ≤ 3. Mỗi ảnh là URL đã có của thiệp, hoặc data URL JPEG / PNG / WebP ≤ 1,4 triệu ký tự (BE tải lên Cloudinary `candle2510/greetings`).
+
+### `POST /shop/greetings` (công khai)
+
+`{ template, to, from, message, photos?, website?, elapsed? }`. Trả `{ code, template, to, from, message, photos, status: "draft", createdAt, token }` — `token` là mã sửa, chỉ trả một lần.
+
+Lỗi:
+- Ô bẫy `website` có chữ, hoặc `elapsed` < 3000 ms / không gửi → 400.
+- Mỗi IP quá 5 thiệp / giờ → 429.
+
+### `GET /shop/greetings/:code` (công khai)
+
+Mã gõ thường / có gạch đều nhận. Kết quả:
+- Có header `X-Edit-Token` đúng: nội dung thiệp, kể cả nháp, kèm `editable` (= còn nháp).
+- Không có mã sửa, thiệp nháp: chỉ `{ code, status: "draft" }`.
+- Không có mã sửa, thiệp đã mở: nội dung, tăng `views`.
+- Không có / đã ẩn → 404.
+
+### `PATCH /shop/greetings/:code` (công khai)
+
+Header `X-Edit-Token`, body như khi tạo (không có `website`, `elapsed`). Ảnh đã bỏ thì xóa trên Cloudinary.
+
+Lỗi:
+- Mã sửa sai / thiếu → 403.
+- Thiệp đã mở / ẩn → 409.
+- Mỗi IP quá 30 lần / 10 phút → 429.
+
+### `GET /admin/greetings`
+
+Mọi thiệp, mới nhất trước. Không có mã sửa.
+
+### `POST /admin/greetings`
+
+`{ template, to, from, message, photos?, orderCode? }`. Thiệp `active`, `source: "shop"`. Ảnh nhận thêm URL `https://` có sẵn. `orderCode` không có → 404.
+
+### `PATCH /admin/greetings/:id`
+
+Gửi trường nào đổi trường đó: `template`, `to`, `from`, `message`, `photos`, `status`, `orderCode`.
+- `orderCode`: mã đơn (không phân biệt hoa thường) → gắn đơn. Thiệp đang nháp thì chuyển `active` (trừ khi gửi kèm `status`).
+- `orderCode: ""` hoặc `null` → bỏ gắn, giữ trạng thái.
+- Không có đơn / thiệp → 404.
+
+Trả thiệp sau khi sửa.
+
+### `DELETE /admin/greetings/:id`
+
+Xóa thiệp + ảnh trên Cloudinary. Trả `{ deleted: 1 }`. Không có → 404.

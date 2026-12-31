@@ -5,20 +5,7 @@ import type { PrismaService } from '../prisma/prisma.service.js';
 type Source = { label: string; text: string };
 
 export async function imageSources(prisma: PrismaService): Promise<Source[]> {
-  const [
-    products,
-    materials,
-    items,
-    payments,
-    complaints,
-    refunds,
-    cancelled,
-    themes,
-    drafts,
-    suppliers,
-    posts,
-    scents,
-  ] = await Promise.all([
+  const [products, materials, items, payments, complaints, refunds, cancelled, themes, drafts, suppliers, posts, scents, greetings] = await Promise.all([
     prisma.product.findMany({
       where: { images: { isEmpty: false } },
       select: { name: true, images: true },
@@ -57,6 +44,7 @@ export async function imageSources(prisma: PrismaService): Promise<Source[]> {
     }),
     prisma.post.findMany({ select: { title: true, cover: true, content: true } }),
     prisma.scent.findMany({ where: { image: { not: null } }, select: { name: true, image: true } }),
+    prisma.greeting.findMany({ where: { photos: { isEmpty: false } }, select: { code: true, photos: true } }),
   ]);
   return [
     ...products.map((p) => ({
@@ -114,12 +102,12 @@ export async function imageSources(prisma: PrismaService): Promise<Source[]> {
       label: `Mùi hương: ${s.name}`,
       text: s.image ?? '',
     })),
+    ...greetings.map((g) => ({
+      label: `Thiệp lời chúc ${g.code}`,
+      text: g.photos.join(' '),
+    })),
   ];
 }
 
 // Nhãn các nơi đang dùng ảnh (không trùng)
-export const usedIn = (sources: Source[], publicId: string) => [
-  ...new Set(
-    sources.filter((s) => s.text.includes(`/${publicId}.`)).map((s) => s.label),
-  ),
-];
+export const usedIn = (sources: Source[], publicId: string) => [...new Set(sources.filter((s) => s.text.includes(`/${publicId}.`)).map((s) => s.label))];

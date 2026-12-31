@@ -707,3 +707,27 @@ model DeliveryTrip {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
+
+// Thiệp lời chúc (docs/pages/greetings.md): khách tạo trên web (/loi-chuc) hoặc shop tạo hộ ở BO; người nhận quét QR in kèm hũ nến → /thiep/<code>.
+// code: 8 ký tự không có I / O / 0 / 1 (hiện XXXX-XXXX). editHash: sha256 của mã sửa (chỉ người tạo trên web giữ, link /loi-chuc/sua/<code>#<mã>).
+// status: draft (chờ gắn đơn — người nhận chưa đọc được, khách còn sửa được; quá 7 ngày chưa gắn đơn thì tự xóa) | active | hidden.
+// orderId / orderCode: đơn nến đi kèm (chép mã đơn lúc gắn, không khóa ngoại). photos: URL Cloudinary (thư mục greetings), chưa cấu hình thì data URL
+model Greeting {
+  id        String   @id @default(uuid())
+  code      String   @unique
+  editHash  String?
+  template  String
+  to        String
+  from      String
+  message   String
+  photos    String[] @default([])
+  status    String   @default("draft")
+  source    String   @default("web")
+  orderId   String?
+  orderCode String?
+  views     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([orderId])
+}

@@ -154,7 +154,14 @@ export function RouteSkeleton({ pathname }: { pathname: string }) {
   if (pathname.startsWith("/cancelled-products")) return <CancelledSkeleton />;
   if (pathname.startsWith("/settings")) return <SettingsSkeleton />;
   if (pathname.startsWith("/discounts")) return <DiscountsSkeleton />;
-  if (pathname.startsWith("/categories") || pathname.startsWith("/concepts") || pathname.startsWith("/suppliers") || pathname.startsWith("/scents") || pathname === "/posts")
+  if (
+    pathname.startsWith("/categories") ||
+    pathname.startsWith("/concepts") ||
+    pathname.startsWith("/suppliers") ||
+    pathname.startsWith("/greetings") ||
+    pathname.startsWith("/scents") ||
+    pathname === "/posts"
+  )
     return <CategoriesSkeleton />;
   if (pathname.startsWith("/customers")) return <CustomersSkeleton />;
   if (pathname.startsWith("/inventory/movements"))

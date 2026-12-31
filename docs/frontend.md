@@ -66,7 +66,7 @@ Danh sách mùi (lọc nhóm `?nhom=`) + trang từng mùi, dữ liệu `GET /ap
 
 ## Tìm kiếm
 
-- Thanh điều hướng: Sản phẩm · *[concept đang mùa, vd Noel]* · Mùi hương (`/mui-huong`) · Cẩm nang (`/cam-nang`) · Liên hệ (`/#contact`) — xem [pages/blog.md](pages/blog.md#trên-web); Câu chuyện, Cách đốt nến ở chân trang. Bên phải nút **Tìm kiếm** (kính lúp; điện thoại: nút kính lúp cạnh Menu, và mục "Tìm kiếm" trong menu). Phím tắt **Ctrl / ⌘ + K** ở mọi trang. Đã bỏ Tài khoản, Giỏ hàng.
+- Thanh điều hướng: Sản phẩm · *[concept đang mùa, vd Noel]* · Mùi hương (`/mui-huong`) · Lời chúc (`/loi-chuc`, [pages/greetings.md](pages/greetings.md)) · Cẩm nang (`/cam-nang`) · Liên hệ (`/#contact`) — xem [pages/blog.md](pages/blog.md#trên-web); Câu chuyện, Cách đốt nến ở chân trang. Bên phải nút **Tìm kiếm** (kính lúp; điện thoại: nút kính lúp cạnh Menu, và mục "Tìm kiếm" trong menu). Phím tắt **Ctrl / ⌘ + K** ở mọi trang. Đã bỏ Tài khoản, Giỏ hàng.
 - Hộp tìm kiếm (`components/search/search-dialog.tsx`, gắn vào `<body>` bằng portal): nền tối mờ, khung nền kem trượt xuống, ô nhập chữ lớn. Chưa gõ: gợi ý 4 mẫu đầu (nổi bật trước); shop chưa có mẫu nào thì ghi "Mẫu nến đang được cập nhật" thay chữ "Gợi ý". Gõ: tối đa 6 kết quả ngay (ảnh, tên, danh mục · nốt hương, giá) + "Xem tất cả N kết quả".
 - Khớp (`lib/search.ts`): không phân biệt hoa / thường và dấu, mọi từ gõ phải khớp **đầu một từ** trong tên / nốt hương / mô tả / loại sáp / danh mục (kể cả tên danh mục cha) / concept ("noel" ra các mẫu Noel) ("hong" khớp "Hồng", không khớp "phong"); khớp tên xếp trước.
 - Bàn phím: ↑ ↓ chọn, Enter mở kết quả đang chọn (chưa chọn thì xem tất cả), Esc đóng và trả focus về nút đã mở, Tab không thoát khỏi hộp.

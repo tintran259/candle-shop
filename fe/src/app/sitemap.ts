@@ -19,6 +19,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/mui-huong`, changeFrequency: "weekly", priority: 0.8 },
     ...(scents ?? []).map((s) => ({ url: `${SITE_URL}${scentUrl(s)}`, lastModified: s.updatedAt, changeFrequency: "monthly" as const, priority: 0.6 })),
     { url: `${SITE_URL}/cam-nang`, changeFrequency: "weekly", priority: 0.8 },
+    { url: `${SITE_URL}/loi-chuc`, changeFrequency: "monthly", priority: 0.6 },
     ...(posts ?? []).map((p) => ({ url: `${SITE_URL}${postUrl(p)}`, lastModified: p.updatedAt, changeFrequency: "monthly" as const, priority: 0.6 })),
   ];
 }
