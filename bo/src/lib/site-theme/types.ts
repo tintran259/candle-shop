@@ -43,7 +43,7 @@ export const webDefaults = {
 
 // Ảnh hero / logo có sẵn của web (chép từ fe/public sang bo/public/site-preview) — khung xem trước
 export const webAssets = {
-  jar: "/site-preview/hu-nen.webp",
+  jar: "/site-preview/hu-nen-v2.webp",
   silk: "/site-preview/lua-do.webp",
   logo: "/site-preview/logo-2510.png",
 };

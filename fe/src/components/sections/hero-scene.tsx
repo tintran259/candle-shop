@@ -1,5 +1,5 @@
 // Cảnh hũ nến của hero: lụa, hũ, quầng sáng, lửa (lib/flame.ts), câu chữ lớn đè lên hũ, lời mời thắp và vùng bấm trên bấc
-// Ảnh đã nén sẵn (35 KB + 64 KB) nên để unoptimized: Next nén thêm lần nữa thì hũ bị rỗ trên màn lớn
+// Ảnh đã nén sẵn (39 KB + 64 KB) nên để unoptimized: Next nén thêm lần nữa thì hũ bị rỗ trên màn lớn
 import Image from "next/image";
 import { useEffect, useRef, type CSSProperties } from "react";
 import { hero as copy } from "@/content/home";

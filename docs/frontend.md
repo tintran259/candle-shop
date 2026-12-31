@@ -106,7 +106,8 @@ Từ 26/12/2026. Hũ nến trong bóng tối; rê chuột (điện thoại: ch�
 - **Câu lớn hai màu:** hai lớp chữ trùng nhau, lớp đỏ bằm chỉ hiện trong đường viền hũ (`clip-path` ở `.onJar`). Câu đặt ở BO dài hơn thì chữ tự thu nhỏ (`fit()`).
 - **Lửa** `lib/flame.ts`: vẽ canvas, dừng khi cuộn khỏi hero; máy bật giảm chuyển động thì đứng yên.
 - Cao đúng một màn hình (`100svh`, máy tính tối thiểu 640px). `--bar` là chỗ của thanh thông báo + điều hướng: đổi chiều cao thanh thì sửa theo. BO có bản xem trước riêng (`bo/src/components/site-theme/preview-hero.tsx`) — đổi hero hay thanh điều hướng thì sửa cả hai.
-- **Đổi ảnh hũ:** ảnh vuông 1536px đã tách nền, đặt tên file mới, rồi chỉnh đường viền `.onJar` và vị trí `.wick`, `.flame`, `.warmth` (tính theo % khung ảnh).
+- **Ảnh ly** (31/12/2026, `hero/hu-nen-v2.webp`, 39 KB): ly thạch cao 80 × 70 mm của shop (miệng lượn sóng, vết búa, chữ "2510 Candle" khắc), dựng từ file 3D STL bằng three.js — trắng thạch cao ấm `#f3f0ea`, có vân + lỗ khí, tối trong vết lõm / chữ khắc, bóng tiếp xúc ở đáy; nhìn xuống 18° để còn thấy mặt sáp + bấc gỗ (13 mm, nhô 4 mm), chiều cao nén 12% cho dáng bè như ly thật; đáy ly ở cùng chỗ hũ cũ (rộng 680, cao 636 px trong khung 1536). Lửa (`.flame`) đặt đáy khung lên mép cháy của bấc; quầng sáng ấm (`.warmth`) chỉ phủ lòng ly (lửa không rọi thân ngoài — phủ xuống thì dải dưới miệng ly bị nhuộm cam, mất vân).
+- **Đổi ảnh ly:** ảnh vuông 1536px đã tách nền, đặt tên file mới, rồi chỉnh đường viền `.onJar` và vị trí `.wick`, `.flame`, `.warmth`, `.hint` (tính theo % khung ảnh); bản xem trước BO: ảnh `bo/public/site-preview/`, `JAR_OUTLINE` (`bo/src/lib/site-theme/preview.ts`), vị trí lời mời trong `preview-hero.tsx`.
 - Font của hero và thanh điều hướng: Noto Serif Display, Hanken Grotesk (`lib/fonts.ts`, gắn ở `app/layout.tsx`).
 
 ### Màu và chữ (`app/globals.css`)
@@ -147,7 +148,7 @@ Riêng: hero (CSS, xem [Hero hũ nến](#hero-hũ-nến)), thanh điều hướn
 
 ## Ảnh
 
-Ảnh ở `fe/public/images/` (JPEG): `hero/hu-nen-v1.webp` + `hero/lua-do-v1.webp` (hero), `hero-2510-v2` (ảnh hero cũ, không còn dùng), 7 ảnh tải từ Figma (75–170 KB): `sunday-morning`, `golden-hour`, `into-the-woods`, `story`, `care`, `newsletter`, `footer`. Thay ảnh: **đặt tên file mới** rồi sửa đường dẫn trong `src/content/home.ts` — chép đè cùng tên thì trình duyệt vẫn hiện ảnh cũ tới 4 giờ (Next lưu đệm ảnh theo đường dẫn), giữ gần đúng tỉ lệ (ảnh cắt `object-cover`); chữ mô tả (`alt`) sửa trong `src/content/home.ts`. `next/image` tự đổi cỡ và định dạng khi chạy.
+Ảnh ở `fe/public/images/` (JPEG): `hero/hu-nen-v2.webp` + `hero/lua-do-v1.webp` (hero), `hero-2510-v2` (ảnh hero cũ, không còn dùng), 7 ảnh tải từ Figma (75–170 KB): `sunday-morning`, `golden-hour`, `into-the-woods`, `story`, `care`, `newsletter`, `footer`. Thay ảnh: **đặt tên file mới** rồi sửa đường dẫn trong `src/content/home.ts` — chép đè cùng tên thì trình duyệt vẫn hiện ảnh cũ tới 4 giờ (Next lưu đệm ảnh theo đường dẫn), giữ gần đúng tỉ lệ (ảnh cắt `object-cover`); chữ mô tả (`alt`) sửa trong `src/content/home.ts`. `next/image` tự đổi cỡ và định dạng khi chạy.
 
 ## Nội dung và chỗ chưa nối
 

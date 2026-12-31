@@ -47,7 +47,7 @@ export const hero = {
   // Lời mời thắp nến: máy có chuột / màn hình chạm
   hint: { mouse: "Rê chuột vào bấc nến để thắp", touch: "Chạm vào bấc nến để thắp" },
   // Hai ảnh vuông 1536px cùng khung: hũ đã tách nền + tấm lụa. Đổi ảnh hũ thì chỉnh lại đường viền, vị trí bấc trong hero-scene.module.css
-  jar: { src: "/images/hero/hu-nen-v1.webp", alt: "Hũ nến trắng khắc chữ 2510 Candle, bấc gỗ, đặt trên lụa đỏ bằm" },
+  jar: { src: "/images/hero/hu-nen-v2.webp", alt: "Ly nến thạch cao trắng khắc chữ 2510 Candle, bấc gỗ, đặt trên lụa đỏ bằm" },
   silk: "/images/hero/lua-do-v1.webp",
 };
 

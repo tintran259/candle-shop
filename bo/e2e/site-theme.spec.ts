@@ -35,7 +35,7 @@ test("Danh sách có sẵn Mặc định; sửa Mặc định, xem trước đ�
   await expect(preview(page)).toContainText("Ấm áp lớn");
 
   // Hero hũ nến: chỉ đổi được chữ, không còn ô ảnh / video
-  await expect(preview(page).locator("section img").nth(1)).toHaveAttribute("src", "/site-preview/hu-nen.webp");
+  await expect(preview(page).locator("section img").nth(1)).toHaveAttribute("src", "/site-preview/hu-nen-v2.webp");
   await expect(page.getByRole("region", { name: "Hero" }).locator("input[type=file]")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Lưu và đăng lên web" }).click();

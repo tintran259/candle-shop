@@ -104,7 +104,7 @@ export function PreviewHero({ theme, device }: { theme: BaseTheme; device: Devic
         <div aria-hidden style={{ ...layer, color: C.redDim, clipPath: JAR_OUTLINE }}>
           {line}
         </div>
-        <div style={{ position: "absolute", left: "50%", top: "27%", transform: "translateX(-50%)", color: "#dccfcd", fontWeight: 500, whiteSpace: "nowrap" }}>
+        <div style={{ position: "absolute", left: "50%", top: "24.8%", transform: "translateX(-50%)", color: "#dccfcd", fontWeight: 500, whiteSpace: "nowrap" }}>
           {mobile ? "Chạm vào bấc nến để thắp" : "Rê chuột vào bấc nến để thắp"}
         </div>
       </div>
