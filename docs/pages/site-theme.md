@@ -25,7 +25,7 @@
 - Trái: form 3 khối. Ô ảnh / logo trống: ở **Mặc định** hiện ảnh và logo gốc của web (nhãn "Ảnh có sẵn của web"); ở giao diện khác để trống, ghi "Dùng ảnh của Mặc định".
 - Phải: **Xem trước trang chủ** — trang chủ web thu nhỏ dựng ở bề ngang thật (máy tính 1280px / điện thoại 390px), ghép với Mặc định (bản đã đăng), đổi ngay khi gõ:
   - **Cuộn trong khung** như đang lướt web: thanh thông báo + điều hướng dính trên cùng, cứ cuộn là đổi nền trắng và logo tối; dưới hero là cam kết, "Xưởng nến" (chữ + mẫu chọn như web: 1–2 mẫu canh giữa, hơn 3 mẫu thì băng chuyền tự cuộn, rê chuột dừng; chưa có mẫu nào đang bán thì khối "Mẫu nến mới đang được cập nhật" + nút liên hệ như web), chân trang.
-  - Hero hiện lúc nến chưa thắp. Ảnh hũ nến, lụa và logo dùng bản có sẵn của web (`bo/public/site-preview/`, chép từ `fe/public`) — không để khung đen.
+  - Hero hiện lúc nến chưa thắp (lời mời thắp có nét mảnh chỉ xuống bấc, tàn đỏ le lói trên bấc như web). Ảnh ly nến thạch cao (`hu-nen-v2.webp`, từ 31/12/2026), lụa và logo dùng bản có sẵn của web (`bo/public/site-preview/`, chép từ `fe/public`) — không để khung đen.
   - **Thu nhỏ / Phóng to** (100–300%, cuộn ngang khi phóng to) và nút **Mở lớn** (cửa sổ gần toàn màn hình, chọn Máy tính / Điện thoại).
   - Gần đúng (chữ có chân dùng font máy, không phải Cormorant) — xem bản thật trên web sau khi đăng.
 

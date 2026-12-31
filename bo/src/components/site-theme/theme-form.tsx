@@ -143,8 +143,8 @@ export function ThemeForm({ part, isBase, fallback, onChange }: Props) {
           </Row>
         </FormSection>
 
-        <FormSection title="Hero" description="Hũ nến trên lụa đỏ bằm ở đầu trang chủ, khách rê chuột / chạm vào bấc thì nến cháy. Đổi được chữ; ảnh hũ nến cố định theo thiết kế web.">
-          <Form.Item name="title" label="Tiêu đề (tối đa 2 dòng)" extra={`${inherit}. Nằm đè lên hũ nến — nên dưới 26 ký tự, dài hơn thì chữ tự nhỏ lại.`} rules={[titleRule]}>
+        <FormSection title="Hero" description="Ly nến thạch cao trên lụa đỏ bằm ở đầu trang chủ, khách rê chuột / chạm vào bấc thì nến cháy. Đổi được chữ; ảnh ly nến cố định theo thiết kế web.">
+          <Form.Item name="title" label="Tiêu đề (tối đa 2 dòng)" extra={`${inherit}. Nằm đè lên ly nến — nên dưới 26 ký tự, dài hơn thì chữ tự nhỏ lại.`} rules={[titleRule]}>
             <Input.TextArea autoSize={{ minRows: 2, maxRows: 2 }} placeholder={hint(fallback.hero?.title, webDefaults.title)} />
           </Form.Item>
           <Form.Item name="text" label="Đoạn giới thiệu" extra={inherit}>

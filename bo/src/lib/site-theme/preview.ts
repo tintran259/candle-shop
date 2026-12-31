@@ -1,5 +1,5 @@
 // Kích thước trang chủ web thu nhỏ trong khung xem trước (components/site-theme/preview-page.tsx, preview-hero.tsx): bề ngang trang, chiều cao hero,
-// phần chữ + nút dưới hũ nến (điện thoại). Thanh thông báo, thanh điều hướng cao như fe/src/components/site-header.module.css
+// phần chữ + nút dưới ly nến (điện thoại). Thanh thông báo, thanh điều hướng cao như fe/src/components/site-header.module.css
 export const PAGE = {
   desktop: { w: 1280, hero: 800, text: 0 },
   mobile: { w: 390, hero: 740, text: 212 },
@@ -36,11 +36,12 @@ export const C = {
   wine: "oklch(33% 0.122 20)", // = đỏ của hero, cũng là nền dải thông báo
   copper: "#876042",
   rule: "#bbb4a4",
-  // Hero hũ nến + thanh điều hướng
+  // Hero ly nến + thanh điều hướng
   paper: "#fefbfb",
   red: "oklch(33% 0.122 20)",
   redDim: "oklch(23% 0.088 20)",
   dim: "oklch(68% 0.035 25)",
+  soft: "oklch(86% 0.035 20)", // lời mời thắp (--soft)
 };
 export const serif = "'Cormorant Garamond', 'Times New Roman', serif";
 export const sans = "Inter, system-ui, sans-serif";

@@ -3,7 +3,10 @@ import { PreviewLogo } from "@/components/site-theme/preview-logo";
 import { ANNOUNCE_H, BAR_H, C, heroSans, heroSerif, JAR_OUTLINE, PAGE, type Device } from "@/lib/site-theme/preview";
 import { webAssets, webDefaults, type BaseTheme } from "@/lib/site-theme/types";
 
-// Thanh điều hướng + hero hũ nến trong khung xem trước, lúc nến chưa thắp như khách vừa vào trang
+// Tàn đỏ trên bấc: --glow của hero (fe/src/components/sections/hero.module.css)
+const EMBER = "radial-gradient(closest-side, oklch(66% 0.17 42 / 0.9), oklch(66% 0.17 42 / 0.3) 45%, transparent)";
+
+// Thanh điều hướng + hero ly nến trong khung xem trước, lúc nến chưa thắp như khách vừa vào trang
 // (web: fe/src/components/site-header.tsx, sections/hero.tsx, sections/hero-scene.tsx — đổi ở web thì đổi ở đây). Rê chuột vào bấc chỉ có trên web
 
 const FONTS = "https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500&family=Noto+Serif+Display&display=swap";
@@ -100,12 +103,31 @@ export function PreviewHero({ theme, device }: { theme: BaseTheme; device: Devic
         />
         <img src={webAssets.jar} alt="" style={{ ...layer, filter: "brightness(0.72)" }} />
         {line}
-        {/* Cùng câu chữ, màu đỏ sậm, chỉ hiện trong đường viền hũ */}
+        {/* Cùng câu chữ, màu đỏ sậm, chỉ hiện trong đường viền ly */}
         <div aria-hidden style={{ ...layer, color: C.redDim, clipPath: JAR_OUTLINE }}>
           {line}
         </div>
-        <div style={{ position: "absolute", left: "50%", top: "24.8%", transform: "translateX(-50%)", color: "#dccfcd", fontWeight: 500, whiteSpace: "nowrap" }}>
+        {/* Tàn đỏ le lói trên bấc (.wick::after) */}
+        <div style={{ position: "absolute", top: "41.6%", left: "45.2%", width: "9.4%", height: "4.2%", borderRadius: "50%", background: EMBER, opacity: 0.55, mixBlendMode: "screen" }} />
+        {/* Lời mời thắp + nét mảnh chỉ xuống bấc, sậm lại khi đi vào lòng ly (.hint) */}
+        <div
+          style={{
+            position: "absolute",
+            left: "50%",
+            top: "24.8%",
+            height: "17.6%",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: 8,
+            transform: "translateX(-50%)",
+            color: C.soft,
+            fontWeight: 500,
+            whiteSpace: "nowrap",
+          }}
+        >
           {mobile ? "Chạm vào bấc nến để thắp" : "Rê chuột vào bấc nến để thắp"}
+          <i style={{ flex: 1, width: 1, background: `linear-gradient(to top, ${C.redDim} ${size * 0.07}px, ${C.soft} 0)` }} />
         </div>
       </div>
       {theme.effect?.enabled && theme.effect.kind && <PreviewEffect key={theme.effect.kind} kind={theme.effect.kind} mobile={mobile} />}
